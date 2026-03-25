@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRAUD — Technical Master Spec</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg-primary: #0D1117;
+    --bg-secondary: #161B22;
+    --bg-elevated: #1C2128;
+    --blue: #002145;
+    --gold: #E6A817;
+    --gold-light: #F5C842;
+    --red: #FF4D4D;
+    --red-glow: rgba(255,77,77,0.15);
+    --green: #3DD68C;
+    --green-glow: rgba(61,214,140,0.15);
+    --text-primary: #F0F6FC;
+    --text-secondary: #8B949E;
+    --text-muted: #484F58;
+    --border: rgba(240,246,252,0.08);
+    --border-gold: rgba(230,168,23,0.35);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .site-header {
+    background: linear-gradient(135deg, #0D1117 0%, #002145 60%, #0D1117 100%);
+    border-bottom: 1px solid var(--border-gold);
+    padding: 48px 40px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .site-header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(230,168,23,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: 10%;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(255,77,77,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(230,168,23,0.12);
+    border: 1px solid var(--border-gold);
+    color: var(--gold);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    letter-spacing: 0.08em;
+  }
+  .header-badge::before { content: '▶'; font-size: 9px; }
+  h1.hero {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 8vw, 96px);
+    letter-spacing: 0.04em;
+    line-height: 0.95;
+    background: linear-gradient(135deg, #F0F6FC 0%, var(--gold) 60%, var(--gold-light) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .hero-sub {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    color: var(--text-secondary);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+  .hero-sub strong { color: var(--gold); font-weight: 600; }
+
+  /* LAYOUT */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  .main-content { padding: 48px 40px; }
+
+  /* NAV */
+  .toc {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+    margin: 32px 0 48px;
+    padding: 24px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .toc-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+  .toc-item:hover { background: var(--bg-elevated); color: var(--gold); }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    min-width: 20px;
+  }
+
+  /* SECTIONS */
+  .section { margin-bottom: 56px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--text-muted);
+    line-height: 1;
+    min-width: 48px;
+  }
+  h2.section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+  .section-title span { color: var(--gold); }
+
+  h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold-light);
+    margin: 24px 0 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* TABLES */
+  .table-wrap { overflow-x: auto; margin: 16px 0; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--bg-elevated); }
+  th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-primary);
+    font-size: 13px;
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  td:first-child { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--gold); }
+  td strong { color: var(--text-primary); font-weight: 600; }
+  td em { color: var(--green); font-style: normal; font-size: 12px; }
+
+  /* CODE BLOCKS */
+  pre {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 20px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #CDD9E5;
+  }
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: rgba(230,168,23,0.1);
+    color: var(--gold);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+  /* CARDS */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border-gold); }
+  .card-icon { font-size: 24px; margin-bottom: 10px; }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+  .card-body { color: var(--text-secondary); font-size: 13px; }
+
+  /* COST BOX */
+  .cost-box {
+    background: linear-gradient(135deg, rgba(61,214,140,0.08) 0%, rgba(13,17,23,0) 100%);
+    border: 1px solid rgba(61,214,140,0.25);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 16px 0;
+  }
+  .cost-total {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    color: var(--green);
+    line-height: 1;
+    margin-top: 12px;
+  }
+  .cost-label { color: var(--text-secondary); font-size: 13px; }
+
+  /* PHASES */
+  .phase {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+  }
+  .phase-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--gold);
+    line-height: 1;
+    min-width: 32px;
+  }
+  .phase-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .phase-weeks {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .phase-tasks { padding: 16px 20px; }
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-check {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid var(--text-muted);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+  .task-check.done { background: var(--green); border-color: var(--green); color: #000; }
+
+  /* SECURITY ITEMS */
+  .security-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .security-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--red);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .security-card.ok { border-top-color: var(--green); }
+  .security-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--red);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  .security-card.ok .security-title { color: var(--green); }
+
+  /* AI RULES */
+  .rule-block {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+  .rule-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+  .rule-tag.danger { background: var(--red-glow); color: var(--red); border: 1px solid rgba(255,77,77,0.3); }
+  .rule-tag.warn { background: rgba(230,168,23,0.1); color: var(--gold); border: 1px solid rgba(230,168,23,0.3); }
+  .rule-tag.info { background: rgba(61,214,140,0.08); color: var(--green); border: 1px solid rgba(61,214,140,0.25); }
+  .rule-list { list-style: none; }
+  .rule-list li {
+    padding: 5px 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    padding-left: 18px;
+    position: relative;
+  }
+  .rule-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
+  }
+
+  /* ERD HIGHLIGHT */
+  .erd-table {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .erd-table-name {
+    color: var(--gold);
+    font-weight: 500;
+    font-size: 13px;
+    margin-bottom: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+  }
+  .erd-field { color: var(--text-secondary); margin: 2px 0; }
+  .erd-field .pk { color: var(--gold); }
+  .erd-field .fk { color: #79C0FF; }
+  .erd-field .type-kw { color: var(--green); }
+  .erd-field .note { color: var(--text-muted); font-size: 11px; }
+
+  /* CHECKLIST */
+  .checklist { list-style: none; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: '☐';
+    color: var(--gold);
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 40px;
+    text-align: center;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+  footer span { color: var(--gold); }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .badge-gold { background: rgba(230,168,23,0.12); color: var(--gold); border: 1px solid rgba(230,168,23,0.25); }
+  .badge-green { background: var(--green-glow); color: var(--green); border: 1px solid rgba(61,214,140,0.25); }
+  .badge-red { background: var(--red-glow); color: var(--red); border: 1px solid rgba(255,77,77,0.25); }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 40px 0; }
+
+  @media (max-width: 768px) {
+    .site-header, .main-content { padding: 24px 20px; }
+    .security-grid { grid-template-columns: 1fr; }
+    h1.hero { font-size: 52px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-badge">TECHNICAL MASTER SPEC · v1.0 · MARCH 2026</div>
+  <h1 class="hero">FRAUD</h1>
+  <p class="hero-sub"><strong>Challenges with Friends</strong> &nbsp;·&nbsp; Gym-First &nbsp;·&nbsp; UBC Seed Launch &nbsp;·&nbsp; React Native + Supabase</p>
+</header>
+
+<div class="main-content">
+
+  <!-- TOC -->
+  <nav class="toc">
+    <a class="toc-item" href="#stack"><span class="toc-num">01</span> Tech Stack</a>
+    <a class="toc-item" href="#security"><span class="toc-num">02</span> Security</a>
+    <a class="toc-item" href="#database"><span class="toc-num">03</span> Database & Cost</a>
+    <a class="toc-item" href="#erd"><span class="toc-num">04</span> ERD</a>
+    <a class="toc-item" href="#api"><span class="toc-num">05</span> API Spec</a>
+    <a class="toc-item" href="#arch"><span class="toc-num">06</span> Architecture</a>
+    <a class="toc-item" href="#design"><span class="toc-num">07</span> Design Tokens</a>
+    <a class="toc-item" href="#phases"><span class="toc-num">08</span> Dev Phases</a>
+    <a class="toc-item" href="#ai"><span class="toc-num">09</span> AI Rules</a>
+    <a class="toc-item" href="#checklist"><span class="toc-num">10</span> Pre-Code Checklist</a>
+  </nav>
+
+  <!-- SECTION 1: STACK -->
+  <section class="section" id="stack">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">Tech <span>Stack Decision</span></h2>
+    </div>
+
+    <h3>Mobile (Primary)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>Choice</th><th>Rationale</th></tr></thead>
+        <tbody>
+          <tr><td>Framework</td><td><strong>React Native + Expo SDK 52</strong></td><td>One codebase for iOS + Android. Expo handles camera, GPS, push natively.</td></tr>
+          <tr><td>Language</td><td><strong>TypeScript (strict)</strong></td><td>Prevents runtime bugs. AI generates better typed code.</td></tr>
+          <tr><td>Navigation</td><td><strong>Expo Router (file-based)</strong></td><td>App-dir routing, deep links, tab + stack hybrid.</td></tr>
+          <tr><td>State</td><td><strong>Zustand + TanStack Query</strong></td><td>Zustand for UI state, React Query for server state + caching.</td></tr>
+          <tr><td>Camera</td><td><strong>expo-camera</strong></td><td>Live-only capture, gallery picker disabled programmatically.</td></tr>
+          <tr><td>Location</td><td><strong>expo-location + turf.js</strong></td><td>GPS polling + polygon geofence math client-side.</td></tr>
+          <tr><td>Push</td><td><strong>expo-notifications</strong></td><td>FCM (Android) + APNs (iOS) managed by Expo.</td></tr>
+          <tr><td>Animations</td><td><strong>Reanimated 3 + Moti</strong></td><td>60fps native-thread. Particles, pulsing HUD, confetti.</td></tr>
+          <tr><td>Maps</td><td><strong>Mapbox GL RN</strong></td><td>Custom polygon drawing for challenge geofence creation.</td></tr>
+          <tr><td>Real-time</td><td><strong>Supabase Realtime</strong></td><td>Live pack heat-map, chat, proof feed via WebSockets.</td></tr>
+          <tr><td>Lists</td><td><strong>FlashList (Shopify)</strong></td><td>10x faster than FlatList. Required for proof feed performance.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Backend</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>Choice</th><th>Rationale</th></tr></thead>
+        <tbody>
+          <tr><td>Primary DB</td><td><strong>Supabase (PostgreSQL)</strong></td><td>Postgres + RLS + Auth + Realtime + Storage in one. $25/mo scales to 50K users.</td></tr>
+          <tr><td>Auth</td><td><strong>Supabase Auth</strong></td><td>Email, Google OAuth, Apple Sign-In. JWT-based, built-in.</td></tr>
+          <tr><td>Edge Functions</td><td><strong>Supabase Edge (Deno)</strong></td><td>Serverless compute. Geofence validation, penalty logic, recap gen.</td></tr>
+          <tr><td>Jobs/Cron</td><td><strong>Inngest</strong></td><td>Weekly recaps, streak reminders, monthly Wrapped. Free tier.</td></tr>
+          <tr><td>CDN/Images</td><td><strong>Cloudflare Images</strong></td><td>Auto-compress proof selfies. Watermark overlay via Transform.</td></tr>
+          <tr><td>Video</td><td><strong>Remotion on Fly.io</strong></td><td>Programmatic React video for Monthly Wrapped. ~$5–10/mo.</td></tr>
+          <tr><td>Rate Limit</td><td><strong>Upstash Redis</strong></td><td>Sliding window rate limiting in Edge Functions. Free tier.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Monthly Cost Projection</h3>
+    <div class="cost-box">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:20px;">
+        <div><div style="color:var(--text-muted);font-size:12px;margin-bottom:4px;">Supabase Free</div><div style="font-family:'JetBrains Mono',monospace;color:var(--green);">$0 / mo</div></div>
+        <div><div style="color:var(--text-muted);font-size:12px;margin-bottom:4px;">Cloudflare Images</div><div style="font-family:'JetBrains Mono',monospace;color:var(--green);">$5 / mo</div></div>
+        <div><div style="color:var(--text-muted);font-size:12px;margin-bottom:4px;">Fly.io (Remotion)</div><div style="font-family:'JetBrains Mono',monospace;color:var(--green);">$5 / mo</div></div>
+        <div><div style="color:var(--text-muted);font-size:12px;margin-bottom:4px;">Inngest + Upstash</div><div style="font-family:'JetBrains Mono',monospace;color:var(--green);">$0 / mo</div></div>
+        <div><div style="color:var(--text-muted);font-size:12px;margin-bottom:4px;">Vercel + EAS</div><div style="font-family:'JetBrains Mono',monospace;color:var(--green);">$0 / mo</div></div>
+      </div>
+      <div class="cost-label">TOTAL SEED PHASE (0–500 users)</div>
+      <div class="cost-total">~$10 / MO</div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 2: SECURITY -->
+  <section class="section" id="security">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Security <span>Architecture</span></h2>
+    </div>
+
+    <h3>Anti-Cheat System (Proof Integrity)</h3>
+    <div class="security-grid">
+      <div class="security-card">
+        <div class="security-title">⚠ Live Camera Only</div>
+        <ul class="rule-list">
+          <li>expo-camera: gallery access disabled at API level</li>
+          <li>Backend rejects uploads without valid camera session token</li>
+          <li>Session token generated server-side on geofence entry, 90 min TTL</li>
+          <li>Token stored in memory only — never AsyncStorage</li>
+        </ul>
+      </div>
+      <div class="security-card">
+        <div class="security-title">⚠ Dual-Layer Geofence</div>
+        <ul class="rule-list">
+          <li>Client: turf.js booleanPointInPolygon() check</li>
+          <li>Server: Edge Function re-validates GPS coords on every upload</li>
+          <li>Coords must be within 50m of polygon centroid</li>
+          <li>Timestamp delta &gt; 30s between GPS capture and upload → reject</li>
+        </ul>
+      </div>
+      <div class="security-card">
+        <div class="security-title">⚠ GPS Watermark</div>
+        <ul class="rule-list">
+          <li>Burned into JPEG via canvas overlay on device</li>
+          <li>Also embedded in image EXIF metadata</li>
+          <li>Format: "Rec North · 49.26°N · 2026-03-22 16:14 PST"</li>
+          <li>Backend verifies EXIF matches claimed coords ±10m</li>
+        </ul>
+      </div>
+      <div class="security-card">
+        <div class="security-title">⚠ Screen Capture Block</div>
+        <ul class="rule-list">
+          <li>expo-screen-capture: preventScreenCapture() on HUD</li>
+          <li>Android FLAG_SECURE on camera proof screen</li>
+          <li>Max 3 proof submissions per challenge per day</li>
+          <li>20-minute cooldown between submissions</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Auth & Data Security</h3>
+    <div class="security-grid">
+      <div class="security-card ok">
+        <div class="security-title">✓ Row Level Security</div>
+        <ul class="rule-list">
+          <li>Users read only challenges they are members of</li>
+          <li>Proof photos readable only by pack members</li>
+          <li>Vault PDFs: pack members only</li>
+          <li>Admin actions gated by role column in DB</li>
+        </ul>
+      </div>
+      <div class="security-card ok">
+        <div class="security-title">✓ JWT + Sessions</div>
+        <ul class="rule-list">
+          <li>Access token: 1 hour expiry</li>
+          <li>Refresh token: 30 days, rotated on use</li>
+          <li>Revoke all sessions on password change</li>
+          <li>Max 2 active device sessions (fingerprint check)</li>
+        </ul>
+      </div>
+      <div class="security-card ok">
+        <div class="security-title">✓ Media Security</div>
+        <ul class="rule-list">
+          <li>Proof photos in private Supabase bucket</li>
+          <li>Signed URLs expire in 1 hour, generated server-side only</li>
+          <li>Service role key: server-only, never in mobile bundle</li>
+          <li>Raw GPS coordinates never stored in DB</li>
+        </ul>
+      </div>
+      <div class="security-card ok">
+        <div class="security-title">✓ Privacy (PIPEDA + GDPR)</div>
+        <ul class="rule-list">
+          <li>Location stored as boolean only (inside/outside)</li>
+          <li>Data export endpoint for user requests</li>
+          <li>Account deletion cascades all personal data</li>
+          <li>No GPS coordinates logged to server console</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Threat Model</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Threat</th><th>Mitigation</th></tr></thead>
+        <tbody>
+          <tr><td>VPN to spoof location</td><td>Server cross-checks cell tower + GPS. Flag if delta &gt;500m</td></tr>
+          <tr><td>Old photo from gallery</td><td>Camera session token tied to geofence entry, short TTL</td></tr>
+          <tr><td>Screenshot and upload</td><td>FLAG_SECURE + session token flow blocks this entirely</td></tr>
+          <tr><td>Account sharing</td><td>Device fingerprint + max 2 active sessions enforced</td></tr>
+          <tr><td>Fake polygon draw</td><td>Admin approval required for non-default locations</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 3: DATABASE -->
+  <section class="section" id="database">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2 class="section-title">Database Design <span>& Cost</span></h2>
+    </div>
+
+    <h3>Why Supabase / PostgreSQL</h3>
+    <div class="cards-grid">
+      <div class="card"><div class="card-icon">🆓</div><div class="card-title">Generous Free Tier</div><div class="card-body">500MB DB · 1GB storage · 50K MAU auth. Zero cost until real traction.</div></div>
+      <div class="card"><div class="card-icon">🔐</div><div class="card-title">Row Level Security</div><div class="card-body">Eliminates entire backend auth middleware layer. Security at DB level.</div></div>
+      <div class="card"><div class="card-icon">⚡</div><div class="card-title">Built-in Realtime</div><div class="card-body">WebSocket subscriptions via logical replication. No extra infra for live chat.</div></div>
+      <div class="card"><div class="card-icon">💳</div><div class="card-title">Predictable Pricing</div><div class="card-body">$25/mo Pro handles ~50K users. No surprise bills on viral growth spikes.</div></div>
+      <div class="card"><div class="card-icon">📊</div><div class="card-title">ACID Transactions</div><div class="card-body">Critical for penalty ledger accuracy. Full Postgres joins for analytics.</div></div>
+      <div class="card"><div class="card-icon">🤖</div><div class="card-title">Future AI Features</div><div class="card-body">pgvector available for challenge recommendation engine later.</div></div>
+    </div>
+
+    <h3>Cost Scale</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Phase</th><th>Users</th><th>Monthly Cost</th><th>Supabase Plan</th></tr></thead>
+        <tbody>
+          <tr><td>Seed (UBC)</td><td>0 – 500</td><td style="color:var(--green)">~$10</td><td>Free</td></tr>
+          <tr><td>Growth</td><td>500 – 5K</td><td style="color:var(--green)">~$35</td><td>Pro ($25)</td></tr>
+          <tr><td>Scale</td><td>5K – 50K</td><td style="color:var(--gold)">~$100–300</td><td>Pro + add-ons</td></tr>
+          <tr><td>Series A</td><td>50K+</td><td style="color:var(--gold)">~$500+</td><td>Migrate to dedicated Postgres</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 4: ERD -->
+  <section class="section" id="erd">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2 class="section-title">Entity Relationship <span>Diagram</span></h2>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+
+      <div class="erd-table">
+        <div class="erd-table-name">USERS</div>
+        <div class="erd-field"><span class="pk">id</span> uuid PK</div>
+        <div class="erd-field">email text UNIQUE</div>
+        <div class="erd-field">username text UNIQUE</div>
+        <div class="erd-field">display_name text</div>
+        <div class="erd-field">avatar_url text</div>
+        <div class="erd-field">device_fingerprint text</div>
+        <div class="erd-field">push_token text</div>
+        <div class="erd-field">notification_prefs <span class="type-kw">jsonb</span></div>
+        <div class="erd-field">created_at timestamptz</div>
+      </div>
+
+      <div class="erd-table">
+        <div class="erd-table-name">CHALLENGES</div>
+        <div class="erd-field"><span class="pk">id</span> uuid PK</div>
+        <div class="erd-field"><span class="fk">created_by</span> → users.id</div>
+        <div class="erd-field">name · description text</div>
+        <div class="erd-field">geofence_polygon <span class="type-kw">jsonb</span> <span class="note">// GeoJSON</span></div>
+        <div class="erd-field">min_session_minutes int</div>
+        <div class="erd-field">sessions_per_week · duration_weeks int</div>
+        <div class="erd-field">starts_at · ends_at timestamptz</div>
+        <div class="erd-field">stake_description text</div>
+        <div class="erd-field">stake_type <span class="type-kw">enum</span> <span class="note">// custom|vote</span></div>
+        <div class="erd-field">invite_code text UNIQUE</div>
+        <div class="erd-field">status <span class="type-kw">enum</span> <span class="note">// active|completed</span></div>
+      </div>
+
+      <div class="erd-table">
+        <div class="erd-table-name">CHALLENGE_MEMBERS</div>
+        <div class="erd-field"><span class="pk">id</span> uuid PK</div>
+        <div class="erd-field"><span class="fk">challenge_id</span> → challenges.id</div>
+        <div class="erd-field"><span class="fk">user_id</span> → users.id</div>
+        <div class="erd-field">role <span class="type-kw">enum</span> <span class="note">// admin|member</span></div>
+        <div class="erd-field">sessions_completed int</div>
+        <div class="erd-field">current_streak · longest_streak int</div>
+        <div class="erd-field">total_penalties · total_penalties_paid int</div>
+        <div class="erd-field"><span class="note">UNIQUE(challenge_id, user_id)</span></div>
+      </div>
+
+      <div class="erd-table">
+        <div class="erd-table-name">PROOF_SUBMISSIONS</div>
+        <div class="erd-field"><span class="pk">id</span> uuid PK</div>
+        <div class="erd-field"><span class="fk">challenge_id</span> → challenges.id</div>
+        <div class="erd-field"><span class="fk">user_id</span> → users.id</div>
+        <div class="erd-field">photo_url · photo_key text</div>
+        <div class="erd-field">gps_lat · gps_lng float8</div>
+        <div class="erd-field">geofence_validated bool</div>
+        <div class="erd-field">camera_session_token text</div>
+        <div class="erd-field">session_duration_minutes int</div>
+        <div class="erd-field">status <span class="type-kw">enum</span> <span class="note">// pending|verified|fraud</span></div>
+        <div class="erd-field">flagged_by <span class="type-kw">uuid[]</span></div>
+      </div>
+
+      <div class="erd-table">
+        <div class="erd-table-name">PENALTIES</div>
+        <div class="erd-field"><span class="pk">id</span> uuid PK</div>
+        <div class="erd-field"><span class="fk">challenge_id</span> → challenges.id</div>
+        <div class="erd-field"><span class="fk">user_id</span> → users.id</div>
+        <div class="erd-field">reason · stake_description text</div>
+        <div class="erd-field">status <span class="type-kw">enum</span> <span class="note">// owed|paid|disputed</span></div>
+        <div class="erd-field">disputed_by <span class="type-kw">uuid[]</span></div>
+        <div class="erd-field">vote_deadline timestamptz</div>
+      </div>
+
+      <div class="erd-table">
+        <div class="erd-table-name">PACK_MESSAGES</div>
+        <div class="erd-field"><span class="pk">id</span> uuid PK</div>
+        <div class="erd-field"><span class="fk">challenge_id</span> → challenges.id</div>
+        <div class="erd-field"><span class="fk">user_id</span> → users.id</div>
+        <div class="erd-field">content text</div>
+        <div class="erd-field">type <span class="type-kw">enum</span> <span class="note">// text|system|proof_share</span></div>
+        <div class="erd-field">metadata <span class="type-kw">jsonb</span></div>
+      </div>
+
+      <div class="erd-table">
+        <div class="erd-table-name">GEOFENCE_SESSIONS</div>
+        <div class="erd-field"><span class="pk">id</span> uuid PK</div>
+        <div class="erd-field"><span class="fk">user_id</span> → users.id</div>
+        <div class="erd-field"><span class="fk">challenge_id</span> → challenges.id</div>
+        <div class="erd-field">camera_session_token text UNIQUE</div>
+        <div class="erd-field">entered_at · exited_at timestamptz</div>
+        <div class="erd-field">proof_submitted bool</div>
+        <div class="erd-field">expires_at timestamptz <span class="note">// 90 min TTL</span></div>
+      </div>
+
+      <div class="erd-table">
+        <div class="erd-table-name">RECAPS</div>
+        <div class="erd-field"><span class="pk">id</span> uuid PK</div>
+        <div class="erd-field"><span class="fk">user_id</span> → users.id</div>
+        <div class="erd-field"><span class="fk">challenge_id</span> → challenges.id <span class="note">nullable</span></div>
+        <div class="erd-field">period <span class="type-kw">enum</span> <span class="note">// weekly|monthly|yearly</span></div>
+        <div class="erd-field">period_start · period_end date</div>
+        <div class="erd-field">stats <span class="type-kw">jsonb</span> <span class="note">// computed stats blob</span></div>
+        <div class="erd-field">video_url · share_card_url text</div>
+      </div>
+
+    </div>
+
+    <h3>Key Indexes</h3>
+    <pre>CREATE INDEX idx_proof_challenge_user_date
+  ON proof_submissions(challenge_id, user_id, (created_at::date));
+
+CREATE INDEX idx_messages_challenge_created
+  ON pack_messages(challenge_id, created_at DESC);
+
+CREATE INDEX idx_geofence_sessions_token
+  ON geofence_sessions(camera_session_token);
+
+CREATE INDEX idx_challenges_invite
+  ON challenges(invite_code);</pre>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 5: API -->
+  <section class="section" id="api">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2 class="section-title">API <span>Specification</span></h2>
+    </div>
+
+    <h3>Edge Functions</h3>
+
+    <div class="rule-block">
+      <div class="rule-tag warn">POST · /functions/v1/geofence-entry</div>
+      <pre>// Request
+{
+  challenge_id: string,
+  lat: number,
+  lng: number,
+  accuracy_m: number
+}
+
+// Response 200
+{
+  inside: boolean,
+  camera_session_token: string,  // 90 min TTL, memory-only
+  session_id: string,
+  message: string                // snarky push notification text
+}
+
+// Response 403  { error: "Not inside geofence" }
+// Response 429  { error: "Rate limit exceeded" }</pre>
+    </div>
+
+    <div class="rule-block">
+      <div class="rule-tag warn">POST · /functions/v1/submit-proof</div>
+      <pre>// Headers: Authorization: Bearer &lt;jwt&gt;, Content-Type: multipart/form-data
+// Body
+{
+  challenge_id: string,
+  camera_session_token: string,   // anti-cheat token
+  photo: File,                    // JPEG max 8MB
+  gps_lat: number,
+  gps_lng: number,
+  session_duration_minutes: number
+}
+
+// Response 200
+{
+  submission_id: string,
+  status: "verified" | "pending",
+  streak_updated: number,
+  group_notified: boolean
+}
+
+// Response 400  { error: "Invalid session token" | "Outside geofence" | "Daily limit" }
+// Response 413  { error: "File too large" }</pre>
+    </div>
+
+    <div class="rule-block">
+      <div class="rule-tag info">GET · /functions/v1/pack-heatmap/:challenge_id</div>
+      <pre>// Response 200
+{
+  active_sessions: [{
+    user_id: string,
+    display_name: string,
+    avatar_url: string,
+    entered_at: string    // ISO8601
+  }]
+}
+// ⚡ Prefer Realtime subscription over polling for this endpoint</pre>
+    </div>
+
+    <h3>Realtime Subscriptions</h3>
+    <pre>// Pack chat live feed
+supabase.channel(`pack:${challengeId}`)
+  .on('postgres_changes', {
+    event: 'INSERT', schema: 'public',
+    table: 'pack_messages',
+    filter: `challenge_id=eq.${challengeId}`
+  }, handler)
+
+// Live proof feed (wall of shame / glory)
+supabase.channel(`proofs:${challengeId}`)
+  .on('postgres_changes', {
+    event: 'INSERT', schema: 'public',
+    table: 'proof_submissions'
+  }, handler)
+
+// Pack heat map
+supabase.channel(`heatmap:${challengeId}`)
+  .on('postgres_changes', {
+    event: '*', schema: 'public',
+    table: 'geofence_sessions'
+  }, handler)
+
+// ⚠ Always unsubscribe in useEffect cleanup!
+return () => { channel.unsubscribe(); };</pre>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 7: DESIGN TOKENS -->
+  <section class="section" id="design">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2 class="section-title">Design <span>Tokens</span></h2>
+    </div>
+
+    <h3>Color System</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin:16px 0;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div style="width:64px;height:64px;border-radius:12px;background:#0D1117;border:1px solid rgba(255,255,255,0.1);"></div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted)">#0D1117</span>
+        <span style="font-size:11px;color:var(--text-secondary)">bg.primary</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div style="width:64px;height:64px;border-radius:12px;background:#002145;border:1px solid rgba(255,255,255,0.1);"></div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted)">#002145</span>
+        <span style="font-size:11px;color:var(--text-secondary)">UBC Blue</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div style="width:64px;height:64px;border-radius:12px;background:#E6A817;"></div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted)">#E6A817</span>
+        <span style="font-size:11px;color:var(--text-secondary)">Gold</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div style="width:64px;height:64px;border-radius:12px;background:#FF4D4D;"></div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted)">#FF4D4D</span>
+        <span style="font-size:11px;color:var(--text-secondary)">FRAUD Red</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div style="width:64px;height:64px;border-radius:12px;background:#3DD68C;"></div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted)">#3DD68C</span>
+        <span style="font-size:11px;color:var(--text-secondary)">Verified</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div style="width:64px;height:64px;border-radius:12px;background:#F0F6FC;"></div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted)">#F0F6FC</span>
+        <span style="font-size:11px;color:var(--text-secondary)">text.primary</span>
+      </div>
+    </div>
+
+    <h3>Typography</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Role</th><th>Font</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td>display</td><td><strong>Bebas Neue</strong></td><td>Hero headers, FRAUD alerts, all-caps bold statements</td></tr>
+          <tr><td>heading</td><td><strong>Syne Bold</strong></td><td>Section titles, card headers, challenge names</td></tr>
+          <tr><td>body</td><td><strong>DM Sans</strong></td><td>All body copy, labels, descriptions</td></tr>
+          <tr><td>mono</td><td><strong>JetBrains Mono</strong></td><td>Stats, timestamps, GPS coords, streaks, code</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>tokens.ts (copy-paste ready)</h3>
+    <pre>export const COLORS = {
+  bg: {
+    primary: '#0D1117', secondary: '#161B22',
+    elevated: '#1C2128', overlay: 'rgba(13,17,23,0.92)',
+  },
+  brand: {
+    blue: '#002145', gold: '#E6A817', goldLight: '#F5C842',
+    red: '#FF4D4D', redGlow: 'rgba(255,77,77,0.25)',
+    green: '#3DD68C', greenGlow: 'rgba(61,214,140,0.2)',
+  },
+  text: {
+    primary: '#F0F6FC', secondary: '#8B949E',
+    muted: '#484F58', inverse: '#0D1117',
+  },
+  border: {
+    default: 'rgba(240,246,252,0.1)',
+    highlight: 'rgba(230,168,23,0.4)',
+    fraud: 'rgba(255,77,77,0.5)',
+  },
+} as const;
+
+export const SPACING = { xs:4, sm:8, md:16, lg:24, xl:32, xxl:48 } as const;
+export const RADIUS  = { sm:8, md:12, lg:16, xl:24, full:9999 } as const;</pre>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 8: PHASES -->
+  <section class="section" id="phases">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <h2 class="section-title">Development <span>Phases</span></h2>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-num">0</span>
+        <span class="phase-title">Foundation</span>
+        <span class="phase-weeks">Week 1–2</span>
+      </div>
+      <div class="phase-tasks">
+        <div class="task-item"><div class="task-check done">✓</div> Expo TypeScript project init with Expo Router</div>
+        <div class="task-item"><div class="task-check done">✓</div> Supabase project setup + schema migration</div>
+        <div class="task-item"><div class="task-check"></div> Auth flow: email + Google OAuth + Apple</div>
+        <div class="task-item"><div class="task-check"></div> Design token system + base component primitives</div>
+        <div class="task-item"><div class="task-check"></div> 5-tab navigation skeleton</div>
+        <div class="task-item"><div class="task-check"></div> CI: GitHub Actions → Expo EAS Build</div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-num">1</span>
+        <span class="phase-title">Core Proof Loop</span>
+        <span class="phase-weeks">Week 3–5</span>
+      </div>
+      <div class="phase-tasks">
+        <div class="task-item"><div class="task-check"></div> Geofence entry detection (client turf.js + server Edge Function)</div>
+        <div class="task-item"><div class="task-check"></div> Camera session token anti-cheat flow</div>
+        <div class="task-item"><div class="task-check"></div> Live camera + GPS watermark burn-in</div>
+        <div class="task-item"><div class="task-check"></div> Proof upload → server validation → DB write</div>
+        <div class="task-item"><div class="task-check"></div> Basic Home dashboard (ring, wall of shame)</div>
+        <div class="task-item"><div class="task-check"></div> Push notifications (geofence entry, proof nudge)</div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-num">2</span>
+        <span class="phase-title">Challenges & Packs</span>
+        <span class="phase-weeks">Week 6–8</span>
+      </div>
+      <div class="phase-tasks">
+        <div class="task-item"><div class="task-check"></div> Challenge creation flow with Mapbox polygon drawing</div>
+        <div class="task-item"><div class="task-check"></div> Invite code / deep link system</div>
+        <div class="task-item"><div class="task-check"></div> Pack chat with Supabase Realtime</div>
+        <div class="task-item"><div class="task-check"></div> Proof feed live updates</div>
+        <div class="task-item"><div class="task-check"></div> Pack heat map widget (who's inside geofence)</div>
+        <div class="task-item"><div class="task-check"></div> Penalty ledger + group vote flow</div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-num">3</span>
+        <span class="phase-title">Gamification</span>
+        <span class="phase-weeks">Week 9–10</span>
+      </div>
+      <div class="phase-tasks">
+        <div class="task-item"><div class="task-check"></div> Leaderboard (pack + UBC-wide)</div>
+        <div class="task-item"><div class="task-check"></div> Streaks + streak protection logic</div>
+        <div class="task-item"><div class="task-check"></div> Achievements system + badge modals</div>
+        <div class="task-item"><div class="task-check"></div> Fraud flag + group vote flow</div>
+        <div class="task-item"><div class="task-check"></div> Confetti / flame particle animations (Reanimated)</div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-num">4</span>
+        <span class="phase-title">Community & Recaps</span>
+        <span class="phase-weeks">Week 11–13</span>
+      </div>
+      <div class="phase-tasks">
+        <div class="task-item"><div class="task-check"></div> Community discovery tab</div>
+        <div class="task-item"><div class="task-check"></div> Vault: PDF upload, link save, Strava import</div>
+        <div class="task-item"><div class="task-check"></div> Analytics charts (Victory Native)</div>
+        <div class="task-item"><div class="task-check"></div> Monthly Wrapped video generation (Remotion)</div>
+        <div class="task-item"><div class="task-check"></div> Shareable recap cards (React Native Skia)</div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-num">5</span>
+        <span class="phase-title">Launch Prep</span>
+        <span class="phase-weeks">Week 14–16</span>
+      </div>
+      <div class="phase-tasks">
+        <div class="task-item"><div class="task-check"></div> App Store + Google Play submission</div>
+        <div class="task-item"><div class="task-check"></div> Privacy Policy, Terms of Service, EULA</div>
+        <div class="task-item"><div class="task-check"></div> 3-screen onboarding flow</div>
+        <div class="task-item"><div class="task-check"></div> Admin dashboard (Next.js)</div>
+        <div class="task-item"><div class="task-check"></div> Abuse reporting + moderation queue</div>
+        <div class="task-item"><div class="task-check"></div> Beta TestFlight rollout → UBC seed groups</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 9: AI RULES -->
+  <section class="section" id="ai">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <h2 class="section-title">AI Coding <span>Rules</span></h2>
+    </div>
+    <p style="color:var(--text-secondary);margin-bottom:20px;font-size:13px;">Paste the block below at the start of every AI coding session (Cursor, Copilot, Lovable, etc.)</p>
+
+    <div class="rule-block">
+      <div class="rule-tag danger">SECURITY — NEVER VIOLATE</div>
+      <ul class="rule-list">
+        <li>NEVER access camera gallery — expo-camera only, gallery disabled at API level</li>
+        <li>NEVER trust client-side geofence result — server Edge Function MUST re-validate</li>
+        <li>NEVER store camera_session_token in AsyncStorage — memory only</li>
+        <li>NEVER log GPS coordinates to console in production build</li>
+        <li>NEVER expose Supabase service_role key in mobile bundle</li>
+        <li>ALWAYS verify JWT in every Edge Function before processing</li>
+        <li>ALWAYS use signed URLs for proof photo access (never public bucket)</li>
+      </ul>
+    </div>
+
+    <div class="rule-block">
+      <div class="rule-tag warn">CODE STYLE — REQUIRED</div>
+      <ul class="rule-list">
+        <li>TypeScript strict mode — no `any`, no implicit returns, no non-null assertion without comment</li>
+        <li>All async operations: async/await with try/catch — never .then().catch()</li>
+        <li>Error states and loading states REQUIRED on every data-fetching component</li>
+        <li>No business logic in components — extract to hooks (/hooks/) or utils (/utils/)</li>
+        <li>All Supabase queries: typed with generated Database types from <code>supabase gen types</code></li>
+        <li>Mutations: optimistic update → server sync → rollback on error</li>
+      </ul>
+    </div>
+
+    <div class="rule-block">
+      <div class="rule-tag info">COMPONENT RULES — ALWAYS FOLLOW</div>
+      <ul class="rule-list">
+        <li>Animations via Reanimated 3 only — never use the legacy Animated API</li>
+        <li>Use token values: COLORS.brand.red, SPACING.md — NEVER hardcode '#FF4D4D' or 16</li>
+        <li>All Pressables: haptic feedback via expo-haptics (LIGHT for taps, MEDIUM for actions)</li>
+        <li>Lists: FlashList from @shopify/flash-list — never FlatList for performance</li>
+        <li>Image loading: expo-image with blurhash placeholder</li>
+        <li>Realtime: always unsubscribe in useEffect cleanup</li>
+        <li>All Pressables: accessibilityLabel required for screen reader support</li>
+      </ul>
+    </div>
+
+    <div class="rule-block">
+      <div class="rule-tag info">AI OUTPUT QUALITY GATES</div>
+      <p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">Before accepting any AI-generated code, verify:</p>
+      <ul class="rule-list">
+        <li>No hardcoded colors, spacing, or font sizes — all from tokens.ts</li>
+        <li>TypeScript compiles with zero errors (run <code>tsc --noEmit</code>)</li>
+        <li>Loading + error states present on every async component</li>
+        <li>No business logic in render function</li>
+        <li>Security rules respected (especially geofence + camera)</li>
+        <li>Haptic feedback on every interactive element</li>
+        <li>accessibilityLabel on all Pressable components</li>
+      </ul>
+    </div>
+
+    <h3>Recommended AI Prompt Structure per Feature</h3>
+    <pre>## Context
+App: FRAUD (React Native + Expo + TypeScript + Supabase)
+Feature: [e.g., "Geofence Entry Edge Function"]
+
+## Relevant Schema Tables
+[paste specific table definitions from ERD]
+
+## Relevant Design Tokens
+[paste tokens.ts values used by this feature]
+
+## Task
+Build [specific, scoped thing — ONE feature per session]
+
+## Requirements
+- TypeScript strict, no any
+- Error + loading states required
+- Use COLORS.x / SPACING.x from tokens.ts
+- [Any feature-specific security requirements]
+
+## Questions to answer first
+1. What type should [X] return?
+2. What are the error cases?
+3. What animation/haptic fires on [Y]?</pre>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 10: CHECKLIST -->
+  <section class="section" id="checklist">
+    <div class="section-header">
+      <span class="section-num">10</span>
+      <h2 class="section-title">Pre-Coding <span>Checklist</span></h2>
+    </div>
+
+    <h3>Environment Setup</h3>
+    <ul class="checklist">
+      <li>Supabase project created, URL + anon key in .env.local</li>
+      <li>Supabase schema migrated (all tables from ERD Section 04)</li>
+      <li><code>supabase gen types typescript --local > types/database.ts</code> run and committed</li>
+      <li>Expo project initialized with TypeScript template</li>
+      <li>EAS project linked, eas.json configured (dev / preview / production)</li>
+      <li>ESLint (airbnb-typescript) + Prettier configured and passing</li>
+      <li>Git repo initialized, main branch protected, PR workflow set up</li>
+      <li>Upstash Redis project created for rate limiting</li>
+      <li>Cloudflare Images account set up, API token in env</li>
+    </ul>
+
+    <h3>Design System</h3>
+    <ul class="checklist">
+      <li>tokens.ts created with all COLORS / TYPOGRAPHY / SPACING / RADIUS / ANIMATION values</li>
+      <li>Fonts loaded: Bebas Neue, Syne, DM Sans, JetBrains Mono via expo-font</li>
+      <li>Base component primitives built: Text, View, Pressable wrappers using tokens</li>
+      <li>Storybook or local preview screen for design system components</li>
+    </ul>
+
+    <h3>Per-Feature AI Session Prep</h3>
+    <ul class="checklist">
+      <li>Copy AI Coding Rules (Section 09) into AI context window</li>
+      <li>Paste relevant ERD schema tables for the feature being built</li>
+      <li>Paste design tokens.ts into context</li>
+      <li>Define ONE specific feature per session — not "build the app"</li>
+      <li>Request TypeScript types BEFORE implementation</li>
+      <li>Answer: What screen? What data? What error states? What animation? What push trigger?</li>
+      <li>After generation: run tsc --noEmit and eslint before committing</li>
+    </ul>
+  </section>
+
+</div>
+
+<footer>
+  <span>FRAUD</span> Technical Master Spec · v1.0 · March 2026 &nbsp;·&nbsp;
+  React Native + Expo + Supabase + TypeScript &nbsp;·&nbsp;
+  <span>Post proof or pay the tax. Your pack is watching.</span>
+</footer>
+
+</body>
+</html>

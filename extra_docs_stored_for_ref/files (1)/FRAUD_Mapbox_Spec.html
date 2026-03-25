@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRAUD — Mapbox Integration Spec</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root{--bg:#0D1117;--bg2:#161B22;--bg3:#1C2128;--gold:#E6A817;--goldl:#F5C842;--red:#FF4D4D;--green:#3DD68C;--blue:#002145;--t1:#F0F6FC;--t2:#8B949E;--t3:#484F58;--bdr:rgba(240,246,252,0.08);}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--t1);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.65;}
+  .hero{background:linear-gradient(135deg,#0D1117 0%,#002145 55%,#0D1117 100%);padding:52px 48px 44px;border-bottom:1px solid rgba(230,168,23,0.3);}
+  .tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);background:rgba(230,168,23,0.1);border:1px solid rgba(230,168,23,0.25);padding:3px 10px;border-radius:4px;letter-spacing:.08em;display:inline-block;margin-bottom:14px;}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(48px,7vw,80px);line-height:.92;background:linear-gradient(135deg,#F0F6FC 0%,var(--gold) 65%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .hero-sub{color:var(--t2);font-size:14px;margin-top:10px;} .hero-sub b{color:var(--gold);}
+  .content{padding:48px;}
+  .sec{margin-bottom:52px;}
+  .sec-hd{display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--bdr);}
+  .sec-n{font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--t3);line-height:1;min-width:48px;}
+  h2{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;} h2 span{color:var(--gold);}
+  h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--goldl);text-transform:uppercase;letter-spacing:.07em;margin:22px 0 10px;}
+  pre{background:var(--bg2);border:1px solid var(--bdr);border-left:3px solid var(--gold);border-radius:8px;padding:20px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;color:#CDD9E5;margin:12px 0;}
+  code{font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(230,168,23,0.08);color:var(--gold);padding:2px 6px;border-radius:3px;}
+  pre code{background:none;color:inherit;padding:0;}
+  .tw{overflow-x:auto;margin:12px 0;border-radius:10px;border:1px solid var(--bdr);}
+  table{width:100%;border-collapse:collapse;}
+  thead tr{background:var(--bg3);}
+  th{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;padding:9px 14px;text-align:left;border-bottom:1px solid var(--bdr);}
+  td{padding:9px 14px;border-bottom:1px solid var(--bdr);font-size:13px;vertical-align:top;}
+  tr:last-child td{border-bottom:none;} td:first-child{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);}
+  .note{background:rgba(230,168,23,0.06);border:1px solid rgba(230,168,23,0.2);border-radius:8px;padding:13px 16px;margin:12px 0;font-size:13px;color:var(--t2);}
+  .note b{color:var(--gold);}
+  .warn{background:rgba(255,77,77,0.06);border:1px solid rgba(255,77,77,0.25);border-radius:8px;padding:13px 16px;margin:12px 0;font-size:13px;color:var(--t2);}
+  .warn b{color:var(--red);}
+  .flow-step{display:flex;gap:16px;margin-bottom:16px;align-items:flex-start;}
+  .flow-n{background:var(--gold);color:#000;font-family:'Bebas Neue',sans-serif;font-size:18px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .flow-body .flow-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:4px;}
+  .flow-body .flow-desc{color:var(--t2);font-size:13px;}
+  .divider{height:1px;background:var(--bdr);margin:44px 0;}
+  footer{border-top:1px solid var(--bdr);padding:28px 48px;text-align:center;color:var(--t3);font-family:'JetBrains Mono',monospace;font-size:11px;}
+  footer span{color:var(--gold);}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="tag">MAPBOX INTEGRATION SPEC · v2.0 · SDK v11.20.0+ · MARCH 2026</div>
+  <h1>FRAUD — Mapbox Deep Spec</h1>
+  <p class="hero-sub"><b>Geofencing + Offline Maps + Polygon Drawing</b> &nbsp;·&nbsp; Production-ready implementation for Cursor</p>
+</header>
+<div class="content">
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">01</span><h2>SDK Setup <span>& Installation</span></h2></div>
+
+  <div class="note"><b>SDK Version:</b> Always use Mapbox Maps SDK v11.20.0+ — required for v2 tile packs (40% storage reduction) and GA geofencing API.</div>
+
+  <h3>Install</h3>
+  <pre>npm install @rnmapbox/maps
+# iOS
+cd ios && pod install
+
+# Android: add to android/build.gradle:
+maven { url 'https://api.mapbox.com/downloads/v2/releases/maven' }
+# Add credentials to ~/.gradle/gradle.properties:
+MAPBOX_DOWNLOADS_TOKEN=sk.ey...</pre>
+
+  <h3>Initialize in app/_layout.tsx</h3>
+  <pre>import Mapbox from '@rnmapbox/maps';
+
+// Call once on app startup — before any MapView renders
+Mapbox.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN!);
+
+// Dark style matching FRAUD design (#0D1117 base)
+export const FRAUD_MAP_STYLE = 'mapbox://styles/[your-account]/[dark-fraud-style]';
+// Fallback while custom style loads:
+export const MAPBOX_DARK_FALLBACK = Mapbox.StyleURL.Dark;</pre>
+</section>
+
+<div class="divider"></div>
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">02</span><h2>Geofencing <span>Architecture</span></h2></div>
+
+  <div class="note"><b>Why Mapbox geofencing (not native):</b> Custom GeoJSON polygons (not just circles), true dwell events (enforces 45-min min session), works offline once downloaded, no 20-region iOS cap, background detection when app is closed.</div>
+
+  <h3>GeoJSON Feature Structure (stored in challenges.geofence_polygon)</h3>
+  <pre>{
+  "type": "Feature",
+  "id": "{challenge_id}_{user_id}",     // unique per challenge+user combo
+  "geometry": {
+    "type": "Polygon",                   // or MultiPolygon for multi-gym challenges
+    "coordinates": [[                    // Rec North example
+      [-123.2499, 49.2665],
+      [-123.2480, 49.2665],
+      [-123.2480, 49.2650],
+      [-123.2499, 49.2650],
+      [-123.2499, 49.2665]               // close the ring
+    ]]
+  },
+  "properties": {
+    "name": "Rec North",
+    "challenge_id": "uuid",
+    "user_id": "uuid",
+    "MBX_GEOFENCE_DWELL_TIME": 45        // minutes — equals challenge.min_session_minutes
+  }
+}</pre>
+
+  <h3>src/lib/mapbox.ts — Geofencing Service</h3>
+  <pre>import Mapbox from '@rnmapbox/maps';
+
+// GeofencingService singleton — initialized in app/_layout.tsx
+class GeofencingService {
+  private static instance: GeofencingService;
+
+  static getInstance(): GeofencingService {
+    if (!this.instance) this.instance = new GeofencingService();
+    return this.instance;
+  }
+
+  async initialize(maximumMonitoredFeatures = 3000): Promise&lt;void&gt; {
+    // Configure once on app launch — persists in background
+    await Mapbox.GeofencingService.configure({
+      maximumMonitoredFeatures,
+    });
+    Mapbox.GeofencingService.addObserver(this.handleEvent);
+  }
+
+  // Add all geofences for all challenges the user has joined
+  async addChallengeGeofence(challenge: Challenge, userId: string): Promise&lt;void&gt; {
+    const feature: GeoJSON.Feature = {
+      type: 'Feature',
+      id: `${challenge.id}_${userId}`,
+      geometry: challenge.geofence_polygon,
+      properties: {
+        name: challenge.geofence_name,
+        challenge_id: challenge.id,
+        user_id: userId,
+        MBX_GEOFENCE_DWELL_TIME: challenge.min_session_minutes,
+      },
+    };
+    await Mapbox.GeofencingService.addFeature(feature);
+  }
+
+  async removeChallengeGeofence(challengeId: string, userId: string): Promise&lt;void&gt; {
+    await Mapbox.GeofencingService.removeFeature(`${challengeId}_${userId}`);
+  }
+
+  private handleEvent = async (event: Mapbox.GeofencingEvent): Promise&lt;void&gt; => {
+    const { type, feature } = event;
+    const { challenge_id, user_id } = feature.properties!;
+
+    switch (type) {
+      case 'entry':
+        await this.onEntry(challenge_id, user_id);
+        break;
+      case 'dwell':
+        await this.onDwell(challenge_id, user_id);
+        break;
+      case 'exit':
+        await this.onExit(challenge_id, user_id);
+        break;
+    }
+  };
+
+  private async onEntry(challengeId: string, userId: string): Promise&lt;void&gt; {
+    // 1. Call geofence-entry Edge Function — creates geofence_session + returns camera_session_token
+    const { data } = await supabase.functions.invoke('geofence-entry', {
+      body: { challenge_id: challengeId, lat: currentLat, lng: currentLng },
+    });
+    // 2. Store token in memory (proofStore — Zustand)
+    useProofStore.getState().setCameraToken(data.camera_session_token, data.session_id);
+    // 3. Fire push notification
+    await scheduleLocalPush("Finally showed up? Timer started. Don't ghost.", { challengeId });
+    // 4. Update heatmap in Supabase (other pack members see you as active)
+  }
+
+  private async onDwell(challengeId: string, userId: string): Promise&lt;void&gt; {
+    // Min session met — unlock Post Proof bar
+    useProofStore.getState().setDwellMet(challengeId, true);
+    await scheduleLocalPush("45 min hit. POST YOUR PROOF NOW or pay the tax.", { challengeId });
+  }
+
+  private async onExit(challengeId: string, userId: string): Promise&lt;void&gt; {
+    const dwellMet = useProofStore.getState().dwellMet[challengeId];
+    if (!dwellMet) {
+      // Left before 45 min — ghost attempt
+      await scheduleLocalPush("You left early. That session won't count. Ghost.", { challengeId });
+    }
+    useProofStore.getState().clearSession(challengeId);
+  }
+}
+
+export const geofencingService = GeofencingService.getInstance();</pre>
+
+  <h3>Three Event Types — Required Actions</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Event</th><th>When fires</th><th>FRAUD action</th><th>Push copy</th></tr></thead>
+    <tbody>
+      <tr><td>onEntry</td><td>User enters geofence polygon</td><td>Create geofence_session, generate camera_session_token, show "LOCATION VERIFIED" bar on Home</td><td>"Finally showed up? Timer started. Don't ghost."</td></tr>
+      <tr><td>onDwell</td><td>After 45 min inside polygon (challenge.min_session_minutes)</td><td>Unlock persistent "LIVE OR IT DIDN'T HAPPEN" Post Proof bar, enable shutter button</td><td>"45 min hit. POST YOUR PROOF NOW or pay the tax."</td></tr>
+      <tr><td>onExit</td><td>User leaves polygon before or after dwell</td><td>If before dwell: red "Ghost attempt" badge, push warning. If after: close session.</td><td>"You left early. That session won't count. Ghost."</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Permissions Setup (app/onboarding)</h3>
+  <pre>// app.json — required permissions
+{
+  "expo": {
+    "ios": {
+      "infoPlist": {
+        "NSLocationAlwaysAndWhenInUseUsageDescription":
+          "FRAUD uses background location only to detect gym check-ins and enforce challenge rules. You control this per challenge.",
+        "NSLocationWhenInUseUsageDescription":
+          "FRAUD needs location to detect when you're at your gym.",
+        "UIBackgroundModes": ["location", "fetch", "remote-notification"]
+      }
+    },
+    "android": {
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE"
+      ]
+    }
+  }
+}
+
+// Request in onboarding (src/hooks/useGeofence.ts)
+import * as Location from 'expo-location';
+
+const { status } = await Location.requestBackgroundPermissionsAsync();
+// Show consent modal BEFORE requesting: explain why background location is needed</pre>
+</section>
+
+<div class="divider"></div>
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">03</span><h2>Polygon Drawing <span>— Create Challenge Step 2</span></h2></div>
+
+  <h3>Interactive Polygon Editor (step2.tsx)</h3>
+  <pre>import MapboxGL from '@rnmapbox/maps';
+import * as turf from '@turf/turf';
+
+// State: list of coordinate taps from user
+const [polygonPoints, setPolygonPoints] = useState&lt;[number, number][]&gt;([]);
+const [isDrawing, setIsDrawing] = useState(true);
+const [closedPolygon, setClosedPolygon] = useState&lt;GeoJSON.Feature | null&gt;(null);
+
+const handleMapTap = (e: MapboxGL.MapPressPayload) => {
+  if (!isDrawing) return;
+  const { geometry } = e;
+  setPolygonPoints(prev => [...prev, geometry.coordinates as [number, number]]);
+};
+
+// Auto-close polygon when user taps near first point
+const handlePointTap = (index: number) => {
+  if (index === 0 && polygonPoints.length >= 3) {
+    closePolygon();
+  }
+};
+
+const closePolygon = () => {
+  const coords = [...polygonPoints, polygonPoints[0]]; // close the ring
+  const feature = turf.polygon([coords]);
+  setClosedPolygon(feature);
+  setIsDrawing(false);
+};
+
+// Preview the user's drawn polygon in gold
+const polygonGeoJSON: GeoJSON.FeatureCollection = {
+  type: 'FeatureCollection',
+  features: closedPolygon ? [closedPolygon] : [],
+};
+
+return (
+  &lt;MapboxGL.MapView
+    style={{ flex: 1 }}
+    styleURL={FRAUD_MAP_STYLE}
+    onPress={handleMapTap}
+  &gt;
+    {/* Gold polygon fill */}
+    &lt;MapboxGL.ShapeSource id="geofence" shape={polygonGeoJSON}&gt;
+      &lt;MapboxGL.FillLayer id="geofenceFill"
+        style={{ fillColor: COLORS.brand.gold, fillOpacity: 0.15 }} /&gt;
+      &lt;MapboxGL.LineLayer id="geofenceLine"
+        style={{ lineColor: COLORS.brand.gold, lineWidth: 2 }} /&gt;
+    &lt;/MapboxGL.ShapeSource&gt;
+
+    {/* Tap points */}
+    {polygonPoints.map((pt, i) => (
+      &lt;MapboxGL.PointAnnotation key={i} id={`pt-${i}`} coordinate={pt}&gt;
+        &lt;TouchableOpacity onPress={() => handlePointTap(i)}&gt;
+          &lt;View style={styles.polygonDot} /&gt;
+        &lt;/TouchableOpacity&gt;
+      &lt;/MapboxGL.PointAnnotation&gt;
+    ))}
+  &lt;/MapboxGL.MapView&gt;
+);
+
+// After polygon drawn, validate area
+const validatePolygon = (feature: GeoJSON.Feature): boolean => {
+  const area = turf.area(feature); // in m²
+  if (area < 100) return false;   // too small — not a real gym
+  if (area > 1_000_000) return false; // too large — suspicious
+  return true;
+};</pre>
+
+  <h3>Default Rec North Polygon (pre-filled template)</h3>
+  <pre>// Pre-filled in Create Challenge Step 1 when user selects "Rec North" template
+export const REC_NORTH_POLYGON: GeoJSON.Feature = {
+  type: 'Feature',
+  geometry: {
+    type: 'Polygon',
+    coordinates: [[
+      [-123.2510, 49.2672],
+      [-123.2488, 49.2672],
+      [-123.2488, 49.2658],
+      [-123.2510, 49.2658],
+      [-123.2510, 49.2672],
+    ]],
+  },
+  properties: { name: 'UBC Rec North' },
+};</pre>
+</section>
+
+<div class="divider"></div>
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">04</span><h2>Offline Maps <span>— Challenge-Tied Downloads</span></h2></div>
+
+  <div class="note"><b>When to download:</b> (1) After user draws polygon in Create Challenge Step 2. (2) When user joins a pack via invite link. Always offer download — never force.</div>
+
+  <h3>src/hooks/useOfflineMap.ts</h3>
+  <pre>import Mapbox from '@rnmapbox/maps';
+
+interface OfflinePackStatus {
+  name: string;
+  completedResourceSize: number; // bytes
+  completedResourceCount: number;
+  requiredResourceCount: number;
+  percentage: number;            // 0–100
+  state: 'unknown' | 'inactive' | 'active' | 'complete' | 'error';
+}
+
+export function useOfflineMap(challengeId: string) {
+  const [status, setStatus] = useState&lt;OfflinePackStatus | null&gt;(null);
+
+  const downloadMap = async (polygon: GeoJSON.Feature): Promise&lt;void&gt; => {
+    const packName = `challenge_${challengeId}`;
+
+    // Compute bounding box from polygon
+    const bbox = turf.bbox(polygon); // [west, south, east, north]
+
+    const offlinePack = await Mapbox.offlineManager.createPack(
+      {
+        name: packName,
+        styleURL: FRAUD_MAP_STYLE,
+        minZoom: 14,              // building level
+        maxZoom: 18,              // max detail for gym interiors
+        bounds: [[bbox[0], bbox[1]], [bbox[2], bbox[3]]],
+      },
+      // Progress callback
+      (pack, progress) => {
+        setStatus({
+          name: packName,
+          completedResourceSize: progress.completedResourceSize,
+          completedResourceCount: progress.completedResourceCount,
+          requiredResourceCount: progress.requiredResourceCount,
+          percentage: (progress.completedResourceCount / progress.requiredResourceCount) * 100,
+          state: 'active',
+        });
+      },
+      // Error callback
+      (pack, error) => {
+        console.error('Offline map download failed:', error);
+        setStatus(prev => prev ? { ...prev, state: 'error' } : null);
+      }
+    );
+  };
+
+  const deleteMap = async (): Promise&lt;void&gt; => {
+    await Mapbox.offlineManager.deletePack(`challenge_${challengeId}`);
+  };
+
+  const checkExists = async (): Promise&lt;boolean&gt; => {
+    const packs = await Mapbox.offlineManager.getPacks();
+    return packs.some(p => p.name === `challenge_${challengeId}`);
+  };
+
+  return { downloadMap, deleteMap, checkExists, status };
+}
+
+// Pricing note (2026):
+// 0–25,000 MAU: Free (UBC launch stays $0)
+// 250 MB free offline allowance per device
+// Typical gym polygon (1–2 km²): 30–80 MB at zoom 14–18
+// v2 tile packs (SDK 11.16+): ~40% smaller than v1</pre>
+
+  <h3>Download UI (shown in Create Challenge Step 2)</h3>
+  <pre>// Show after polygon is drawn:
+&lt;View style={styles.downloadBanner}&gt;
+  &lt;Text style={styles.label}&gt;Download offline map?&lt;/Text&gt;
+  &lt;Text style={styles.sub}&gt;~{estimatedMB} MB • Works without internet&lt;/Text&gt;
+  {status?.state === 'active' ? (
+    &lt;ProgressBar value={status.percentage} /&gt;
+  ) : (
+    &lt;GoldButton onPress={() => downloadMap(polygon)} label="Download (Recommended)" /&gt;
+  )}
+  {status?.state === 'complete' &amp;&amp; (
+    &lt;Text style={styles.success}&gt;✓ Offline pack ready ({formatBytes(status.completedResourceSize)})&lt;/Text&gt;
+  )}
+&lt;/View&gt;</pre>
+
+  <h3>Offline Pack Management (Me tab → Settings)</h3>
+  <pre>// Show all downloaded packs with size + delete option
+// Auto-cleanup: when challenge.status = 'completed' or 'archived'
+const cleanupExpiredPacks = async (challenges: Challenge[]) => {
+  const packs = await Mapbox.offlineManager.getPacks();
+  const activeChallengeIds = new Set(challenges.filter(c => c.status === 'active').map(c => c.id));
+
+  for (const pack of packs) {
+    const challengeId = pack.name.replace('challenge_', '');
+    if (!activeChallengeIds.has(challengeId)) {
+      await Mapbox.offlineManager.deletePack(pack.name);
+    }
+  }
+};</pre>
+
+  <h3>Airplane Mode Test Checklist</h3>
+  <pre>// Before shipping — test ALL of these in airplane mode:
+// ✓ Home map widget renders with offline tiles
+// ✓ Create Challenge Step 2 polygon drawer renders
+// ✓ Geofence entry/dwell/exit events still fire
+// ✓ Camera + watermark still work
+// ✓ Proof submission queues offline (React Query offline mutation)
+// ✓ Proof syncs automatically when back online (React Query retry)</pre>
+</section>
+
+<div class="divider"></div>
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">05</span><h2>Pack Heat Map <span>Widget</span></h2></div>
+
+  <h3>Home Dashboard — Live Heat Map (small map, Realtime)</h3>
+  <pre>// Shows green pulsing dots for pack members currently inside geofence
+// Data source: geofence_sessions table via Supabase Realtime
+// Refresh: Realtime INSERT/DELETE on geofence_sessions
+
+export function PackHeatMap({ challengeId }: { challengeId: string }) {
+  const { data: activeSessions } = useQuery({
+    queryKey: ['heatmap', challengeId],
+    queryFn: () => supabase
+      .from('geofence_sessions')
+      .select('user_id, users(display_name, avatar_url)')
+      .eq('challenge_id', challengeId)
+      .is('exited_at', null)
+      .gt('expires_at', new Date().toISOString()),
+  });
+
+  // Realtime subscription
+  useEffect(() => {
+    const channel = supabase.channel(`heatmap:${challengeId}`)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'geofence_sessions',
+        filter: `challenge_id=eq.${challengeId}`,
+      }, () => { queryClient.invalidateQueries(['heatmap', challengeId]); })
+      .subscribe();
+    return () => { channel.unsubscribe(); };
+  }, [challengeId]);
+
+  // Centroid of challenge polygon (center the map there)
+  const center = useChallengeCenter(challengeId);
+
+  return (
+    &lt;View style={styles.heatMapContainer}&gt;
+      &lt;Text style={styles.label}&gt;
+        LIVE PACK HEAT MAP
+        &lt;Text style={styles.activeCount}&gt; 🟢 {activeSessions?.length ?? 0} Active Now&lt;/Text&gt;
+      &lt;/Text&gt;
+      &lt;MapboxGL.MapView
+        style={styles.map}    // 358×120 from component spec
+        styleURL={FRAUD_MAP_STYLE}
+        scrollEnabled={false}
+        zoomEnabled={false}
+        pitchEnabled={false}
+        rotateEnabled={false}
+      &gt;
+        &lt;MapboxGL.Camera centerCoordinate={center} zoomLevel={15} /&gt;
+        {activeSessions?.map(session => (
+          &lt;MapboxGL.PointAnnotation
+            key={session.user_id}
+            id={session.user_id}
+            coordinate={center}   // In real impl: session's last known location
+          &gt;
+            &lt;PulsingGreenDot /&gt;
+          &lt;/MapboxGL.PointAnnotation&gt;
+        ))}
+      &lt;/MapboxGL.MapView&gt;
+    &lt;/View&gt;
+  );
+}</pre>
+</section>
+
+<div class="divider"></div>
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">06</span><h2>Server-Side <span>Geofence Validation (Edge Function)</span></h2></div>
+  <pre>// supabase/functions/geofence-entry/index.ts
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import * as turf from 'npm:@turf/turf';
+
+serve(async (req) => {
+  // 1. Verify JWT
+  const jwt = req.headers.get('Authorization')?.replace('Bearer ', '');
+  const { data: { user }, error: authError } = await supabase.auth.getUser(jwt);
+  if (authError || !user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
+
+  const { challenge_id, lat, lng, accuracy_m } = await req.json();
+
+  // 2. Load challenge geofence polygon from DB
+  const { data: challenge } = await supabase
+    .from('challenges')
+    .select('geofence_polygon, geofence_buffer_m, min_session_minutes')
+    .eq('id', challenge_id)
+    .single();
+
+  // 3. Server-side polygon check (NEVER trust client result)
+  const point = turf.point([lng, lat]);
+  const polygon = turf.feature(challenge.geofence_polygon);
+  const buffered = turf.buffer(polygon, challenge.geofence_buffer_m, { units: 'meters' });
+  const inside = turf.booleanPointInPolygon(point, buffered);
+
+  if (!inside) {
+    return new Response(JSON.stringify({
+      error: 'Not inside geofence',
+      code: 'OUTSIDE_GEOFENCE',
+    }), { status: 403 });
+  }
+
+  // 4. Generate camera session token (stored in memory only on client)
+  const sessionToken = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 90 * 60 * 1000).toISOString(); // 90 min
+
+  // 5. Create geofence_session in DB
+  const { data: session } = await supabase.from('geofence_sessions').insert({
+    user_id: user.id,
+    challenge_id,
+    camera_session_token: sessionToken,
+    expires_at: expiresAt,
+  }).select().single();
+
+  // 6. Generate snarky push message
+  const messages = [
+    "Finally showed up? Timer started. Don't ghost.",
+    "You actually came. Impressive. Timer running.",
+    "Rec North detected. The pack knows. Don't disappoint.",
+  ];
+  const message = messages[Math.floor(Math.random() * messages.length)];
+
+  return new Response(JSON.stringify({
+    inside: true,
+    camera_session_token: sessionToken,  // client stores in memory ONLY
+    session_id: session.id,
+    snarky_message: message,
+    active_members_count: 0,             // TODO: query geofence_sessions
+  }));
+});</pre>
+</section>
+
+</div>
+<footer><span>FRAUD</span> Mapbox Integration Spec · v2.0 · SDK v11.20.0+ · March 2026</footer>
+</body>
+</html>

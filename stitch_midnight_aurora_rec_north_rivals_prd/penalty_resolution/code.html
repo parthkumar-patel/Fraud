@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface-tint": "#aec8f4",
+              "on-surface-variant": "#c4c6cf",
+              "background": "#0f141b",
+              "inverse-on-surface": "#2c3138",
+              "primary": "#aec8f4",
+              "secondary-fixed-dim": "#fcbb2f",
+              "surface-bright": "#343941",
+              "error": "#ffb4ab",
+              "surface-container": "#1b2027",
+              "secondary": "#fcbb2f",
+              "secondary-fixed": "#ffdea7",
+              "on-secondary-container": "#4f3700",
+              "on-primary": "#143155",
+              "on-error-container": "#ffdad6",
+              "tertiary-fixed": "#ffdad7",
+              "on-secondary-fixed-variant": "#5e4200",
+              "on-error": "#690005",
+              "surface-variant": "#30353d",
+              "on-primary-fixed": "#001c3b",
+              "on-primary-container": "#7089b3",
+              "on-tertiary-container": "#f74748",
+              "primary-container": "#002145",
+              "inverse-primary": "#465f86",
+              "primary-fixed": "#d5e3ff",
+              "on-primary-fixed-variant": "#2d476d",
+              "secondary-container": "#d79b00",
+              "tertiary-container": "#4b0006",
+              "on-tertiary-fixed": "#410004",
+              "error-container": "#93000a",
+              "surface-container-lowest": "#090f15",
+              "tertiary": "#ffb3ae",
+              "primary-fixed-dim": "#aec8f4",
+              "on-tertiary-fixed-variant": "#930014",
+              "outline": "#8e9199",
+              "surface-container-high": "#252a32",
+              "surface": "#0f141b",
+              "surface-dim": "#0f141b",
+              "on-secondary-fixed": "#271900",
+              "on-secondary": "#412d00",
+              "on-background": "#dee2ec",
+              "surface-container-low": "#171c23",
+              "surface-container-highest": "#30353d",
+              "tertiary-fixed-dim": "#ffb3ae",
+              "on-surface": "#dee2ec",
+              "outline-variant": "#43474e",
+              "inverse-surface": "#dee2ec",
+              "on-tertiary": "#68000b"
+            },
+            fontFamily: {
+              "headline": ["Inter"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .fraud-stamp-bg {
+            background-image: linear-gradient(rgba(147, 0, 10, 0.1) 2px, transparent 2px), linear-gradient(90deg, rgba(147, 0, 10, 0.1) 2px, transparent 2px);
+            background-size: 24px 24px;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body min-h-screen">
+<!-- Main Background Content (The Hub) -->
+<main class="relative pb-24 h-screen overflow-hidden">
+<!-- TopAppBar -->
+<nav class="bg-[#0D1117] text-[#E6A817] font-['Inter'] font-bold tracking-tighter uppercase fixed top-0 w-full z-50 border-b border-[#161B22] flex justify-between items-center px-6 h-16 w-full">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-[#E6A817]" data-icon="menu">menu</span>
+<span class="text-2xl font-black text-[#E6A817] drop-shadow-[0_0_8px_rgba(230,168,23,0.5)]">FRAUD</span>
+</div>
+<div class="w-10 h-10 rounded-full border-2 border-[#E6A817] shadow-[0_0_8px_rgba(230,168,23,0.5)] overflow-hidden">
+<img alt="Profile" class="w-full h-full object-cover" data-alt="User profile with gold glow" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1gMkp7Wbw0KFzCZUt4UQMU4YpSBYQxkiuOX-T5Z40cUtSc-thOXkHFTb6e6_4_Lap3F-8woBNvy2nGKOkhXHfChXzSYXC4cZCt04-42SioEiIzdYbWVtI8Q61yurs8dS5n3tAzhfLoxpcRTwrWmnb0NfVTEmbwDxfUuQmx5ZK3dV0Y-peadBddXFDkT_oYSqeOZmp3Vn5BaQtHsTis5BitMdBRiYoV8icQzLSEkMr08Xh34phGojXlAeMv4LjC4SbvMyTBY6N-PPV"/>
+</div>
+</nav>
+<!-- Blurred Background Content -->
+<div class="pt-20 px-4 space-y-6 opacity-40 blur-sm pointer-events-none">
+<div class="bg-surface-container-high p-6 rounded-xl border border-outline-variant">
+<div class="flex justify-between items-center mb-4">
+<h2 class="text-xl font-headline font-bold uppercase tracking-tight">Active Challenge</h2>
+<span class="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full text-xs font-bold uppercase">Day 12</span>
+</div>
+<div class="h-2 w-full bg-surface-variant rounded-full overflow-hidden mb-4">
+<div class="h-full bg-secondary w-2/3"></div>
+</div>
+<p class="text-on-surface-variant text-sm uppercase font-bold tracking-widest">No Sugar • 30 Days</p>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="bg-surface-container p-4 rounded-xl aspect-square flex flex-col justify-center items-center text-center">
+<span class="material-symbols-outlined text-secondary text-4xl mb-2" data-icon="local_fire_department">local_fire_department</span>
+<span class="text-2xl font-black">12</span>
+<span class="text-[10px] text-on-surface-variant uppercase">Streak</span>
+</div>
+<div class="bg-surface-container p-4 rounded-xl aspect-square flex flex-col justify-center items-center text-center">
+<span class="material-symbols-outlined text-primary text-4xl mb-2" data-icon="workspace_premium">workspace_premium</span>
+<span class="text-2xl font-black">#4</span>
+<span class="text-[10px] text-on-surface-variant uppercase">Rank</span>
+</div>
+</div>
+</div>
+<!-- Overlay Shadow -->
+<div class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60]"></div>
+<!-- Penalty Resolution Modal (Bottom Sheet) -->
+<div class="fixed bottom-0 left-0 right-0 z-[70] transition-transform duration-500 transform translate-y-0">
+<div class="bg-surface-container-lowest rounded-t-[32px] border-t-4 border-on-tertiary-container shadow-[0_-20px_50px_rgba(255,77,77,0.3)] relative overflow-hidden">
+<!-- Red Stamp Pattern Background -->
+<div class="absolute inset-0 fraud-stamp-bg opacity-10 pointer-events-none"></div>
+<!-- Handle Bar -->
+<div class="w-12 h-1.5 bg-outline-variant/30 rounded-full mx-auto mt-4 mb-8"></div>
+<div class="px-6 pb-12 pt-4 relative">
+<!-- Stamp Logo -->
+<div class="absolute -top-10 -right-4 transform rotate-12 opacity-30 select-none">
+<div class="border-[6px] border-on-tertiary-container text-on-tertiary-container font-black text-6xl px-4 py-2 rounded-xl">FRAUD</div>
+</div>
+<!-- Header Section -->
+<div class="mb-10 text-center">
+<h1 class="text-4xl font-black text-on-tertiary-container font-headline uppercase leading-none tracking-tighter mb-4 italic">
+                            You’re a Fraud, Alex.<br/>
+<span class="text-on-background">Pay the tax.</span>
+</h1>
+<p class="text-on-surface-variant uppercase font-bold tracking-[0.2em] text-xs">Verification Failed at "Scoops Ice Creamery"</p>
+</div>
+<!-- Action Grid -->
+<div class="space-y-4 mb-8">
+<!-- Penalty Button 1 -->
+<button class="w-full bg-on-tertiary-container group active:scale-95 transition-all duration-150 p-[2px] rounded-2xl overflow-hidden shadow-[0_10px_30px_rgba(247,71,72,0.3)]">
+<div class="bg-on-tertiary-container p-5 rounded-[14px] flex justify-between items-center group-hover:bg-opacity-90 transition-colors">
+<div class="text-left">
+<span class="block text-[10px] text-white/60 font-black uppercase tracking-widest mb-1">Tax Option A</span>
+<span class="text-xl font-black text-white uppercase tracking-tighter">I bought the ice cream</span>
+</div>
+<span class="material-symbols-outlined text-white text-3xl" data-icon="payments">payments</span>
+</div>
+</button>
+<!-- Penalty Button 2 -->
+<button class="w-full bg-surface-container-highest group active:scale-95 transition-all duration-150 p-[2px] rounded-2xl border border-on-tertiary-container/30">
+<div class="bg-surface-container-highest p-5 rounded-[14px] flex justify-between items-center group-hover:bg-surface-container-high transition-colors">
+<div class="text-left">
+<span class="block text-[10px] text-on-tertiary-container font-black uppercase tracking-widest mb-1">Public Shame</span>
+<span class="text-xl font-black text-on-surface uppercase tracking-tighter">Post the Reel</span>
+</div>
+<span class="material-symbols-outlined text-on-tertiary-container text-3xl" data-icon="videocam">videocam</span>
+</div>
+</button>
+</div>
+<!-- Snarky Footer -->
+<div class="text-center px-4">
+<p class="text-on-tertiary-container/80 text-sm font-medium leading-relaxed italic">
+                            "Your location data doesn't lie, but apparently you do. Either pay the $10 group tax or show the world your lack of discipline on main."
+                        </p>
+</div>
+</div>
+</div>
+</div>
+<!-- BottomNavBar (Suppressed as per rules for focus journey, but rendered for structure context) -->
+<div class="hidden">
+<nav class="bg-[#0D1117]/95 backdrop-blur-md text-[#E6A817] font-['Inter'] text-[10px] font-bold uppercase tracking-widest fixed bottom-0 w-full z-50 rounded-t-2xl border-t border-[#161B22] shadow-[0_-4px_20px_rgba(0,0,0,0.5)] flex justify-around items-center h-20 pb-safe px-2">
+<div class="flex flex-col items-center justify-center text-gray-500">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span>Home</span>
+</div>
+<div class="flex flex-col items-center justify-center text-gray-500">
+<span class="material-symbols-outlined" data-icon="fitness_center">fitness_center</span>
+<span>Challenges</span>
+</div>
+<div class="flex flex-col items-center justify-center text-gray-500">
+<span class="material-symbols-outlined" data-icon="groups">groups</span>
+<span>Hub</span>
+</div>
+<div class="flex flex-col items-center justify-center text-gray-500">
+<span class="material-symbols-outlined" data-icon="leaderboard">leaderboard</span>
+<span>Ranks</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#E6A817] scale-110 drop-shadow-[0_0_5px_rgba(230,168,23,0.3)]">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span>Me</span>
+</div>
+</nav>
+</div>
+</main>
+</body></html>

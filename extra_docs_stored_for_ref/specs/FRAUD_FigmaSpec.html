@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRAUD — Figma Build Spec</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root {
+    --bg: #0D1117; --bg2: #161B22; --bg3: #1C2128;
+    --blue: #002145; --gold: #E6A817; --goldl: #F5C842;
+    --red: #FF4D4D; --green: #3DD68C;
+    --t1: #F0F6FC; --t2: #8B949E; --t3: #484F58;
+    --bdr: rgba(240,246,252,0.08);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--t1); font-family:'DM Sans',sans-serif; font-size:14px; line-height:1.6; }
+
+  /* HERO */
+  .hero { background:linear-gradient(135deg,#0D1117 0%,#002145 55%,#0D1117 100%); padding:52px 48px 44px; border-bottom:1px solid rgba(230,168,23,0.3); position:relative; overflow:hidden; }
+  .hero::before { content:''; position:absolute; top:-80px; right:-80px; width:400px; height:400px; background:radial-gradient(circle,rgba(230,168,23,0.1) 0%,transparent 65%); }
+  .ver-tag { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--gold); background:rgba(230,168,23,0.1); border:1px solid rgba(230,168,23,0.3); padding:3px 10px; border-radius:4px; letter-spacing:.08em; display:inline-block; margin-bottom:14px; }
+  h1 { font-family:'Bebas Neue',sans-serif; font-size:clamp(60px,9vw,110px); line-height:.92; background:linear-gradient(135deg,#F0F6FC 0%,var(--gold) 60%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .hero-sub { color:var(--t2); font-size:15px; margin-top:10px; } .hero-sub b { color:var(--gold); }
+
+  /* LAYOUT */
+  .wrap { max-width:1100px; margin:0 auto; padding:0 32px; }
+  .content { padding:52px 48px; }
+
+  /* SECTION */
+  .sec { margin-bottom:60px; }
+  .sec-hd { display:flex; align-items:center; gap:14px; margin-bottom:28px; padding-bottom:14px; border-bottom:1px solid var(--bdr); }
+  .sec-n { font-family:'Bebas Neue',sans-serif; font-size:40px; color:var(--t3); line-height:1; min-width:52px; }
+  h2 { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; }
+  h2 span { color:var(--gold); }
+  h3 { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; color:var(--goldl); text-transform:uppercase; letter-spacing:.07em; margin:24px 0 12px; }
+
+  /* TABLE */
+  .tw { overflow-x:auto; margin:14px 0; border-radius:10px; border:1px solid var(--bdr); }
+  table { width:100%; border-collapse:collapse; }
+  thead tr { background:var(--bg3); }
+  th { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--t3); text-transform:uppercase; letter-spacing:.07em; padding:10px 16px; text-align:left; border-bottom:1px solid var(--bdr); }
+  td { padding:10px 16px; border-bottom:1px solid var(--bdr); font-size:13px; vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  td:first-child { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--gold); }
+  td code { font-family:'JetBrains Mono',monospace; font-size:11px; background:rgba(230,168,23,0.08); color:var(--goldl); padding:2px 6px; border-radius:3px; }
+
+  /* CODE */
+  pre { background:var(--bg2); border:1px solid var(--bdr); border-left:3px solid var(--gold); border-radius:8px; padding:20px; overflow-x:auto; font-family:'JetBrains Mono',monospace; font-size:12px; line-height:1.7; color:#CDD9E5; margin:14px 0; }
+  code { font-family:'JetBrains Mono',monospace; font-size:12px; background:rgba(230,168,23,0.08); color:var(--gold); padding:2px 6px; border-radius:3px; }
+  pre code { background:none; color:inherit; padding:0; }
+
+  /* CARDS */
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:14px 0; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:14px 0; }
+  .card { background:var(--bg2); border:1px solid var(--bdr); border-radius:12px; padding:18px; }
+  .card:hover { border-color:rgba(230,168,23,0.3); }
+  .card-t { font-family:'Syne',sans-serif; font-weight:700; font-size:14px; margin-bottom:6px; }
+  .card-b { color:var(--t2); font-size:13px; }
+
+  /* SCREEN SPEC */
+  .screen { background:var(--bg2); border:1px solid var(--bdr); border-radius:14px; margin-bottom:18px; overflow:hidden; }
+  .screen-hd { display:flex; align-items:center; gap:12px; padding:14px 20px; background:var(--bg3); border-bottom:1px solid var(--bdr); }
+  .screen-num { font-family:'Bebas Neue',sans-serif; font-size:26px; color:var(--gold); line-height:1; min-width:28px; }
+  .screen-name { font-family:'Syne',sans-serif; font-weight:700; font-size:15px; }
+  .screen-page { margin-left:auto; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--t3); }
+  .screen-body { padding:18px 20px; }
+  .layer { display:flex; align-items:flex-start; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:13px; color:var(--t2); }
+  .layer:last-child { border-bottom:none; }
+  .layer-name { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--goldl); min-width:180px; }
+  .layer-type { font-size:10px; color:var(--t3); min-width:60px; }
+
+  /* COLOR SWATCHES */
+  .swatches { display:flex; flex-wrap:wrap; gap:12px; margin:14px 0; }
+  .swatch { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .swatch-color { width:56px; height:56px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); }
+  .swatch-hex { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--t3); }
+  .swatch-name { font-size:11px; color:var(--t2); }
+
+  /* TAGS */
+  .tag { display:inline-flex; align-items:center; padding:2px 8px; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:500; margin-right:6px; }
+  .tag-g { background:rgba(61,214,140,0.1); color:var(--green); border:1px solid rgba(61,214,140,0.25); }
+  .tag-r { background:rgba(255,77,77,0.1); color:var(--red); border:1px solid rgba(255,77,77,0.25); }
+  .tag-gold { background:rgba(230,168,23,0.1); color:var(--gold); border:1px solid rgba(230,168,23,0.25); }
+
+  /* CHECKLIST */
+  .chk { list-style:none; }
+  .chk li { display:flex; gap:10px; padding:6px 0; font-size:13px; color:var(--t2); border-bottom:1px solid rgba(255,255,255,0.04); }
+  .chk li:last-child { border-bottom:none; }
+  .chk li::before { content:'☐'; color:var(--gold); font-size:14px; flex-shrink:0; }
+
+  /* STEP */
+  .steps { counter-reset:step; }
+  .step { display:flex; gap:16px; margin-bottom:20px; }
+  .step-n { counter-increment:step; background:var(--gold); color:#000; font-family:'Bebas Neue',sans-serif; font-size:18px; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .step-n::before { content:counter(step); }
+  .step-body { flex:1; }
+  .step-title { font-family:'Syne',sans-serif; font-weight:700; font-size:14px; margin-bottom:4px; }
+  .step-desc { color:var(--t2); font-size:13px; }
+
+  /* DIVIDER */
+  .divider { height:1px; background:var(--bdr); margin:48px 0; }
+
+  /* NOTE BOX */
+  .note { background:rgba(230,168,23,0.06); border:1px solid rgba(230,168,23,0.2); border-radius:10px; padding:16px 20px; margin:16px 0; font-size:13px; color:var(--t2); }
+  .note strong { color:var(--gold); }
+  .warn { background:rgba(255,77,77,0.06); border-color:rgba(255,77,77,0.2); }
+  .warn strong { color:var(--red); }
+
+  footer { border-top:1px solid var(--bdr); padding:28px 48px; text-align:center; color:var(--t3); font-family:'JetBrains Mono',monospace; font-size:11px; }
+  footer span { color:var(--gold); }
+
+  @media(max-width:768px) { .hero,.content { padding:24px 20px; } .grid2,.grid3 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="ver-tag">FIGMA BUILD SPEC · v1.0 · MARCH 2026</div>
+  <h1>FRAUD</h1>
+  <p class="hero-sub"><b>16 Screens · Component Library · Prototype Flows</b> &nbsp;·&nbsp; iPhone 16 Pro · 390×844 · Dark Mode</p>
+</header>
+
+<div class="content">
+
+<!-- ============================================================ -->
+<!-- SECTION 1: FILE STRUCTURE -->
+<!-- ============================================================ -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">01</span><h2>Figma File <span>Structure</span></h2></div>
+
+  <div class="note"><strong>How to set up the file:</strong> Create a new Figma file. Add these pages in order. Each page uses 390×844 iPhone 16 Pro frames with 24px corner radius.</div>
+
+  <h3>Pages (in order)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Page Name</th><th>Frames on this page</th></tr></thead>
+    <tbody>
+      <tr><td>00</td><td>🧱 Component Library</td><td>All reusable components, variants, color styles</td></tr>
+      <tr><td>01</td><td>🚀 Onboarding</td><td>Splash · Sign Up · First Pack (3 frames)</td></tr>
+      <tr><td>02</td><td>🏠 Home</td><td>Dashboard · Empty State · Geofence Active (3 frames)</td></tr>
+      <tr><td>03</td><td>⚡ Proof Flow</td><td>HUD Active · Live Camera · Upload Success (3 frames)</td></tr>
+      <tr><td>04</td><td>🎯 Challenges</td><td>Tab Main · Create Step 1 · Create Step 2 · Create Step 3 (4 frames)</td></tr>
+      <tr><td>05</td><td>💬 Group Hub</td><td>Chat · Vault · Rules · Proof Feed (4 frames)</td></tr>
+      <tr><td>06</td><td>🏆 Leaderboard</td><td>My Pack · UBC-Wide (2 frames)</td></tr>
+      <tr><td>07</td><td>👤 Profile</td><td>Me · Badge Detail Modal · Wrapped (3 frames)</td></tr>
+      <tr><td>08</td><td>🔴 Modals</td><td>Penalty · Fraud Flag Vote · Proof Share · Invite Link (4 frames)</td></tr>
+      <tr><td>09</td><td>🔀 Prototype Flow</td><td>Connected frames for clickable prototype export</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 2: COLOR STYLES -->
+<!-- ============================================================ -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">02</span><h2>Color <span>Styles</span></h2></div>
+  <div class="note"><strong>Setup:</strong> In Figma, create these as local Color Styles (4-dot grid → Color Styles → +). Name them exactly as shown so components auto-reference them.</div>
+
+  <div class="swatches">
+    <div class="swatch"><div class="swatch-color" style="background:#0D1117"></div><div class="swatch-hex">#0D1117</div><div class="swatch-name">BG/Primary</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#161B22"></div><div class="swatch-hex">#161B22</div><div class="swatch-name">BG/Secondary</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#1C2128"></div><div class="swatch-hex">#1C2128</div><div class="swatch-name">BG/Elevated</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#002145"></div><div class="swatch-hex">#002145</div><div class="swatch-name">Brand/Blue</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#E6A817"></div><div class="swatch-hex">#E6A817</div><div class="swatch-name">Brand/Gold</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#F5C842"></div><div class="swatch-hex">#F5C842</div><div class="swatch-name">Brand/GoldLight</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#FF4D4D"></div><div class="swatch-hex">#FF4D4D</div><div class="swatch-name">Brand/Red</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#3DD68C"></div><div class="swatch-hex">#3DD68C</div><div class="swatch-name">Brand/Green</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#F0F6FC"></div><div class="swatch-hex">#F0F6FC</div><div class="swatch-name">Text/Primary</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#8B949E"></div><div class="swatch-hex">#8B949E</div><div class="swatch-name">Text/Secondary</div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#484F58"></div><div class="swatch-hex">#484F58</div><div class="swatch-name">Text/Muted</div></div>
+  </div>
+
+  <h3>Gradient Styles (also create as Color Styles → Linear)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Name</th><th>Definition</th><th>Used on</th></tr></thead>
+    <tbody>
+      <tr><td>Gradient/HeroText</td><td><code>#F0F6FC → #E6A817</code> 135°</td><td>FRAUD logotype on splash</td></tr>
+      <tr><td>Gradient/GoldRing</td><td><code>#E6A817 → #F5C842</code> 90°</td><td>Progress ring fill arc</td></tr>
+      <tr><td>Gradient/ProofBar</td><td><code>#FF4D4D → #E6A817</code> 90°</td><td>Persistent proof CTA bar</td></tr>
+      <tr><td>Gradient/HeroHeader</td><td><code>#0D1117 → #002145 → #0D1117</code> 135°</td><td>Dashboard header bg</td></tr>
+      <tr><td>Gradient/VerifiedGlow</td><td><code>#3DD68C 0% → transparent 60%</code> radial</td><td>Avatar verified ring glow</td></tr>
+      <tr><td>Gradient/FraudGlow</td><td><code>#FF4D4D 0% → transparent 60%</code> radial</td><td>Avatar fraud stamp glow</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 3: TEXT STYLES -->
+<!-- ============================================================ -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">03</span><h2>Text <span>Styles</span></h2></div>
+  <div class="note"><strong>Fonts to install:</strong> Bebas Neue (Google Fonts), Syne (Google Fonts), DM Sans (Google Fonts), JetBrains Mono (Google Fonts). In Figma: Plugin → Font Replacer or add via team library.</div>
+
+  <div class="tw"><table>
+    <thead><tr><th>Style Name</th><th>Font</th><th>Size</th><th>Weight</th><th>Line H</th><th>Usage</th></tr></thead>
+    <tbody>
+      <tr><td>Display/Hero</td><td>Bebas Neue</td><td>72</td><td>400</td><td>68</td><td>FRAUD splash logotype</td></tr>
+      <tr><td>Display/Section</td><td>Bebas Neue</td><td>42</td><td>400</td><td>40</td><td>Tab headers, big numbers</td></tr>
+      <tr><td>Display/Stat</td><td>Bebas Neue</td><td>56</td><td>400</td><td>52</td><td>Large stat values</td></tr>
+      <tr><td>Heading/H1</td><td>Syne</td><td>28</td><td>800</td><td>33</td><td>Screen titles</td></tr>
+      <tr><td>Heading/H2</td><td>Syne</td><td>22</td><td>700</td><td>28</td><td>Section headers</td></tr>
+      <tr><td>Heading/H3</td><td>Syne</td><td>16</td><td>700</td><td>20</td><td>Card titles</td></tr>
+      <tr><td>Body/Default</td><td>DM Sans</td><td>15</td><td>400</td><td>22</td><td>Main body text</td></tr>
+      <tr><td>Body/Small</td><td>DM Sans</td><td>13</td><td>400</td><td>18</td><td>Captions, meta</td></tr>
+      <tr><td>Body/Micro</td><td>DM Sans</td><td>11</td><td>400</td><td>15</td><td>Timestamps, tiny labels</td></tr>
+      <tr><td>Mono/Default</td><td>JetBrains Mono</td><td>13</td><td>400</td><td>18</td><td>Stats, coords, times</td></tr>
+      <tr><td>Mono/Small</td><td>JetBrains Mono</td><td>11</td><td>400</td><td>15</td><td>Badges, codes</td></tr>
+      <tr><td>Label/Caps</td><td>Syne</td><td>11</td><td>700</td><td>13</td><td>ALL-CAPS labels, nav tabs</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 4: COMPONENT LIBRARY -->
+<!-- ============================================================ -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">04</span><h2>Component <span>Library</span></h2></div>
+  <div class="note"><strong>Build these on page 00 first.</strong> All components use Auto Layout. Create variants (Properties panel) where noted. Every component name follows <code>Category/Name/Variant</code>.</div>
+
+  <h3>Avatar Component — Avatar/Circle</h3>
+  <pre>Frame: 56×56, corner radius: 28 (circle)
+├── Base image fill (placeholder gradient)
+├── Ring stroke: 3px
+│   Variants:
+│   ├── State=Default   → Ring: Text/Muted (#484F58)
+│   ├── State=Active    → Ring: Brand/Green (#3DD68C) + outer glow 8px green/20%
+│   ├── State=Fraud     → Ring: Brand/Red (#FF4D4D) + outer glow 8px red/20%
+│   └── State=Streak    → Ring: Brand/Gold (#E6A817) + fire icon overlay top-right
+└── Optional overlay layer (fraud stamp):
+    Text "FRAUD" in red, 45° rotation, opacity 80%, only on State=Fraud</pre>
+
+  <h3>Progress Ring — Ring/Progress</h3>
+  <pre>Frame: 280×280 (hero size), also 80×80 (compact)
+├── Background circle: stroke 12px, color BG/Elevated, no fill
+├── Progress arc: stroke 12px, Gradient/GoldRing
+│   Progress % controlled by arc length (use SVG path or plugin)
+│   Red segment: remaining arc filled with Brand/Red
+├── Center text group (Auto Layout, vertical, centered):
+│   ├── "3/4" in Display/Stat color Text/Primary
+│   ├── "Sessions" in Body/Small color Text/Secondary
+│   └── "0 Frauds" in Body/Micro color Brand/Green
+└── Variant: Size=Hero (280px) | Size=Compact (80px)
+    Variant: State=OnTrack | State=AtRisk | State=Completed</pre>
+
+  <h3>Proof CTA Bar — Bar/ProofCTA</h3>
+  <pre>Frame: 390×72 (full width), pinned to bottom above nav
+Fill: Gradient/ProofBar (#FF4D4D → #E6A817) + blur 0
+├── Left: Lucide 'video' icon 20px white
+├── Center: "LIVE OR IT DIDN'T HAPPEN" in Label/Caps white
+├── Right: Lucide 'chevron-right' 20px white
+└── Border-top: 1px solid rgba(255,255,255,0.15)
+Prototype: Pulse animation note — scale 1→1.03 every 1.4s (Smart Animate)
+Add Lottie placeholder text: "[LOTTIE: proof-bar-pulse.json]"</pre>
+
+  <h3>Bottom Navigation — Nav/Bottom</h3>
+  <pre>Frame: 390×83, background BG/Secondary, top border 1px BG/Elevated
+Auto Layout: horizontal, space-between, padding H:0 V:10
+5 tabs (each 78×63, Auto Layout vertical, centered):
+├── Home       → Lucide 'home'         → Tab label "Home"
+├── Challenges → Lucide 'zap'          → Tab label "Challenges"
+├── Community  → Lucide 'globe'        → Tab label "Community"
+├── Leaderboard→ Lucide 'trophy'       → Tab label "Rank"
+└── Profile    → Lucide 'user-circle'  → Tab label "Me"
+Variants: Active tab icon = Brand/Gold, text = Brand/Gold
+          Inactive = Text/Muted
+Add gold 3px dot indicator below active icon</pre>
+
+  <h3>Pack Card — Card/Pack</h3>
+  <pre>Frame: 160×200, BG/Elevated, corner 16px, border 1px BG/Elevated
+Auto Layout: vertical, padding 16px, gap 10px
+├── Row: Pack avatar 36px + pack name Heading/H3
+├── Ring/Progress Size=Compact (80px)
+├── Row: "2 inside 🏃" in Mono/Small Brand/Green
+├── Row: "3/4 sessions" progress text in Body/Small
+└── Row: stake chip "🍦 Ice cream" in Body/Micro Red background
+Variant: State=Active | State=Completed | State=AtRisk</pre>
+
+  <h3>Proof Feed Card — Card/Proof</h3>
+  <pre>Frame: 358×110, BG/Elevated, corner 12px, border 1px BG/Elevated
+Auto Layout: horizontal, padding 12px, gap 12px
+├── Photo thumbnail: 86×86, corner 10px (gym selfie placeholder)
+│   Watermark text overlay bottom: "Rec North • 4:22 PM" in Mono/Small
+├── Content (vertical Auto Layout, flex 1):
+│   ├── Row: Avatar 28px + username Heading/H3
+│   ├── "62 min • Verified ✓" in Mono/Small Brand/Green
+│   ├── Timestamp in Body/Micro Text/Muted
+│   └── Reactions row: emoji chips (🔥 12  👻 3)
+└── Right: status badge "VERIFIED" in Label/Caps green or "FRAUD" in red</pre>
+
+  <h3>Wall of Shame Avatar — Wall/Avatar</h3>
+  <pre>Frame: 72×96, Auto Layout vertical, centered
+├── Avatar/Circle 56px (State=Active|Fraud|Streak)
+├── Username in Body/Micro Text/Secondary (truncated to 8 chars)
+└── Status chip below: "3🔥" or "👻 Ghost" or "Owes 🍦"
+Horizontal scroll row: 6 of these, gap 12px, H-padding 16px</pre>
+
+  <h3>Mapbox Placeholder — Map/Geofence</h3>
+  <pre>Frame: [variable size], corner 12px
+Fill: dark map style placeholder (#1A2332)
+├── Grid lines overlay: 1px rgba(255,255,255,0.05)
+├── "UBC - Rec North" label top-left in Mono/Small Text/Secondary
+├── Gold polygon shape (path) representing geofence area
+│   Fill: Brand/Gold 15% opacity
+│   Stroke: Brand/Gold 2px
+├── Green dot pulse at centroid (user location)
+└── Corner: Mapbox logo placeholder text bottom-right
+Note: Replace with actual Mapbox screenshot before handoff</pre>
+
+  <h3>Badge Item — Badge/Grid</h3>
+  <pre>Frame: 100×116, BG/Elevated, corner 12px, border 1px BG/Elevated
+Auto Layout: vertical, centered, gap 8px, padding 12px
+├── Icon circle 52×52:
+│   Earned: Brand/Gold 20% fill, icon Brand/Gold
+│   Locked: BG/Primary fill, icon Text/Muted
+├── Badge name in Body/Small centered
+└── Variant: State=Earned | State=Locked
+    Earned adds outer glow 6px Brand/Gold/30%</pre>
+
+  <h3>Geofence Entry Push Banner — Banner/GeofenceEntry</h3>
+  <pre>Frame: 358×72, BG/Elevated, corner 16px, border 1px Brand/Blue
+Auto Layout: horizontal, padding H:16 V:14, gap 12px
+├── Left: green pulse dot 10px + "Rec North" in Heading/H3
+├── Lucide 'map-pin' 20px Brand/Gold
+├── "You're in. Timer started 🏃" in Body/Small Text/Secondary
+└── Timestamp in Mono/Small Text/Muted
+Appears at top of screen below status bar, slides down from top</pre>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 5: SCREEN BY SCREEN LAYER SPEC -->
+<!-- ============================================================ -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">05</span><h2>Screen-by-Screen <span>Layer Spec</span></h2></div>
+
+  <!-- S1 -->
+  <div class="screen">
+    <div class="screen-hd"><span class="screen-num">S1</span><span class="screen-name">Onboarding — Splash</span><span class="screen-page">Page: 01 Onboarding</span></div>
+    <div class="screen-body">
+      <div class="layer"><span class="layer-name">📱 iPhone16Pro/Splash</span><span class="layer-type">Frame</span><span>390×844 · BG/Primary fill · Corner 0</span></div>
+      <div class="layer"><span class="layer-name">  BG/RadialGold</span><span class="layer-type">Ellipse</span><span>400×400 · Radial gold glow · Opacity 10% · Top-right</span></div>
+      <div class="layer"><span class="layer-name">  BG/RadialRed</span><span class="layer-type">Ellipse</span><span>200×200 · Red glow · Opacity 8% · Bottom-left</span></div>
+      <div class="layer"><span class="layer-name">  UBCCrest</span><span class="layer-type">Image</span><span>48×48 · Top-left (8,52) · Opacity 40%</span></div>
+      <div class="layer"><span class="layer-name">  StatusBar</span><span class="layer-type">Component</span><span>390×44 · iOS status bar · Top 0</span></div>
+      <div class="layer"><span class="layer-name">  CenterGroup</span><span class="layer-type">Frame AL</span><span>Auto Layout vertical · centered · gap 12 · Y: 220</span></div>
+      <div class="layer"><span class="layer-name">    Title/FRAUD</span><span class="layer-type">Text</span><span>Display/Hero · Gradient/HeroText · "FRAUD"</span></div>
+      <div class="layer"><span class="layer-name">    Subtitle/CWF</span><span class="layer-type">Text</span><span>Label/Caps · Brand/Red · "CHALLENGES WITH FRIENDS"</span></div>
+      <div class="layer"><span class="layer-name">    Tagline</span><span class="layer-type">Text</span><span>Body/Default · Text/Secondary · "Post proof or pay the tax." · Center align</span></div>
+      <div class="layer"><span class="layer-name">  CTAGroup</span><span class="layer-type">Frame AL</span><span>Auto Layout vertical · gap 16 · Bottom Y: 700</span></div>
+      <div class="layer"><span class="layer-name">    Btn/StartGrinding</span><span class="layer-type">Component</span><span>358×56 · Fill Brand/Gold · Corner 28 · Text "START GRINDING" in Label/Caps black</span></div>
+      <div class="layer"><span class="layer-name">    Link/SignIn</span><span class="layer-type">Text</span><span>Body/Small · Text/Muted · "Already have a pack? Sign in"</span></div>
+    </div>
+  </div>
+
+  <!-- S4 -->
+  <div class="screen">
+    <div class="screen-hd"><span class="screen-num">S4</span><span class="screen-name">Home — Dashboard</span><span class="screen-page">Page: 02 Home</span></div>
+    <div class="screen-body">
+      <div class="layer"><span class="layer-name">📱 iPhone16Pro/Home</span><span class="layer-type">Frame</span><span>390×844 · BG/Primary fill · overflow hidden</span></div>
+      <div class="layer"><span class="layer-name">  Header/HeroGradient</span><span class="layer-type">Frame</span><span>390×160 · Gradient/HeroHeader · absolute top 0</span></div>
+      <div class="layer"><span class="layer-name">    StatusBar</span><span class="layer-type">Comp</span><span>iOS status bar top</span></div>
+      <div class="layer"><span class="layer-name">    Row/HeaderTitle</span><span class="layer-type">Frame AL</span><span>H · space-between · "WEEK 4: THE TAX SEASON" Display/Section + streak chip</span></div>
+      <div class="layer"><span class="layer-name">  ScrollContent</span><span class="layer-type">Frame</span><span>390×688 · Vertical scroll · Y:156</span></div>
+      <div class="layer"><span class="layer-name">    Ring/Progress</span><span class="layer-type">Comp</span><span>Ring/Progress Size=Hero · centered · margin-top 24</span></div>
+      <div class="layer"><span class="layer-name">    Section/HeatMap</span><span class="layer-type">Frame AL</span><span>V · gap 10 · padding H:16</span></div>
+      <div class="layer"><span class="layer-name">      Label/HeatMap</span><span class="layer-type">Text</span><span>Heading/H3 · "PACK HEAT MAP 🟢 4 Inside"</span></div>
+      <div class="layer"><span class="layer-name">      Map/Geofence</span><span class="layer-type">Comp</span><span>358×120 · Map placeholder component</span></div>
+      <div class="layer"><span class="layer-name">    Section/WallOfShame</span><span class="layer-type">Frame AL</span><span>V · gap 10 · padding H:16</span></div>
+      <div class="layer"><span class="layer-name">      Label/WOS</span><span class="layer-type">Text</span><span>Heading/H3 · "WALL OF GLORY & SHAME"</span></div>
+      <div class="layer"><span class="layer-name">      ScrollH/Avatars</span><span class="layer-type">Frame</span><span>H scroll · 6× Wall/Avatar component</span></div>
+      <div class="layer"><span class="layer-name">    Section/ProofFeed</span><span class="layer-type">Frame AL</span><span>V · gap 10 · padding H:16</span></div>
+      <div class="layer"><span class="layer-name">      Label/ProofFeed</span><span class="layer-type">Text</span><span>Heading/H3 · "TODAY'S PROOF"</span></div>
+      <div class="layer"><span class="layer-name">      3× Card/Proof</span><span class="layer-type">Comp</span><span>Proof feed card components</span></div>
+      <div class="layer"><span class="layer-name">  Bar/ProofCTA</span><span class="layer-type">Comp</span><span>Pinned above nav · 390×72 · Gradient/ProofBar</span></div>
+      <div class="layer"><span class="layer-name">  Nav/Bottom</span><span class="layer-type">Comp</span><span>390×83 · pinned bottom · Tab=Home active</span></div>
+    </div>
+  </div>
+
+  <!-- CAMERA -->
+  <div class="screen">
+    <div class="screen-hd"><span class="screen-num">S10</span><span class="screen-name">Live Camera Proof</span><span class="screen-page">Page: 03 Proof Flow</span></div>
+    <div class="screen-body">
+      <div class="layer"><span class="layer-name">📱 iPhone16Pro/Camera</span><span class="layer-type">Frame</span><span>390×844 · BG #000000 fill</span></div>
+      <div class="layer"><span class="layer-name">  CameraFeed/Placeholder</span><span class="layer-type">Rectangle</span><span>390×844 · Dark gray gradient · "LIVE CAMERA PREVIEW" label centered</span></div>
+      <div class="layer"><span class="layer-name">  Overlay/TopBar</span><span class="layer-type">Frame AL</span><span>390×100 · gradient black top → transparent</span></div>
+      <div class="layer"><span class="layer-name">    Btn/Close</span><span class="layer-type">Icon+bg</span><span>Lucide 'x' 24px · 40×40 circle bg black/40%</span></div>
+      <div class="layer"><span class="layer-name">    Label/LiveBadge</span><span class="layer-type">Frame AL</span><span>Red dot + "LIVE" in Label/Caps red · centered</span></div>
+      <div class="layer"><span class="layer-name">    Timer/Text</span><span class="layer-type">Text</span><span>Mono/Default · "00:42:18" · white</span></div>
+      <div class="layer"><span class="layer-name">  Watermark/GPS</span><span class="layer-type">Frame AL</span><span>H · gap 6 · bottom-left (16, 760)</span></div>
+      <div class="layer"><span class="layer-name">    Lucide 'map-pin'</span><span class="layer-type">Icon</span><span>14px Brand/Gold</span></div>
+      <div class="layer"><span class="layer-name">    WatermarkText</span><span class="layer-type">Text</span><span>Mono/Small · white/80% · "Rec North • 4:22 PM • 49.26°N"</span></div>
+      <div class="layer"><span class="layer-name">  Label/Tagline</span><span class="layer-type">Text</span><span>Label/Caps · Brand/Red · "LIVE OR IT DIDN'T HAPPEN" · centered · Y:680</span></div>
+      <div class="layer"><span class="layer-name">  Overlay/BottomBar</span><span class="layer-type">Frame</span><span>390×160 · gradient transparent → black · bottom</span></div>
+      <div class="layer"><span class="layer-name">    ShutterBtn</span><span class="layer-type">Frame</span><span>80×80 · circle · border 3px Brand/Gold · inner 66×66 fill white · centered</span></div>
+      <div class="layer"><span class="layer-name">    Label/NoGallery</span><span class="layer-type">Text</span><span>Body/Micro · Text/Muted · "Gallery access disabled. Stay real." · bottom center</span></div>
+    </div>
+  </div>
+
+  <!-- PENALTY MODAL -->
+  <div class="screen">
+    <div class="screen-hd"><span class="screen-num">S14</span><span class="screen-name">Penalty Modal (Bottom Sheet)</span><span class="screen-page">Page: 08 Modals</span></div>
+    <div class="screen-body">
+      <div class="layer"><span class="layer-name">📱 iPhone16Pro/Penalty</span><span class="layer-type">Frame</span><span>390×844 · BG/Primary + overlay dimmer 60%</span></div>
+      <div class="layer"><span class="layer-name">  Overlay/Dim</span><span class="layer-type">Rectangle</span><span>390×844 · Black 60% · click-to-dismiss</span></div>
+      <div class="layer"><span class="layer-name">  Sheet/Penalty</span><span class="layer-type">Frame AL</span><span>390×420 · BG/Secondary · corner 24px top-only · pinned bottom Y:424</span></div>
+      <div class="layer"><span class="layer-name">    Handle/Pill</span><span class="layer-type">Rectangle</span><span>40×4 · Text/Muted · centered top · corner 2</span></div>
+      <div class="layer"><span class="layer-name">    Stamp/Fraud</span><span class="layer-type">Frame</span><span>90×30 · Brand/Red fill · corner 4 · "FRAUD" Label/Caps white · 45° rotate</span></div>
+      <div class="layer"><span class="layer-name">    Title/TaxTime</span><span class="layer-type">Text</span><span>Display/Section · "YOU'RE A FRAUD." Brand/Red</span></div>
+      <div class="layer"><span class="layer-name">    Sub/Name</span><span class="layer-type">Text</span><span>Heading/H2 · Text/Primary · "Pay the tax, Alex."</span></div>
+      <div class="layer"><span class="layer-name">    Sub/Detail</span><span class="layer-type">Text</span><span>Body/Default · Text/Secondary · "Missed 2 sessions. Week 3 debt: 🍦 1 scoop."</span></div>
+      <div class="layer"><span class="layer-name">    Btn/IceCream</span><span class="layer-type">Frame AL</span><span>358×56 · BG/Elevated · corner 16 · border 1px Brand/Red · "I BOUGHT THE ICE CREAM 🍦" Label/Caps white</span></div>
+      <div class="layer"><span class="layer-name">    Btn/PostReel</span><span class="layer-type">Frame AL</span><span>358×56 · Brand/Gold fill · corner 16 · "POST THE 50 SQUATS REEL" Label/Caps black</span></div>
+      <div class="layer"><span class="layer-name">    Link/Dispute</span><span class="layer-type">Text</span><span>Body/Small · Text/Muted · "Dispute with pack vote →"</span></div>
+    </div>
+  </div>
+
+  <!-- WRAPPED -->
+  <div class="screen">
+    <div class="screen-hd"><span class="screen-num">S15</span><span class="screen-name">Monthly Wrapped Recap</span><span class="screen-page">Page: 07 Profile</span></div>
+    <div class="screen-body">
+      <div class="layer"><span class="layer-name">📱 iPhone16Pro/Wrapped</span><span class="layer-type">Frame</span><span>390×844 · BG/Primary</span></div>
+      <div class="layer"><span class="layer-name">  BG/ParticleField</span><span class="layer-type">Rectangle</span><span>390×844 · Radial: gold 0% → transparent 70% · "[LOTTIE: gold-particles.json]"</span></div>
+      <div class="layer"><span class="layer-name">  BG/BlueGlow</span><span class="layer-type">Ellipse</span><span>300×300 · Brand/Blue 30% · centered</span></div>
+      <div class="layer"><span class="layer-name">  Header/Year</span><span class="layer-type">Text</span><span>Label/Caps · Text/Muted · "YOUR 2026 GRIND RECAP"</span></div>
+      <div class="layer"><span class="layer-name">  StatGrid/Hero</span><span class="layer-type">Frame AL</span><span>V · gap 8 · centered</span></div>
+      <div class="layer"><span class="layer-name">    Stat/Sessions</span><span class="layer-type">Frame AL</span><span>V · "156" in Display/Stat Gradient/HeroText + "Sessions" Body/Default</span></div>
+      <div class="layer"><span class="layer-name">    Row/SmallStats</span><span class="layer-type">Frame AL</span><span>H · gap 32 · "0 Frauds 🏆" + "3 Scoops 🍦" + "12 Ghosts 👻"</span></div>
+      <div class="layer"><span class="layer-name">  Section/Highlights</span><span class="layer-type">Frame AL</span><span>H scroll · 3× proof selfie thumbnails 100×120 corner 12</span></div>
+      <div class="layer"><span class="layer-name">  Card/ShareCard</span><span class="layer-type">Frame</span><span>358×200 · Gradient/HeroHeader + gold border · shareable card</span></div>
+      <div class="layer"><span class="layer-name">    ShareCard/Text</span><span class="layer-type">Text</span><span>"I survived the tax. 156 sessions. 0 Frauds. #FRAUDapp"</span></div>
+      <div class="layer"><span class="layer-name">  Btn/Share</span><span class="layer-type">Frame AL</span><span>358×56 · Brand/Gold · "SHARE MY WRAPPED 🔥" Label/Caps black</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 6: PROTOTYPE FLOWS -->
+<!-- ============================================================ -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">06</span><h2>Prototype <span>Flows</span></h2></div>
+  <div class="note"><strong>In Figma Prototype panel:</strong> Set Device = iPhone 16 Pro. Background = #0D1117. Flow = Start from Splash.</div>
+
+  <h3>Flow 1: Proof Flow (core loop)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>From</th><th>Trigger</th><th>To</th><th>Animation</th></tr></thead>
+    <tbody>
+      <tr><td>Home Dashboard</td><td>Tap Bar/ProofCTA</td><td>Camera HUD</td><td>Slide up · 300ms · Ease Out</td></tr>
+      <tr><td>Camera HUD</td><td>Tap ShutterBtn</td><td>Upload Success overlay</td><td>Smart Animate · 400ms</td></tr>
+      <tr><td>Upload Success</td><td>After delay 2000ms</td><td>Home (Wall glows green)</td><td>Dissolve · 300ms</td></tr>
+      <tr><td>Home (updated)</td><td>—</td><td>—</td><td>Avatar ring now State=Active</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Flow 2: Create Challenge</h3>
+  <div class="tw"><table>
+    <thead><tr><th>From</th><th>Trigger</th><th>To</th><th>Animation</th></tr></thead>
+    <tbody>
+      <tr><td>Challenges Tab</td><td>Tap + Create</td><td>Create Step 1</td><td>Slide left · 350ms · Spring</td></tr>
+      <tr><td>Create Step 1</td><td>Tap Next</td><td>Create Step 2 (Map)</td><td>Slide left · 350ms · Spring</td></tr>
+      <tr><td>Create Step 2</td><td>Tap Next</td><td>Create Step 3 (Rules)</td><td>Slide left · 350ms · Spring</td></tr>
+      <tr><td>Create Step 3</td><td>Tap Launch Pack</td><td>Group Hub (confetti state)</td><td>Dissolve + confetti · 500ms</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Flow 3: Onboarding</h3>
+  <div class="tw"><table>
+    <thead><tr><th>From</th><th>Trigger</th><th>To</th><th>Animation</th></tr></thead>
+    <tbody>
+      <tr><td>Splash</td><td>Tap Start Grinding</td><td>Sign Up</td><td>Slide up · 400ms · Ease In Out</td></tr>
+      <tr><td>Sign Up</td><td>Tap Google/Apple</td><td>First Pack</td><td>Dissolve · 300ms</td></tr>
+      <tr><td>First Pack</td><td>Tap Use Template</td><td>Home Dashboard</td><td>Slide up · 400ms · Ease Out · confetti burst</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Flow 4: Penalty Resolution</h3>
+  <div class="tw"><table>
+    <thead><tr><th>From</th><th>Trigger</th><th>To</th><th>Animation</th></tr></thead>
+    <tbody>
+      <tr><td>Home/Group Hub</td><td>Tap FRAUD stamp on avatar</td><td>Penalty Modal</td><td>Slide up from bottom · 350ms · Spring(0.8)</td></tr>
+      <tr><td>Penalty Modal</td><td>Tap "I bought the ice cream"</td><td>Group vote overlay</td><td>Push left · 300ms</td></tr>
+      <tr><td>Group vote approved</td><td>After delay 1500ms</td><td>Home (avatar stamp removed)</td><td>Dissolve · 300ms · haptic note</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 7: LOTTIE / ANIMATION PLACEHOLDERS -->
+<!-- ============================================================ -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">07</span><h2>Lottie <span>Placeholders</span></h2></div>
+  <div class="note"><strong>In Figma:</strong> Add a Rectangle with the Lottie filename as the layer name. In production, replace with <code>expo-lottie</code> component.</div>
+
+  <div class="tw"><table>
+    <thead><tr><th>Layer Name</th><th>Used On</th><th>Description</th><th>Source suggestion</th></tr></thead>
+    <tbody>
+      <tr><td>[LOTTIE: proof-bar-pulse.json]</td><td>Bar/ProofCTA</td><td>Pulsing glow red→gold, loops</td><td>LottieFiles "pulse glow"</td></tr>
+      <tr><td>[LOTTIE: confetti-gold.json]</td><td>Upload Success, Create Pack</td><td>Gold + blue confetti burst</td><td>LottieFiles "confetti"</td></tr>
+      <tr><td>[LOTTIE: flame-streak.json]</td><td>Avatar streak state, header</td><td>Orange flame loop, 24×24</td><td>LottieFiles "fire flame"</td></tr>
+      <tr><td>[LOTTIE: gold-particles.json]</td><td>Wrapped Recap background</td><td>Floating gold particles, loop</td><td>LottieFiles "gold sparkle"</td></tr>
+      <tr><td>[LOTTIE: green-verify.json]</td><td>Upload Success overlay</td><td>Green checkmark burst</td><td>LottieFiles "success check"</td></tr>
+      <tr><td>[LOTTIE: fraud-stamp.json]</td><td>Fraud flag triggered</td><td>Red rubber stamp slam</td><td>LottieFiles "stamp"</td></tr>
+      <tr><td>[LOTTIE: geofence-entry.json]</td><td>Banner/GeofenceEntry</td><td>Green radar pulse ring</td><td>LottieFiles "location ping"</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 8: BUILD ORDER + CHECKLIST -->
+<!-- ============================================================ -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">08</span><h2>Build Order <span>& Checklist</span></h2></div>
+
+  <div class="steps">
+    <div class="step"><div class="step-n"></div><div class="step-body"><div class="step-title">Set up Color & Text Styles</div><div class="step-desc">Add all colors from Section 02 as local styles. Add text styles from Section 03. This must be done first — all components reference them.</div></div></div>
+    <div class="step"><div class="step-n"></div><div class="step-body"><div class="step-title">Build Component Library (Page 00)</div><div class="step-desc">Build in this order: Avatar → Progress Ring → Proof CTA Bar → Bottom Nav → Pack Card → Proof Feed Card → Wall Avatar → Map Placeholder → Badge Item. Use Auto Layout everywhere.</div></div></div>
+    <div class="step"><div class="step-n"></div><div class="step-body"><div class="step-title">Build Onboarding screens (Page 01)</div><div class="step-desc">Splash → Sign Up → First Pack. Use components from library. Note Lottie placeholders as rectangles.</div></div></div>
+    <div class="step"><div class="step-n"></div><div class="step-body"><div class="step-title">Build Home + Proof Flow (Pages 02 & 03)</div><div class="step-desc">Home Dashboard is the most complex screen. Build its sub-sections as nested Auto Layout frames. Then build Camera → Upload → Success states.</div></div></div>
+    <div class="step"><div class="step-n"></div><div class="step-body"><div class="step-title">Build all remaining screens (Pages 04–08)</div><div class="step-desc">Challenges, Group Hub (4 tabs), Leaderboard, Profile, Modals. Reuse library components throughout.</div></div></div>
+    <div class="step"><div class="step-n"></div><div class="step-body"><div class="step-title">Wire Prototype (Page 09)</div><div class="step-desc">Duplicate the final screens to Page 09. Connect prototype flows from Section 06. Set Smart Animate for all transitions. Set flow start = Splash.</div></div></div>
+    <div class="step"><div class="step-n"></div><div class="step-body"><div class="step-title">Export handoff assets</div><div class="step-desc">Mark all icons as exportable PNG @3x. Export color styles as JSON via Tokens Studio plugin. Share file with "can view" link for dev handoff.</div></div></div>
+  </div>
+
+  <h3>Final Quality Checklist</h3>
+  <ul class="chk">
+    <li>Every screen is 390×844 with clipped content (no overflow)</li>
+    <li>All frames use Auto Layout (not absolute positioning)</li>
+    <li>Bottom Nav pinned correctly on every screen that shows it</li>
+    <li>No hardcoded colors — all reference Color Styles</li>
+    <li>No hardcoded text sizes — all reference Text Styles</li>
+    <li>All icons are Lucide (not mixed icon sets)</li>
+    <li>Mapbox frames all have the placeholder dark style</li>
+    <li>Lottie placeholders all named with [LOTTIE: filename.json]</li>
+    <li>Prototype: 3 flows connected and testable on iOS device via Figma app</li>
+    <li>Layer names follow Category/Name/Variant convention</li>
+    <li>Dark mode is default, light mode variants marked /Light on components</li>
+    <li>File shared with dev team with "can view" + Inspect access</li>
+  </ul>
+</section>
+
+</div>
+
+<footer><span>FRAUD</span> Figma Build Spec · v1.0 · March 2026 &nbsp;·&nbsp; 16 screens · 9 component types · 4 prototype flows &nbsp;·&nbsp; <span>Post proof or pay the tax.</span></footer>
+</body>
+</html>

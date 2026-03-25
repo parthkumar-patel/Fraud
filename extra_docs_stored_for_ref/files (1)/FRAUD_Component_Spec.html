@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRAUD — Component + Proof Flow Spec</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root{--bg:#0D1117;--bg2:#161B22;--bg3:#1C2128;--gold:#E6A817;--goldl:#F5C842;--red:#FF4D4D;--green:#3DD68C;--blue:#002145;--t1:#F0F6FC;--t2:#8B949E;--t3:#484F58;--bdr:rgba(240,246,252,0.08);}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--t1);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.65;}
+  .hero{background:linear-gradient(135deg,#0D1117 0%,#002145 55%,#0D1117 100%);padding:52px 48px 44px;border-bottom:1px solid rgba(230,168,23,0.3);}
+  .tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);background:rgba(230,168,23,0.1);border:1px solid rgba(230,168,23,0.25);padding:3px 10px;border-radius:4px;letter-spacing:.08em;display:inline-block;margin-bottom:14px;}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(48px,7vw,80px);line-height:.92;background:linear-gradient(135deg,#F0F6FC 0%,var(--gold) 65%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .hero-sub{color:var(--t2);font-size:14px;margin-top:10px;} .hero-sub b{color:var(--gold);}
+  .content{padding:48px;}
+  .sec{margin-bottom:52px;}
+  .sec-hd{display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--bdr);}
+  .sec-n{font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--t3);line-height:1;min-width:48px;}
+  h2{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;} h2 span{color:var(--gold);}
+  h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--goldl);text-transform:uppercase;letter-spacing:.07em;margin:22px 0 10px;}
+  pre{background:var(--bg2);border:1px solid var(--bdr);border-left:3px solid var(--gold);border-radius:8px;padding:20px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;color:#CDD9E5;margin:12px 0;}
+  .note{background:rgba(230,168,23,0.06);border:1px solid rgba(230,168,23,0.2);border-radius:8px;padding:13px 16px;margin:12px 0;font-size:13px;color:var(--t2);}
+  .note b{color:var(--gold);}
+  .warn{background:rgba(255,77,77,0.06);border:1px solid rgba(255,77,77,0.25);border-radius:8px;padding:13px 16px;margin:12px 0;font-size:13px;color:var(--t2);}
+  .warn b{color:var(--red);}
+  .divider{height:1px;background:var(--bdr);margin:44px 0;}
+  footer{border-top:1px solid var(--bdr);padding:28px 48px;text-align:center;color:var(--t3);font-family:'JetBrains Mono',monospace;font-size:11px;}
+  footer span{color:var(--gold);}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="tag">COMPONENT + PROOF FLOW SPEC · v2.0 · MARCH 2026</div>
+  <h1>FRAUD — Code Patterns</h1>
+  <p class="hero-sub"><b>Production-ready component patterns, proof pipeline, XP economy, Zustand stores</b></p>
+</header>
+<div class="content">
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">01</span><h2>Zustand <span>Stores</span></h2></div>
+
+  <h3>src/store/proofStore.ts — Camera Session (Memory Only)</h3>
+  <pre>import { create } from 'zustand';
+
+interface ProofSession {
+  challengeId: string;
+  cameraSessionToken: string;  // NEVER persisted — memory only
+  sessionId: string;
+  enteredAt: Date;
+  dwellMet: boolean;
+}
+
+interface ProofStore {
+  sessions: Record&lt;string, ProofSession&gt;;  // keyed by challengeId
+  setCameraToken: (challengeId: string, token: string, sessionId: string) => void;
+  setDwellMet: (challengeId: string, met: boolean) => void;
+  clearSession: (challengeId: string) => void;
+  getSession: (challengeId: string) => ProofSession | undefined;
+}
+
+export const useProofStore = create&lt;ProofStore&gt;((set, get) => ({
+  sessions: {},
+
+  setCameraToken: (challengeId, cameraSessionToken, sessionId) =>
+    set(state => ({
+      sessions: {
+        ...state.sessions,
+        [challengeId]: {
+          challengeId,
+          cameraSessionToken,
+          sessionId,
+          enteredAt: new Date(),
+          dwellMet: false,
+        },
+      },
+    })),
+
+  setDwellMet: (challengeId, met) =>
+    set(state => ({
+      sessions: {
+        ...state.sessions,
+        [challengeId]: { ...state.sessions[challengeId], dwellMet: met },
+      },
+    })),
+
+  clearSession: (challengeId) =>
+    set(state => {
+      const next = { ...state.sessions };
+      delete next[challengeId];
+      return { sessions: next };
+    }),
+
+  getSession: (challengeId) => get().sessions[challengeId],
+}));
+// ⚠️ This store is NOT persisted to AsyncStorage — tokens die on app close</pre>
+
+  <h3>src/store/authStore.ts</h3>
+  <pre>import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { User } from '@supabase/supabase-js';
+import type { Database } from '@/types/database';
+
+type UserProfile = Database['public']['Tables']['users']['Row'];
+
+interface AuthStore {
+  user: User | null;
+  profile: UserProfile | null;
+  isLoading: boolean;
+  setUser: (user: User | null) => void;
+  setProfile: (profile: UserProfile | null) => void;
+}
+
+export const useAuthStore = create&lt;AuthStore&gt;()(
+  persist(
+    (set) => ({
+      user: null,
+      profile: null,
+      isLoading: true,
+      setUser: (user) => set({ user }),
+      setProfile: (profile) => set({ profile }),
+    }),
+    { name: 'auth-store', storage: createJSONStorage(() => AsyncStorage) }
+  )
+);</pre>
+</section>
+
+<div class="divider"></div>
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">02</span><h2>Proof <span>Pipeline</span></h2></div>
+
+  <div class="note"><b>Most critical flow in the app.</b> Everything from dwell event → camera → 5s video → watermark → upload → server validation → XP award.</div>
+
+  <h3>src/hooks/useProofSubmit.ts</h3>
+  <pre>import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/lib/supabase';
+import { useProofStore } from '@/store/proofStore';
+
+interface SubmitProofArgs {
+  challengeId: string;
+  videoUri: string;      // local file URI from expo-camera
+  gpsLat: number;
+  gpsLng: number;
+  sessionDurationMinutes: number;
+  userCaption?: string;
+}
+
+export function useProofSubmit() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (args: SubmitProofArgs) => {
+      const session = useProofStore.getState().getSession(args.challengeId);
+      if (!session?.cameraSessionToken) {
+        throw new Error('No active geofence session. Are you inside the gym?');
+      }
+
+      // Build FormData
+      const form = new FormData();
+      form.append('challenge_id', args.challengeId);
+      form.append('camera_session_token', session.cameraSessionToken);
+      form.append('gps_lat', args.gpsLat.toString());
+      form.append('gps_lng', args.gpsLng.toString());
+      form.append('session_duration_minutes', args.sessionDurationMinutes.toString());
+      if (args.userCaption) form.append('user_caption', args.userCaption);
+
+      // Attach the 5-second video
+      form.append('media', {
+        uri: args.videoUri,
+        type: 'video/mp4',
+        name: `proof_${Date.now()}.mp4`,
+      } as any);
+
+      const { data, error } = await supabase.functions.invoke('submit-proof', {
+        body: form,
+      });
+
+      if (error) throw error;
+      return data;
+    },
+
+    // Optimistic update — avatar glows green immediately
+    onMutate: async (args) => {
+      await queryClient.cancelQueries({ queryKey: ['proof-feed', args.challengeId] });
+      const prev = queryClient.getQueryData(['wall-of-shame', args.challengeId]);
+      queryClient.setQueryData(['wall-of-shame', args.challengeId], (old: any) =>
+        old?.map((m: any) =>
+          m.user_id === currentUserId ? { ...m, status: 'verified' } : m
+        )
+      );
+      return { prev };
+    },
+
+    onError: (err, args, ctx) => {
+      // Rollback optimistic update
+      queryClient.setQueryData(['wall-of-shame', args.challengeId], ctx?.prev);
+    },
+
+    onSuccess: (data, args) => {
+      // Clear session token from memory
+      useProofStore.getState().clearSession(args.challengeId);
+      // Invalidate feeds
+      queryClient.invalidateQueries({ queryKey: ['proof-feed', args.challengeId] });
+      queryClient.invalidateQueries({ queryKey: ['wall-of-shame', args.challengeId] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      // Handle level-up if returned
+      if (data.level_up) {
+        triggerLevelUpCelebration(data.new_level, data.new_title);
+      }
+    },
+
+    // Retry on network failure — proof should not be lost
+    retry: 3,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 30000),
+  });
+}</pre>
+
+  <h3>GPS Watermark — src/utils/watermark.ts</h3>
+  <pre>import * as Location from 'expo-location';
+
+export interface WatermarkData {
+  text: string;
+  timestamp: string;
+  lat: number;
+  lng: number;
+  locationName: string;
+}
+
+export async function buildWatermark(locationName: string): Promise&lt;WatermarkData&gt; {
+  const location = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.High,
+  });
+
+  const { latitude: lat, longitude: lng } = location.coords;
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('en-CA', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
+  // Exact format from Figma screen S14:
+  const text = `${locationName} • ${timeStr} • Lat ${lat.toFixed(4)}, Long ${lng.toFixed(4)}`;
+
+  return { text, timestamp: now.toISOString(), lat, lng, locationName };
+}
+
+// Burned into video using react-native-vision-camera or expo-gl overlay
+// The text MUST match exactly what was burned — server verifies EXIF against this</pre>
+</section>
+
+<div class="divider"></div>
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">03</span><h2>Key <span>Components</span></h2></div>
+
+  <h3>ProgressRing — src/components/atoms/ProgressRing.tsx</h3>
+  <pre>import Animated, {
+  useSharedValue, useAnimatedProps, withTiming, Easing,
+} from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
+import { COLORS } from '@/tokens';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+interface ProgressRingProps {
+  size?: 280 | 80;
+  completed: number;   // e.g. 3
+  total: number;       // e.g. 4
+  frauds?: number;
+}
+
+export function ProgressRing({ size = 280, completed, total, frauds = 0 }: ProgressRingProps) {
+  const strokeWidth = size === 280 ? 12 : 6;
+  const radius = (size - strokeWidth * 2) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const pct = total > 0 ? completed / total : 0;
+
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(pct, { duration: 1200, easing: Easing.out(Easing.cubic) });
+  }, [pct]);
+
+  const animatedGoldProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference * (1 - progress.value),
+  }));
+
+  return (
+    &lt;View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}&gt;
+      &lt;Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}&gt;
+        {/* Red background track */}
+        &lt;Circle
+          cx={size / 2} cy={size / 2} r={radius}
+          stroke={COLORS.brand.red} strokeWidth={strokeWidth}
+          fill="none" strokeDasharray={circumference}
+        /&gt;
+        {/* Gold progress arc */}
+        &lt;AnimatedCircle
+          cx={size / 2} cy={size / 2} r={radius}
+          stroke={COLORS.brand.gold} strokeWidth={strokeWidth}
+          fill="none" strokeDasharray={circumference}
+          strokeLinecap="round"
+          animatedProps={animatedGoldProps}
+        /&gt;
+      &lt;/Svg&gt;
+      {size === 280 &amp;&amp; (
+        &lt;View style={StyleSheet.absoluteFill} {...{ alignItems: 'center', justifyContent: 'center' }}&gt;
+          &lt;Text style={styles.bigNum}&gt;{completed}/{total}&lt;/Text&gt;
+          &lt;Text style={styles.label}&gt;Sessions&lt;/Text&gt;
+          &lt;Text style={[styles.sub, { color: frauds === 0 ? COLORS.brand.green : COLORS.brand.red }]}&gt;
+            {frauds === 0 ? '0 Frauds' : `${frauds} FRAUD`}
+          &lt;/Text&gt;
+        &lt;/View&gt;
+      )}
+    &lt;/View&gt;
+  );
+}</pre>
+
+  <h3>ProofCTABar — persistent pulsing bar</h3>
+  <pre>import { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS } from '@/tokens';
+
+export function ProofCTABar({ onPress }: { onPress: () => void }) {
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    // Pulses every 3 seconds — matches brief spec
+    scale.value = withRepeat(
+      withSequence(
+        withTiming(1.03, { duration: 400 }),
+        withTiming(1, { duration: 400 }),
+        withTiming(1, { duration: 2200 }),  // hold for rest of 3s cycle
+      ),
+      -1,  // infinite
+    );
+  }, []);
+
+  const animStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: scale.value }] }));
+
+  const handlePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onPress();
+  };
+
+  return (
+    &lt;Animated.View style={[styles.container, animStyle]}&gt;
+      &lt;LinearGradient
+        colors={[COLORS.brand.red, COLORS.brand.gold]}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+        style={styles.gradient}
+      &gt;
+        &lt;Pressable onPress={handlePress} style={styles.inner} accessibilityLabel="Post live proof"&gt;
+          {/* Lucide 'video' icon */}
+          &lt;Text style={styles.label}&gt;LIVE OR IT DIDN'T HAPPEN&lt;/Text&gt;
+          {/* Lucide 'chevron-right' icon */}
+        &lt;/Pressable&gt;
+      &lt;/LinearGradient&gt;
+    &lt;/Animated.View&gt;
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { height: 72, width: '100%' },
+  gradient: { flex: 1 },
+  inner: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  label: { color: '#FFFFFF', fontFamily: 'Inter-Bold', fontSize: 13, letterSpacing: 2, textTransform: 'uppercase' },
+});</pre>
+
+  <h3>AvatarCircle — Wall of Shame states</h3>
+  <pre>type AvatarState = 'default' | 'active' | 'verified' | 'fraud' | 'streak';
+
+export function AvatarCircle({ user, state, size = 56 }: AvatarCircleProps) {
+  const borderColor = {
+    default:  COLORS.border.default,
+    active:   COLORS.brand.green,
+    verified: COLORS.brand.green,
+    fraud:    COLORS.brand.red,
+    streak:   COLORS.brand.gold,
+  }[state];
+
+  const glowColor = {
+    default:  'transparent',
+    active:   COLORS.brand.greenGlow,
+    verified: COLORS.brand.greenGlow,
+    fraud:    COLORS.brand.redGlow,
+    streak:   COLORS.brand.goldGlow,
+  }[state];
+
+  // Scale-in animation for fraud stamp
+  const fraudScale = useSharedValue(state === 'fraud' ? 0 : 1);
+  useEffect(() => {
+    if (state === 'fraud') {
+      fraudScale.value = withSpring(1, { damping: 12, stiffness: 400 });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    }
+  }, [state]);
+
+  return (
+    &lt;View style={[styles.wrapper, { shadowColor: glowColor, shadowRadius: 8, shadowOpacity: 1 }]}&gt;
+      &lt;View style={[styles.ring, { borderColor, width: size + 6, height: size + 6 }]}&gt;
+        &lt;Image source={user.avatar_url} style={{ width: size, height: size, borderRadius: size / 2 }} /&gt;
+        {state === 'fraud' &amp;&amp; (
+          &lt;Animated.View style={[styles.fraudStamp, { transform: [{ scale: fraudScale }] }]}&gt;
+            &lt;Text style={styles.fraudText}&gt;FRAUD&lt;/Text&gt;
+          &lt;/Animated.View&gt;
+        )}
+        {(state === 'streak' || state === 'verified') &amp;&amp; (
+          &lt;LottieView source={require('@/assets/lottie/flame-streak.json')}
+            autoPlay loop style={styles.flameOverlay} /&gt;
+        )}
+      &lt;/View&gt;
+      &lt;Text style={styles.username} numberOfLines={1}&gt;{user.username}&lt;/Text&gt;
+    &lt;/View&gt;
+  );
+}</pre>
+</section>
+
+<div class="divider"></div>
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">04</span><h2>XP Economy <span>Hook</span></h2></div>
+
+  <h3>src/hooks/useXP.ts — Level-up subscriptions</h3>
+  <pre>export function useXP(userId: string) {
+  const queryClient = useQueryClient();
+
+  // Initial load
+  const { data: profile } = useQuery({
+    queryKey: ['profile', userId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('users')
+        .select('fraud_score, level, xp, tier, title, global_rank, total_earned_cents')
+        .eq('id', userId)
+        .single();
+      return data;
+    },
+  });
+
+  // Realtime subscription for level-up events
+  useEffect(() => {
+    const channel = supabase.channel(`xp:${userId}`)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'user_xp_log',
+        filter: `user_id=eq.${userId}`,
+      }, (payload) => {
+        const log = payload.new as Database['public']['Tables']['user_xp_log']['Row'];
+
+        // Refetch profile on any XP change
+        queryClient.invalidateQueries({ queryKey: ['profile', userId] });
+
+        // Handle level-up
+        if (log.level_after > (log.level_before ?? 0)) {
+          triggerLevelUpModal(log.level_after, getTitleForLevel(log.level_after));
+        }
+      })
+      .subscribe();
+
+    return () => { channel.unsubscribe(); };
+  }, [userId]);
+
+  return { profile };
+}
+
+// Formatting helpers
+export const formatFraudScore = (score: number): string => {
+  if (score >= 1000) return `${(score / 1000).toFixed(1)}k`;
+  return score.toString();
+};
+
+export const getTierForLevel = (level: number): string => {
+  if (level <= 10) return 'bronze';
+  if (level <= 20) return 'silver';
+  if (level <= 35) return 'gold';
+  if (level <= 50) return 'platinum';
+  return 'elite';
+};
+
+export const getTitleForLevel = (level: number): string => {
+  const tier = getTierForLevel(level);
+  const titles: Record&lt;string, string&gt; = {
+    bronze: 'Rookie Fraudster',
+    silver: 'Pack Member',
+    gold: 'Grind Machine',
+    platinum: 'Elite Fraudster',
+    elite: 'FRAUD Legend',
+  };
+  return titles[tier];
+};</pre>
+</section>
+
+<div class="divider"></div>
+
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">05</span><h2>Sunday Reckoning <span>— Inngest Job</span></h2></div>
+  <pre>// supabase/functions/sunday-reckoning/index.ts
+// Triggered by Inngest cron: { cron: "0 20 * * 0" }  (Sunday 20:00 UTC)
+
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+
+serve(async (req) => {
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(weekStart.getDate() - 7);
+
+  // 1. Get all active challenges with reckoning_enabled = true
+  const { data: challenges } = await supabase
+    .from('challenges')
+    .select('id, sessions_per_week')
+    .eq('status', 'active')
+    .eq('reckoning_enabled', true);
+
+  let fraudsCreated = 0;
+
+  for (const challenge of challenges ?? []) {
+    // 2. Get all members + their sessions this week
+    const { data: members } = await supabase
+      .from('challenge_members')
+      .select('user_id, sessions_this_week, users(push_token, display_name)')
+      .eq('challenge_id', challenge.id)
+      .eq('fraud_status', 'clear');  // only process clear members
+
+    for (const member of members ?? []) {
+      if (member.sessions_this_week &lt; challenge.sessions_per_week) {
+        const short = challenge.sessions_per_week - member.sessions_this_week;
+
+        // 3. Mark as FRAUD
+        await supabase.from('challenge_members').update({
+          fraud_status: 'fraud',
+          total_frauds: supabase.sql`total_frauds + 1`,
+        }).eq('challenge_id', challenge.id).eq('user_id', member.user_id);
+
+        // 4. Create penalty
+        await supabase.from('penalties').insert({
+          challenge_id: challenge.id,
+          user_id: member.user_id,
+          created_by: 'system',
+          reason: `Missed ${short} session(s) this week (${member.sessions_this_week}/${challenge.sessions_per_week})`,
+          stake_type: 'ice_cream',  // default — overridden by challenge.stake_type
+          status: 'owed',
+        });
+
+        // 5. Deduct XP
+        await supabase.functions.invoke('award-xp', {
+          body: {
+            user_id: member.user_id,
+            challenge_id: challenge.id,
+            event_type: 'fraud_caught',
+            score_delta: -300,
+            xp_delta: -200,
+            description: `Sunday Reckoning: missed ${short} session(s)`,
+          },
+        });
+
+        // 6. Push notification
+        if (member.users?.push_token) {
+          await sendPush(member.users.push_token,
+            '🔴 Sunday Reckoning',
+            `You've been marked FRAUD. Open the app to pay the tax.`,
+            { type: 'fraud_declared', challengeId: challenge.id }
+          );
+        }
+
+        fraudsCreated++;
+      }
+
+      // Reset weekly counter regardless
+      await supabase.from('challenge_members').update({ sessions_this_week: 0 })
+        .eq('challenge_id', challenge.id).eq('user_id', member.user_id);
+    }
+  }
+
+  return new Response(JSON.stringify({ frauds_created: fraudsCreated }));
+});</pre>
+</section>
+
+</div>
+<footer><span>FRAUD</span> Component + Proof Flow Spec · v2.0 · March 2026</footer>
+</body>
+</html>

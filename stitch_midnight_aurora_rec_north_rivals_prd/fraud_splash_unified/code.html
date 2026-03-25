@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-tertiary-fixed": "#410004",
+              "primary-fixed-dim": "#aec8f4",
+              "on-tertiary-container": "#f74748",
+              "on-secondary-container": "#4f3700",
+              "surface-container-lowest": "#090f15",
+              "on-primary": "#143155",
+              "background": "#0d1117",
+              "secondary-container": "#d79b00",
+              "on-primary-container": "#7089b3",
+              "surface-container-low": "#171c23",
+              "inverse-surface": "#dee2ec",
+              "on-primary-fixed": "#001c3b",
+              "surface-tint": "#aec8f4",
+              "surface-variant": "#30353d",
+              "surface-dim": "#0f141b",
+              "inverse-on-surface": "#2c3138",
+              "on-secondary": "#412d00",
+              "surface-bright": "#343941",
+              "surface-container-high": "#252a32",
+              "tertiary-fixed": "#ffdad7",
+              "error-container": "#93000a",
+              "inverse-primary": "#465f86",
+              "on-primary-fixed-variant": "#2d476d",
+              "primary": "#aec8f4",
+              "on-tertiary-fixed-variant": "#930014",
+              "on-background": "#dee2ec",
+              "outline": "#8e9199",
+              "tertiary-fixed-dim": "#ffb3ae",
+              "tertiary-container": "#4b0006",
+              "on-surface": "#dee2ec",
+              "tertiary": "#ffb3ae",
+              "surface-container": "#1b2027",
+              "on-tertiary": "#68000b",
+              "primary-fixed": "#d5e3ff",
+              "on-secondary-fixed": "#271900",
+              "on-surface-variant": "#c4c6cf",
+              "surface": "#0f141b",
+              "secondary-fixed-dim": "#fcbb2f",
+              "secondary-fixed": "#ffdea7",
+              "on-error": "#690005",
+              "error": "#ffb4ab",
+              "outline-variant": "#43474e",
+              "surface-container-highest": "#30353d",
+              "on-secondary-fixed-variant": "#5e4200",
+              "on-error-container": "#ffdad6",
+              "secondary": "#fcbb2f",
+              "primary-container": "#002145"
+            },
+            fontFamily: {
+              "headline": ["Inter"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .fraud-glow {
+            text-shadow: 0 0 20px rgba(230, 168, 23, 0.6), 0 0 40px rgba(230, 168, 23, 0.3);
+        }
+        .bg-noise {
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.05;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body selection:bg-secondary selection:text-on-secondary min-h-screen flex flex-col overflow-hidden">
+<!-- Top Status Bar Simulation -->
+<div class="h-12 w-full flex justify-between items-center px-8 pt-4 z-50">
+<span class="text-sm font-bold tracking-tight">9:41</span>
+<div class="flex gap-2">
+<span class="material-symbols-outlined text-sm">signal_cellular_alt</span>
+<span class="material-symbols-outlined text-sm">wifi</span>
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">battery_full</span>
+</div>
+</div>
+<!-- Main Splash Content -->
+<main class="flex-1 flex flex-col items-center justify-center relative px-6">
+<!-- Background Grain/Noise -->
+<div class="absolute inset-0 bg-noise pointer-events-none"></div>
+<!-- Ambient Glow -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-secondary/10 blur-[100px] rounded-full pointer-events-none"></div>
+<!-- Brand Identity -->
+<div class="text-center space-y-2 z-10">
+<h1 class="text-[72pt] font-black italic tracking-tighter text-white uppercase fraud-glow leading-none">
+                FRAUD
+            </h1>
+<p class="text-secondary font-headline font-bold uppercase tracking-[0.2em] text-sm opacity-90">
+                Don’t be the fraud.
+            </p>
+</div>
+<!-- Visual Anchor (Subtle Card Stack) -->
+<div class="mt-20 grid grid-cols-1 gap-4 w-full max-w-xs opacity-40">
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full w-2/3 bg-secondary"></div>
+</div>
+<div class="flex justify-between items-center text-[10px] uppercase font-bold tracking-widest text-outline">
+<span>STREAK: 12 DAYS</span>
+<span>FRAUD RISK: LOW</span>
+</div>
+</div>
+</main>
+<!-- Footer Action -->
+<footer class="p-8 pb-12 w-full max-w-md mx-auto z-10">
+<div class="flex flex-col gap-6">
+<!-- Motivational Pill -->
+<div class="flex items-center justify-center gap-3 py-3 px-4 rounded-full border border-surface-variant bg-surface-container-low shadow-xl">
+<div class="flex -space-x-2">
+<img alt="User" class="w-6 h-6 rounded-full border-2 border-background ring-2 ring-secondary/30" data-alt="User avatar with glowing gold ring" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCkf2Qkjq9z8M2lLOpOV4SgPWoitds7MTgh-GmnkiLHtDCsNknugXAVwqXE9YNyIOKRsvOjxdMY023lfKdgdEQpDQrsZufsgnlQSOl6byx8uiDmkxf5_Mz6blagjDLTZ5UDmU4blOoQvxdcOlG1HPs7aEUh1WAkheonyLusIY3ASWIfh6YoHQf4B0UqMGlp5NFemA8PqyR14I8GLUFP5XyPbLplj1_T7gAtXi1escsCPh54WQzcDgWtjIksoOEbL61QD-J6jo6RZ4d1"/>
+<img alt="User" class="w-6 h-6 rounded-full border-2 border-background" data-alt="User profile photo secondary" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBeOoQeKZuTz7Q8MrlZj5fuVXVhOdVtwKTAXHeZ5EBvYFA2DadJbRK0cf7kmf-ZoUS5tEoAihlrEzKV2zE0IbGj3J_2gvmAp11UghFo28Ug8X9HSf9OffCRYeHJQPotA3vfBuBf6HmbT8KLW8VgWPJ4Z_WmEXtE5ZmrxCWiYaadJ5Dab2UAGFaFl4bqjW7KM22zB6MJUZjbixM6daiJ_ZCgtjZIofSJ9wbYSVEY5CsIszoaFcC_3O-9fJa5DI6ZdGbyA6g2lUylJJnQ"/>
+<img alt="User" class="w-6 h-6 rounded-full border-2 border-background" data-alt="User profile photo tertiary" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCoFB93JVTaUmmanooLD8rDlk_7xda1CnLAbDphStnJICgezoMHaVwOCxab_WHa4NclNUR_Ydip-vxW9YogqQKFjS_svYAJN6TXtZM969iECIoOZnFi8p7Ew62zUndT_Kpi0aMwyYuzCkkpg6L8JMQ6IJpcKFPMzDT-N8GwHXPNNTBNQNcpyrUPPQ8cAuXi7LFGsdmWrdu5YXgnZcj022sYdzJYFiFVxHeq_SYirySLMM0ZnRiT8gmkNJRcddfZIwcGbOj8hUa-b8nB"/>
+</div>
+<p class="text-[11px] font-bold uppercase tracking-tight text-on-surface-variant">
+                    Join <span class="text-white">4,209</span> people grinding today
+                </p>
+</div>
+<!-- Primary CTA -->
+<button class="group relative w-full h-16 bg-secondary text-on-secondary rounded-2xl flex items-center justify-center gap-2 overflow-hidden active:scale-95 transition-transform duration-150">
+<span class="font-black italic text-xl uppercase tracking-tighter">Start Grinding</span>
+<span class="material-symbols-outlined font-bold text-2xl group-hover:translate-x-1 transition-transform">arrow_forward</span>
+<!-- Inner Gloss Shine -->
+<div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+</button>
+<!-- Secondary Action -->
+<button class="w-full text-center text-outline font-bold uppercase text-[10px] tracking-widest hover:text-white transition-colors">
+                Already a member? Log In
+            </button>
+</div>
+</footer>
+<!-- iPhone Indicator -->
+<div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-32 h-1.5 bg-white/20 rounded-full"></div>
+</body></html>

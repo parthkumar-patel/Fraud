@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRAUD — Detailed Dev Plan v2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root{--bg:#0D1117;--bg2:#161B22;--bg3:#1C2128;--gold:#E6A817;--goldl:#F5C842;--red:#FF4D4D;--green:#3DD68C;--blue:#002145;--t1:#F0F6FC;--t2:#8B949E;--t3:#484F58;--bdr:rgba(240,246,252,0.08);}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--t1);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.65;}
+  .hero{background:linear-gradient(135deg,#0D1117 0%,#002145 55%,#0D1117 100%);padding:52px 48px 44px;border-bottom:1px solid rgba(230,168,23,0.3);}
+  .tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);background:rgba(230,168,23,0.1);border:1px solid rgba(230,168,23,0.25);padding:3px 10px;border-radius:4px;letter-spacing:.08em;display:inline-block;margin-bottom:14px;}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(56px,8vw,96px);line-height:.92;background:linear-gradient(135deg,#F0F6FC 0%,var(--gold) 65%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .hero-sub{color:var(--t2);font-size:14px;margin-top:10px;} .hero-sub b{color:var(--gold);}
+  .content{padding:48px;}
+  .sec{margin-bottom:56px;}
+  .sec-hd{display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--bdr);}
+  .sec-n{font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--t3);line-height:1;min-width:48px;}
+  h2{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;} h2 span{color:var(--gold);}
+  h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--goldl);text-transform:uppercase;letter-spacing:.07em;margin:22px 0 10px;}
+  .tw{overflow-x:auto;margin:12px 0;border-radius:10px;border:1px solid var(--bdr);}
+  table{width:100%;border-collapse:collapse;}
+  thead tr{background:var(--bg3);}
+  th{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;padding:9px 14px;text-align:left;border-bottom:1px solid var(--bdr);}
+  td{padding:9px 14px;border-bottom:1px solid var(--bdr);font-size:13px;vertical-align:top;}
+  tr:last-child td{border-bottom:none;} tr:hover td{background:rgba(255,255,255,0.02);}
+  td:first-child{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);}
+  .note{background:rgba(230,168,23,0.06);border:1px solid rgba(230,168,23,0.2);border-radius:8px;padding:13px 16px;margin:12px 0;font-size:13px;color:var(--t2);}
+  .note b{color:var(--gold);}
+  .sprint{border:1px solid var(--bdr);border-radius:14px;margin-bottom:18px;overflow:hidden;}
+  .sprint-hd{display:flex;align-items:center;gap:14px;padding:14px 20px;background:var(--bg3);border-bottom:1px solid var(--bdr);}
+  .sprint-n{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--gold);line-height:1;min-width:34px;}
+  .sprint-title{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;}
+  .sprint-weeks{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3);}
+  .sprint-goal{padding:12px 20px;background:rgba(230,168,23,0.04);border-bottom:1px solid var(--bdr);font-size:13px;color:var(--t2);}
+  .sprint-goal b{color:var(--goldl);}
+  .sprint-body{padding:16px 20px;}
+  .task-group{margin-bottom:16px;}
+  .task-group-title{font-family:'Syne',sans-serif;font-weight:700;font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+  .task{display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:13px;color:var(--t2);border-bottom:1px solid rgba(255,255,255,0.03);}
+  .task:last-child{border-bottom:none;}
+  .task-box{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--t3);flex-shrink:0;margin-top:2px;}
+  .task-box.done{background:var(--green);border-color:var(--green);display:flex;align-items:center;justify-content:center;color:#000;font-size:10px;}
+  .tag-p1{font-size:10px;background:rgba(255,77,77,0.12);color:var(--red);border:1px solid rgba(255,77,77,0.25);padding:1px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+  .tag-p2{font-size:10px;background:rgba(230,168,23,0.1);color:var(--gold);border:1px solid rgba(230,168,23,0.25);padding:1px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+  .tag-new{font-size:10px;background:rgba(61,214,140,0.1);color:var(--green);border:1px solid rgba(61,214,140,0.2);padding:1px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+  .deliverable{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--bg2);border-radius:8px;margin-top:12px;font-size:12px;color:var(--t2);}
+  .deliverable::before{content:'✓';color:var(--green);font-size:13px;}
+  .milestone{background:linear-gradient(135deg,rgba(230,168,23,0.08) 0%,rgba(0,33,69,0.3) 100%);border:1px solid rgba(230,168,23,0.25);border-radius:12px;padding:16px 20px;margin:20px 0;}
+  .milestone-title{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;color:var(--gold);margin-bottom:6px;}
+  .milestone-desc{font-size:13px;color:var(--t2);}
+  .divider{height:1px;background:var(--bdr);margin:44px 0;}
+  footer{border-top:1px solid var(--bdr);padding:28px 48px;text-align:center;color:var(--t3);font-family:'JetBrains Mono',monospace;font-size:11px;}
+  footer span{color:var(--gold);}
+  pre{background:var(--bg2);border:1px solid var(--bdr);border-left:3px solid var(--gold);border-radius:8px;padding:16px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.65;color:#CDD9E5;margin:12px 0;}
+  .ai-rule{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:16px 18px;margin-bottom:10px;}
+  .ai-rule-tag{font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 8px;border-radius:3px;margin-bottom:8px;display:inline-block;}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="tag">DEVELOPMENT PLAN · v2.0 · FIGMA-DERIVED · MARCH 2026</div>
+  <h1>FRAUD</h1>
+  <p class="hero-sub"><b>16-Week Sprint Plan · 6 Phases · Derived from actual Figma screens</b> &nbsp;·&nbsp; React Native + Expo + Supabase</p>
+</header>
+<div class="content">
+
+<!-- OVERVIEW -->
+<div class="note" style="margin-bottom:32px;">
+  <b>What changed from v1 plan:</b> Added Sprint 3B for XP Economy system (new from profile/leaderboard screens). Sunday Reckoning is now a dedicated sprint item. Group Hub expanded to 5 tabs (was 4). Vault upgraded to full asset manager. Buy-back payment flow added. Leaderboard division system added.
+</div>
+
+<!-- TIMELINE OVERVIEW -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">00</span><h2>Timeline <span>Overview</span></h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>Phase</th><th>Sprint</th><th>Weeks</th><th>Focus</th><th>Ship Gate</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>S0</td><td>1–2</td><td>Foundation: repo, DB, auth, tokens</td><td>Auth working, DB migrated</td></tr>
+      <tr><td>1</td><td>S1</td><td>3–5</td><td>Core Proof Loop (most critical path)</td><td>Live camera + verified proof in DB</td></tr>
+      <tr><td>2</td><td>S2A</td><td>6–7</td><td>Challenges + Group Hub (Chat + Feed)</td><td>End-to-end pack flow working</td></tr>
+      <tr><td>2</td><td>S2B</td><td>8</td><td>Group Hub — Vault + Rules + Stats tabs</td><td>All 5 Hub tabs functional</td></tr>
+      <tr><td>3</td><td>S3A</td><td>9–10</td><td>Gamification: streaks, achievements, Sunday Reckoning</td><td>Reckoning fires on test Sunday</td></tr>
+      <tr><td>3</td><td>S3B</td><td>11</td><td>XP Economy: scores, levels, tiers, leaderboard divisions</td><td>Leaderboard with real scores</td></tr>
+      <tr><td>4</td><td>S4</td><td>12–13</td><td>Profile + Penalty system (all 5 paths) + Wrapped</td><td>All penalty paths resolved</td></tr>
+      <tr><td>5</td><td>S5</td><td>14–15</td><td>Polish: animations, haptics, onboarding</td><td>TestFlight-ready build</td></tr>
+      <tr><td>6</td><td>S6</td><td>16</td><td>Launch: App Store, seeding, UBC ambassador</td><td>Live on App Store</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SPRINT 0 -->
+<div class="sprint">
+  <div class="sprint-hd"><span class="sprint-n">S0</span><span class="sprint-title">Foundation</span><span class="sprint-weeks">WEEKS 1–2</span></div>
+  <div class="sprint-goal"><b>Goal:</b> Zero-to-running. Supabase project live, schema migrated, auth working, design tokens in code, EAS builds passing.</div>
+  <div class="sprint-body">
+    <div class="task-group">
+      <div class="task-group-title">Backend / Database</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Create Supabase project, enable RLS globally</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Run full schema migration (all v2 tables from DB spec)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Run <code>supabase gen types typescript</code> → commit to /types/database.ts</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Seed achievements table (11 named achievements from spec)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Seed leaderboard_divisions (UBC Performance League Div 1)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Set up Upstash Redis project for rate limiting</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Mobile Project Setup</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Expo init with TypeScript + Expo Router template</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Install all packages: supabase-js, zustand, tanstack-query, expo-camera, expo-location, expo-notifications, reanimated 3, moti, mapbox, flash-list, expo-haptics, expo-image</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Create /tokens.ts (all COLORS, SPACING, RADIUS, ANIMATION from spec)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Build base component primitives (Text, View wrappers, Pressable with haptic)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Set up 5-tab navigation (Home | Challenges | Hub | Ranks | Me)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Auth flow: email + Google OAuth + Apple Sign-In</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> ESLint + Prettier + TypeScript strict mode config</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> EAS project linked, eas.json (dev/preview/production profiles)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> GitHub Actions CI: lint + type-check + EAS build on PR</div>
+    </div>
+    <div class="deliverable">Sprint gate: <code>expo start</code> → Auth screen → sign in → 5-tab home skeleton visible on device</div>
+  </div>
+</div>
+
+<!-- SPRINT 1 -->
+<div class="sprint">
+  <div class="sprint-hd"><span class="sprint-n">S1</span><span class="sprint-title">Core Proof Loop</span><span class="sprint-weeks">WEEKS 3–5</span></div>
+  <div class="sprint-goal"><b>Goal:</b> The app's entire value proposition in one flow: enter geofence → camera opens → record 5s video → GPS watermark burned in → server validates → Wall of Shame avatar turns green. This is the hardest and most important sprint.</div>
+  <div class="sprint-body">
+    <div class="task-group">
+      <div class="task-group-title">Geofence System</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> expo-location background tracking setup (requires special permission)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Client-side turf.js booleanPointInPolygon() check on location update</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Edge Function: <code>geofence-entry</code> — server-side validate coords, create geofence_session, return camera_session_token</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Banner/GeofenceEntry component: slides down on entry, shows "You're in. Timer started 🏃"</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Geofence_sessions table auto-expires at 90 min (Postgres TTL via Edge Function cron)</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Live Camera (Screen S14)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Full-screen expo-camera, <code>mediaTypes: []</code> (gallery DISABLED)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> 5-second video recording (CameraView recordAsync with maxDuration: 5)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> GPS watermark overlay: burn "Rec North • 4:22 PM • Lat 49.2608, Long -123.2490" onto video frame using expo-gl or canvas</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "LIVE OR IT DIDN'T HAPPEN" text overlay on camera UI</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> FLAG_SECURE equivalent (expo-screen-capture preventScreenCapture)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Timer display: shows elapsed time in session</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Auto/Flip buttons as shown on screen</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Gold shutter button (80px circle, gold border, white inner)</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Proof Submission + Validation</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Edge Function: <code>submit-proof</code> — validate session token, GPS, 45-min duration, upload to Supabase Storage</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Server re-validates GPS coords ± 15m buffer zone (from Rules spec)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> EXIF metadata embed + server-side EXIF verification</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Rate limiting: 3 submissions/day, 20-min cooldown (Upstash)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Award XP on verified proof (call award-xp Edge Function)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Update challenge_members.sessions_completed + sessions_this_week</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Home Dashboard (Screen S3)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Dynamic week title ("WEEK 4: THE TAX SEASON") — generate from week number</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> 280px Progress Ring component (Reanimated 3, gold fill + red remainder)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Wall of Shame horizontal scroll (Avatar/Circle with State variants)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Daily Proof Feed (FlashList of Card/Proof components)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Bar/ProofCTA persistent pulsing bar (Reanimated scale pulse)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Pack Heat Map widget (Mapbox + Realtime geofence_sessions)</div>
+    </div>
+    <div class="deliverable">Sprint gate: Enter geofence at Rec North → camera opens (no gallery) → record 5s → upload → avatar on Wall of Shame glows green</div>
+  </div>
+</div>
+
+<!-- SPRINT 2A -->
+<div class="sprint">
+  <div class="sprint-hd"><span class="sprint-n">S2A</span><span class="sprint-title">Challenges + Group Hub Core</span><span class="sprint-weeks">WEEKS 6–7</span></div>
+  <div class="sprint-goal"><b>Goal:</b> Full challenge creation flow (3 steps) + Group Hub Chat and Feed tabs live.</div>
+  <div class="sprint-body">
+    <div class="task-group">
+      <div class="task-group-title">Challenges Tab (Screen S6)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "YOUR PACKS" horizontal scroll with progress ring and "2 friends inside" live badge</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "ACTIVE CHALLENGES" section with 4 category types and % progress bars</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> "RECOMMENDED FOR YOU" section (static seeded content initially)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Gold FAB: "+ Create Challenge" opens Step 1 modal</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Create Challenge Wizard (Screens S4, S5, S7)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Step 1: Challenge name input, Duration type picker, Sessions counter, Minutes counter, Mapbox preview</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Step 2: Full-screen Mapbox with polygon drawing tool (react-native-maps + Mapbox GL)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Step 2: "ADD ANOTHER GYM" — multiple geofence polygons per challenge</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Step 3: Three Tax option cards (Ice Cream / 50 Squats Reel / Custom Vote)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Step 3: Auto-generate invite link (fraud.app/join/[code]) on challenge creation</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Step 3: "LAUNCH PACK &amp; INVITE FRIENDS" → Edge Function create-challenge → navigate to Group Hub Chat</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Group Hub — Chat Tab (Screen S8)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> 5-tab segmented control: Chat | Stats | Vault | Rules | Feed</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Discord-lite message bubbles (Supabase Realtime subscription)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Pinned message at top (admin can pin)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> System messages: "Mike uploaded Leg_Day_V2.pdf to the Vault" auto-generated</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Emoji reactions: 🔥 👻 🍦 on messages</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> TikTok/Strava link embed preview cards</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Group Hub — Feed Tab: proof feed specific to this pack (Realtime)</div>
+    </div>
+    <div class="deliverable">Sprint gate: Create challenge → invite friend via link → both see Group Hub Chat with live messages</div>
+  </div>
+</div>
+
+<!-- SPRINT 2B -->
+<div class="sprint">
+  <div class="sprint-hd"><span class="sprint-n">S2B</span><span class="sprint-title">Group Hub Complete</span><span class="sprint-weeks">WEEK 8</span></div>
+  <div class="sprint-goal"><b>Goal:</b> All 5 Group Hub tabs: Stats, Vault, Rules fully functional.</div>
+  <div class="sprint-body">
+    <div class="task-group">
+      <div class="task-group-title">Group Hub — Stats Tab</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Pack aggregate: total sessions, avg streak, top performer this week</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Individual member breakdown table</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Weekly chart (Victory Native bar chart, gold/red bars)</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Group Hub — Vault Tab (Screen S8 Vault)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Asset grid: PDF, image, TikTok, Strava link cards</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "+ Upload" → file picker (PDFs + images) → upload to Supabase Storage → vault_assets entry</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Link save: paste TikTok/Strava URL → auto-fetch title + thumbnail</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "128 ASSETS" count in header</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> System message auto-fires to Chat when asset uploaded</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Group Hub — Rules Tab (Screen S9)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "THE FRAUD PROTOCOL" header + 3 rule cards (Geofence, Live Proof, Sunday Reckoning)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Penalty Enforcement cards: Public Shame + Buy-Back ($15)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Validation Rules display: "Min. Stay Duration: 45 MIN" + "Buffer Zone: 15 METERS"</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Strict Mode toggle (admin only)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "VIEW QUEUE" — opens sunday_reckoning_queue for this challenge</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> "PROPOSE RULE CHANGE" → creates a proposal in DB → group vote</div>
+    </div>
+    <div class="deliverable">Sprint gate: All 5 Hub tabs functional. Upload a PDF to Vault → see in Chat as system message → View in Rules tab.</div>
+  </div>
+</div>
+
+<!-- SPRINT 3A -->
+<div class="sprint">
+  <div class="sprint-hd"><span class="sprint-n">S3A</span><span class="sprint-title">Gamification + Sunday Reckoning</span><span class="sprint-weeks">WEEKS 9–10</span></div>
+  <div class="sprint-goal"><b>Goal:</b> Streaks, achievements, Sunday Reckoning cron job, FRAUD stamps, Wall of Shame state machine.</div>
+  <div class="sprint-body">
+    <div class="task-group">
+      <div class="task-group-title">Streaks</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> streak-checker Inngest cron job (daily 00:01) — update current_streak, longest_streak</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Streak milestone XP awards: +500 at 7 days, +1200 at 14 days</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "14 DAY STREAK 🔥" chip in Home header</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Flame Lottie animation on streak avatar state</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Sunday Reckoning</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Inngest cron: sunday-reckoning fires every Sunday 20:00</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Populates sunday_reckoning_queue by Thursday (reckoning-warning fires Sun 18:00)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> At 20:00: mark challenge_members.fraud_status = 'fraud', create penalties</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Push notification to frauds: "🔴 Sunday Reckoning: You've been marked FRAUD"</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "NEXT EVENT: Sun 8PM" countdown in Rules tab</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> "VIEW QUEUE" screen showing at-risk members before reckoning fires</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Achievements (11 named from spec)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Achievement evaluation service: check criteria on relevant events</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Award: Step Master (10,000 steps daily avg), Early Bird (first session of week), Elite 100 (100 sessions), Iron Will (30-day no-fraud)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Badge grid component (3-col, gold glowing earned / locked gray)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Level gate: "More challenges unlock at Level 5"</div>
+    </div>
+    <div class="deliverable">Sprint gate: Miss a session → Sunday 20:00 fires → FRAUD stamp appears on Wall of Shame → push notification received</div>
+  </div>
+</div>
+
+<!-- SPRINT 3B -->
+<div class="sprint">
+  <div class="sprint-hd"><span class="sprint-n">S3B</span><span class="sprint-title">XP Economy + Leaderboard Divisions</span><span class="sprint-weeks">WEEK 11</span></div>
+  <div class="sprint-goal"><b>Goal:</b> Full FRAUD Score economy, Level system, Tier labels, and Leaderboard Divisions (from Profile + Ranks screens).</div>
+  <div class="sprint-body">
+    <div class="task-group">
+      <div class="task-group-title">XP Economy</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p1">P1</span> Edge Function: award-xp — atomic score + XP + level update</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p1">P1</span> Level-up detection: when xp crosses threshold → update level, tier, title</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p1">P1</span> Level-up push: "🏆 You leveled up to LVL 43 — Platinum Operative!"</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p1">P1</span> user_xp_log table audit trail for all score changes</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p2">P2</span> "Total Earned" cents counter: incremented when challenge.stake_type='monetary'</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Leaderboard (Screen S11)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p1">P1</span> My Pack leaderboard: ranks by challenge_score, shows FRAUD scores</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p1">P1</span> UBC-Wide leaderboard: ranks by users.fraud_score, with division labels</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p1">P1</span> Division header: "UBC Performance League · Division 1" + tagline</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p2">P2</span> "6 FRIENDS AT GOLD'S" cross-gym widget (friends in other geofences)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p2">P2</span> leaderboard-refresh Inngest cron (every 30 min)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-new">NEW</span><span class="tag-p1">P1</span> "FRAUD ALERT: MIKE MISSED CHECK-IN" real-time alert banner</div>
+    </div>
+    <div class="deliverable">Sprint gate: Submit proof → FRAUD Score updates in real-time on leaderboard → Profile shows correct level + tier</div>
+  </div>
+</div>
+
+<!-- SPRINT 4 -->
+<div class="sprint">
+  <div class="sprint-hd"><span class="sprint-n">S4</span><span class="sprint-title">Profile + Penalty Flows + Wrapped</span><span class="sprint-weeks">WEEKS 12–13</span></div>
+  <div class="sprint-goal"><b>Goal:</b> Full Profile screen, all 5 penalty resolution paths, Monthly Wrapped generation.</div>
+  <div class="sprint-body">
+    <div class="task-group">
+      <div class="task-group-title">Profile Screen (Screen S10)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> User identity: username + nickname + avatar + LVL badge + title + tier</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Stats dashboard: FRAUD Score, Streak, Global Rank (#214), Total Earned ($1,420), Sessions, Frauds, Scoops Paid</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "COMBAT LOGS" recent activity section: last challenge + result</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "ACTIVE HUBS" list: packs user is member of + member counts</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Achievement Vault badge grid (3-column, earned/locked)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> "VIEW MONTHLY WRAPPED" gold button</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Penalty System (Screen S15)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Penalty modal bottom sheet (personalized: "YOU'RE A FRAUD, ALEX. PAY THE TAX.")</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Path 1: "I BOUGHT THE ICE CREAM" → group vote flow → confirm → clear</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Path 2: "POST THE REEL" → user submits TikTok/IG URL → reel-verifier Inngest job checks it</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Path 3: "DISPUTE THE GLOBAL" → creates dispute vote → pack has 48hrs → tally → resolve</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Path 4: Public Shame auto-post to community feed (admin-triggered)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Path 5: Buy-Back ($15) → Stripe payment intent → penalty cleared on success</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Monthly Wrapped (Screen S16)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> monthly-wrapped-gen Inngest cron (1st of month 06:00)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Remotion video render on Fly.io: "YOUR 2026 GRIND RECAP" animated card</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Share My Recap → native share sheet (Instagram / TikTok / iMessage)</div>
+    </div>
+    <div class="deliverable">Sprint gate: All 5 penalty paths resolve correctly. Profile shows correct stats. Wrapped generates and shares.</div>
+  </div>
+</div>
+
+<!-- SPRINT 5 -->
+<div class="sprint">
+  <div class="sprint-hd"><span class="sprint-n">S5</span><span class="sprint-title">Polish + Onboarding</span><span class="sprint-weeks">WEEKS 14–15</span></div>
+  <div class="sprint-goal"><b>Goal:</b> The app looks exactly like the Figma screens. Every animation, every haptic, every loading state, every empty state. TestFlight-ready.</div>
+  <div class="sprint-body">
+    <div class="task-group">
+      <div class="task-group-title">Onboarding (Screens S1, S2)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Splash: FRAUD logo + gold glow + "Don't be the fraud." + avatar illustration</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Auth screen: Google / Apple / UBC Email + "Join 4,209 people grinding today" social proof</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> First Pack: template card + map preview + USE TEMPLATE / CUSTOMIZE buttons</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Step indicator: "Step 01/03" persists across all 3 onboarding screens</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Animations + Haptics</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Proof bar pulse (Reanimated 3 scale loop, 1.4s)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Confetti burst on: successful proof upload, challenge launched, level-up</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Green verify burst (Lottie) on proof success</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Red stamp slam (Lottie) on FRAUD declaration</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Flame Lottie on streak avatars</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Haptic: LIGHT on every tap, MEDIUM on proof submission, HEAVY on FRAUD alert</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">Loading + Empty + Error States</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Skeleton loaders: Home dashboard, Leaderboard list, Vault grid</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Empty states: "No packs yet — create your first pack" (Challenges), "No proof today — be the first" (Feed)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Network error states with retry</div>
+    </div>
+    <div class="deliverable">Sprint gate: TestFlight build distributed to 10 internal testers. 0 crash reports in first session.</div>
+  </div>
+</div>
+
+<!-- SPRINT 6 -->
+<div class="sprint">
+  <div class="sprint-hd"><span class="sprint-n">S6</span><span class="sprint-title">Launch</span><span class="sprint-weeks">WEEK 16</span></div>
+  <div class="sprint-goal"><b>Goal:</b> Live on App Store + Google Play. 5 UBC seed groups active. Ambassador program running.</div>
+  <div class="sprint-body">
+    <div class="task-group">
+      <div class="task-group-title">Store Submission</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> App Store Connect: screenshots (all 6.7" sizes), description, keywords</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Google Play Console: store listing, screenshots, content rating</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Privacy Policy + Terms of Service pages (Next.js)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Apple review board: prepare for location permission justification</div>
+    </div>
+    <div class="task-group">
+      <div class="task-group-title">UBC Seed Launch</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> Seed 5 friend groups at UBC (free Premium for first 200 users)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> UBC ambassador: 3 athletes get merch for every 10 invites</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p1">P1</span> fraud.app landing page live (Next.js, Vercel)</div>
+      <div class="task"><div class="task-box"></div><span class="tag-p2">P2</span> Admin dashboard: Next.js + Supabase Studio for moderation</div>
+    </div>
+    <div class="deliverable">LAUNCH: fraud.app/join/[code] shared in UBC Rec North Discord → 200 users in week 1</div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- AI RULES APPENDIX -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">APP</span><h2>Updated AI <span>Coding Rules</span></h2></div>
+  <div class="note"><b>Paste this at the top of every AI coding session. Updated for v2 with XP economy and 5-tab Hub.</b></div>
+  <pre>## FRAUD APP — AI CODING RULES v2 (paste at start of every session)
+
+### Stack: React Native + Expo SDK 52 + TypeScript (strict) + Supabase
+
+### NAVIGATION (correct from Figma)
+// Bottom nav: Home | Challenges | Hub | Ranks | Me  (NOT "Community")
+// Group Hub sub-tabs: Chat | Stats | Vault | Rules | Feed  (5 tabs, NOT 4)
+
+### NEW: XP ECONOMY RULES
+// users.fraud_score — raw points, displayed as "12.8k"
+// users.level — integer level (1-99+), shown as "LVL 42"
+// users.tier — 'bronze'|'silver'|'gold'|'platinum'|'elite'
+// users.title — dynamic: "Elite Fraudster", "Rookie Fraudster"
+// NEVER modify fraud_score directly — always call award-xp Edge Function
+// award-xp is ATOMIC: score + xp + level + tier + title in single transaction
+
+### PROOF RULES (from Rules tab spec)
+// Min session: 45 minutes (challenges.min_session_minutes)
+// Buffer zone: 15 metres (challenges.geofence_buffer_m)
+// Proof format: 5-second live video (NOT photo)
+// Gallery: DISABLED — expo-camera only, mediaTypes: [] or no gallery option
+
+### PENALTY PATHS (5 — not 3)
+// 'ice_cream_paid' | 'reel_posted' | 'dispute' | 'public_shame' | 'buyback'
+// buyback_amount_cents = 1500 ($15)
+
+### SECURITY RULES (NEVER VIOLATE)
+// 1. NEVER gallery access — expo-camera live video only
+// 2. NEVER trust client geofence — server Edge Function re-validates
+// 3. NEVER store camera_session_token in AsyncStorage — memory only
+// 4. NEVER log GPS to console in production
+// 5. ALWAYS verify JWT in every Edge Function
+// 6. ALWAYS use signed URLs for proof media
+
+### CODE QUALITY
+// TypeScript strict — no 'any', no implicit returns
+// Animations: Reanimated 3 only (never legacy Animated API)
+// Lists: FlashList only (never FlatList)
+// All tokens from /tokens.ts — never hardcode colors/spacing
+// Every async component: loading state + error state + empty state required
+// Supabase mutations: optimistic update → server sync → rollback on error
+// Realtime: always unsubscribe in useEffect cleanup</pre>
+</section>
+
+</div>
+<footer><span>FRAUD</span> Development Plan v2.0 · 16 weeks · 8 sprints · Figma-derived · March 2026</footer>
+</body>
+</html>

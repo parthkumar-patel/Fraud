@@ -1,0 +1,547 @@
+# FRAUD App — Cursor Agent Rules
+# Place this file at: .cursor/rules/fraud.mdc
+# This file is read by Cursor AI on every session. Keep it up to date.
+
+---
+
+## PROJECT IDENTITY
+
+App: **FRAUD – Challenges with Friends**
+Tagline: "Post proof or pay the tax. Your pack is watching."
+Platform: iOS + Android (React Native + Expo SDK 52)
+Stack: TypeScript (strict) · Expo Router · Supabase · Mapbox
+
+---
+
+## ABSOLUTE STACK RULES
+
+### Languages & Frameworks
+- TypeScript STRICT mode always — zero `any`, zero implicit returns, zero `!` non-null assertions without a comment explaining why
+- React Native + Expo SDK 52 ONLY — no bare React Native, no Expo Go-incompatible bare modules
+- Expo Router (file-based) for ALL navigation — never manually call `navigation.navigate()`
+- Zustand for client UI state — never Context API for global state
+- TanStack Query (React Query v5) for ALL server state — never useState+useEffect for data fetching
+- Supabase JS v2 for ALL database/auth/realtime/storage — typed with generated Database types
+
+### Performance — Non-Negotiable
+- FlashList from `@shopify/flash-list` for ALL scrollable lists — NEVER FlatList, NEVER ScrollView with map()
+- expo-image for ALL images (not Image from React Native) — always provide `blurhash` placeholder
+- Reanimated 3 for ALL animations — NEVER legacy `Animated` API
+- Moti for declarative animation sequences — wraps Reanimated 3
+
+### UI / Styling
+- ALL colors from `/src/tokens.ts` → `COLORS.x.y` — NEVER hardcode hex strings in components
+- ALL spacing from `/src/tokens.ts` → `SPACING.x` — NEVER hardcode px numbers
+- ALL border radii from `/src/tokens.ts` → `RADIUS.x` — NEVER hardcode radius values
+- StyleSheet.create() for static styles — inline only for truly dynamic values (e.g. animated transforms)
+- Lucide React Native for ALL icons — consistent 1.5px stroke weight
+
+---
+
+## NAVIGATION ARCHITECTURE (confirmed from Figma)
+
+```
+app/
+├── (auth)/
+│   ├── splash.tsx          # S1 — Onboarding Splash
+│   ├── signup.tsx          # S2 — Auth (Google/Apple/UBC Email)
+│   └── first-pack.tsx      # S3 — First Pack creation
+└── (tabs)/
+    ├── _layout.tsx         # Bottom nav: Home|Challenges|Hub|Ranks|Me
+    ├── index.tsx           # Tab 1: Home Dashboard
+    ├── challenges/
+    │   ├── index.tsx       # Tab 2: Your Packs + Active Challenges
+    │   ├── create/
+    │   │   ├── step1.tsx   # Create Step 1: Name + Duration + Goal
+    │   │   ├── step2.tsx   # Create Step 2: Mapbox geofence draw
+    │   │   └── step3.tsx   # Create Step 3: Tax presets + Invite link
+    │   └── [id].tsx        # Individual challenge detail
+    ├── hub/
+    │   ├── _layout.tsx     # Hub tab layout — segmented: Chat|Stats|Vault|Rules|Feed
+    │   ├── [challengeId]/
+    │   │   ├── chat.tsx    # Group chat — Realtime
+    │   │   ├── stats.tsx   # Pack stats
+    │   │   ├── vault.tsx   # Shared assets
+    │   │   ├── rules.tsx   # FRAUD Protocol
+    │   │   └── feed.tsx    # Proof feed — Realtime
+    ├── ranks/
+    │   └── index.tsx       # Leaderboard — My Pack / UBC-Wide toggle
+    └── me/
+        ├── index.tsx       # Profile — stats, badges, combat logs
+        └── wrapped.tsx     # Monthly Wrapped
+```
+
+**Bottom nav labels (EXACT — do not change):**
+`Home | Challenges | Hub | Ranks | Me`
+
+Group Hub has **5 sub-tabs**: `Chat | Stats | Vault | Rules | Feed`
+
+---
+
+## FILE STRUCTURE RULES
+
+```
+src/
+├── tokens.ts               # ALL design tokens — colors, spacing, radius, animation
+├── lib/
+│   ├── supabase.ts         # Singleton Supabase client
+│   ├── mapbox.ts           # Mapbox config + geofence helpers
+│   └── inngest.ts          # Inngest client
+├── types/
+│   ├── database.ts         # Generated: supabase gen types typescript --local
+│   └── index.ts            # App-level TypeScript types
+├── store/
+│   ├── authStore.ts        # Zustand: auth state
+│   ├── challengeStore.ts   # Zustand: active challenge + geofence state
+│   └── proofStore.ts       # Zustand: camera session token (memory ONLY)
+├── hooks/
+│   ├── useGeofence.ts      # Mapbox geofencing + session management
+│   ├── useProofSubmit.ts   # Proof upload + server validation
+│   ├── useChallenge.ts     # Challenge CRUD queries
+│   ├── useLeaderboard.ts   # Leaderboard queries + realtime
+│   └── useXP.ts            # XP + level subscription
+├── components/
+│   ├── primitives/         # Text, View, Pressable wrappers with token injection
+│   ├── atoms/              # Avatar, Badge, Icon, Tag, ProgressRing
+│   ├── molecules/          # ProofCard, MemberRow, PackCard, ChatBubble
+│   ├── organisms/          # WallOfShame, PackHeatMap, ProofFeed, CameraHUD
+│   └── modals/             # PenaltyModal, FraudFlagModal, ProofShareModal
+├── utils/
+│   ├── geofence.ts         # turf.js helpers + polygon utils
+│   ├── watermark.ts        # GPS watermark burn-in logic
+│   ├── xp.ts               # Level/tier computation
+│   └── formatting.ts       # fraudScore → "12.8k", duration → "62 min"
+└── supabase/
+    ├── functions/          # Edge Functions (Deno)
+    └── migrations/         # SQL migrations
+```
+
+---
+
+## DESIGN TOKENS — EXACT VALUES
+
+```typescript
+// src/tokens.ts — the ONLY source of truth for all visual values
+export const COLORS = {
+  bg: {
+    primary:   '#0D1117',  // main background
+    secondary: '#161B22',  // cards, surfaces, modals
+    elevated:  '#1C2128',  // elevated cards
+    overlay:   'rgba(13,17,23,0.92)',
+  },
+  brand: {
+    blue:      '#002145',  // UBC Deep Blue
+    gold:      '#E6A817',  // primary accent — always with glow
+    goldLight: '#F5C842',
+    goldGlow:  'rgba(230,168,23,0.3)',   // 30% glow shadow on gold elements
+    red:       '#FF4D4D',  // FRAUD alerts — slam animation on appear
+    redGlow:   'rgba(255,77,77,0.25)',
+    green:     '#3DD68C',  // verified / streak
+    greenGlow: 'rgba(61,214,140,0.2)',
+  },
+  text: {
+    primary:   '#FFFFFF',  // pure white (NOT #F0F6FC — brief says pure white)
+    secondary: '#C9D1D9',  // soft gray
+    muted:     '#484F58',
+    inverse:   '#0D1117',
+  },
+  border: {
+    default:   '#30363D',  // subtle dividers
+    highlight: 'rgba(230,168,23,0.4)',
+    fraud:     'rgba(255,77,77,0.5)',
+    verified:  'rgba(61,214,140,0.4)',
+  },
+} as const;
+
+export const SPACING = { xs:4, sm:8, md:16, lg:24, xl:32, xxl:48 } as const;
+export const RADIUS  = { sm:8, md:12, lg:16, xl:24, card:24, full:9999 } as const;
+
+// ALL cards, buttons, avatars: 24px corner radius (from brief)
+```
+
+---
+
+## TYPOGRAPHY RULES
+
+```typescript
+// Font: Inter (Google Fonts) — installed via expo-font
+// Headers: Inter Bold, ALL CAPS, +2px letter spacing, 24–72pt
+// Body: Inter Regular, 16–17pt
+// Snarky/roast text: slight italic
+// Stats/timestamps/coords: JetBrains Mono (monospace)
+
+export const TYPOGRAPHY = {
+  fonts: {
+    bold:    'Inter-Bold',
+    regular: 'Inter-Regular',
+    italic:  'Inter-Italic',
+    mono:    'JetBrainsMono-Regular',
+  },
+  sizes: { hero:72, h1:32, h2:24, h3:18, body:16, small:13, micro:11 },
+  letterSpacing: { headers: 2 },  // +2px on all caps headers
+} as const;
+```
+
+---
+
+## SECURITY RULES — NEVER VIOLATE
+
+```
+1. CAMERA
+   - expo-camera ONLY, mediaTypes: [] — gallery picker PERMANENTLY DISABLED
+   - Proof format: 5-second video burst (not photo)
+   - Screen capture blocked: expo-screen-capture preventScreenCapture() on camera screen
+   - Android FLAG_SECURE on camera proof screen
+
+2. SESSION TOKENS
+   - camera_session_token stored in Zustand proofStore ONLY (memory)
+   - NEVER in AsyncStorage, NEVER in SecureStore, NEVER logged to console
+   - Token expires: 90 minutes TTL, server-side enforced
+
+3. GEOFENCE VALIDATION (dual-layer — both required)
+   - Client: turf.js booleanPointInPolygon() — fast UX check
+   - Server: Edge Function re-validates GPS before ANY proof is accepted
+   - Buffer zone: 15 metres (challenges.geofence_buffer_m)
+   - Min session: 45 minutes (challenges.min_session_minutes)
+
+4. SUPABASE KEYS
+   - Anon key: safe in mobile bundle (RLS protects data)
+   - Service role key: Edge Functions ONLY — NEVER in mobile bundle
+
+5. MEDIA
+   - Proof media: private Supabase Storage bucket
+   - All access via signed URLs (1hr expiry), generated server-side ONLY
+   - NEVER public bucket for proof media
+
+6. GPS
+   - Raw GPS coordinates NEVER stored in DB (only geofence_validated: boolean)
+   - GPS in watermark text ONLY — stored in media metadata, not DB columns
+   - NEVER log GPS coordinates in production
+
+7. RATE LIMITING (Upstash Redis)
+   - Max 3 proof submissions per challenge per day
+   - 20-minute cooldown between submissions
+   - Enforced in submit-proof Edge Function
+```
+
+---
+
+## MAPBOX INTEGRATION RULES
+
+### SDK Version
+Always use Mapbox Maps SDK **v11.20.0+** — required for v2 tile packs (40% smaller) and GA geofencing.
+
+### Geofencing Architecture
+```typescript
+// Mapbox geofencing is the PRIMARY location detection layer
+// turf.js is the SECONDARY (client-side polygon math fallback)
+
+// THREE events to handle — ALL required:
+// onEntry  → start session timer + fire push "Finally showed up? Timer started. Don't ghost."
+// onDwell  → enable Post Proof bar (after challenge.min_session_minutes = 45min)
+// onExit   → warn if before dwell threshold (red "Ghost attempt" badge)
+
+// Geofence properties stored in GeoJSON:
+{
+  "properties": {
+    "name": "Rec North Challenge",
+    "MBX_GEOFENCE_DWELL_TIME": 45,   // minutes — from challenge.min_session_minutes
+    "challenge_id": "uuid",
+    "user_id": "uuid"
+  }
+}
+```
+
+### Offline Maps
+```typescript
+// Every challenge creation triggers offline map download for that polygon
+// Zoom range: 14–18 (building-level detail for gyms)
+// Typical size: 30–80 MB per polygon
+// Storage management: auto-delete packs for expired/completed challenges
+// Show download progress with cancel button in Create Challenge Step 2
+// Test: geofencing + proof queue must work in airplane mode
+```
+
+### Permissions (request in onboarding)
+- iOS: "Always" location + Background Location (required for passive detection)
+- Android: ACCESS_FINE_LOCATION + ACCESS_BACKGROUND_LOCATION
+- Privacy copy: "FRAUD uses background location only to detect gym check-ins. You control this per challenge."
+
+---
+
+## SUPABASE REALTIME — SUBSCRIPTION RULES
+
+```typescript
+// ALWAYS unsubscribe in useEffect cleanup — no exceptions
+useEffect(() => {
+  const channel = supabase.channel(`chat:${challengeId}`)
+    .on('postgres_changes', { ... }, handler)
+    .subscribe();
+  return () => { channel.unsubscribe(); };  // ← REQUIRED
+}, [challengeId]);
+
+// 5 active realtime channels in the app:
+// 1. chat:{challengeId}        → pack_messages INSERT
+// 2. feed:{challengeId}        → proof_submissions INSERT
+// 3. heatmap:{challengeId}     → geofence_sessions *
+// 4. alerts:{userId}           → penalties INSERT (FRAUD declarations)
+// 5. xp:{userId}               → user_xp_log INSERT (level-up events)
+```
+
+---
+
+## XP ECONOMY RULES
+
+```typescript
+// FRAUD Score (users.fraud_score) — displayed as "12.8k"
+// Level (users.level) — shown as "LVL 42"
+// Tier: 'bronze' | 'silver' | 'gold' | 'platinum' | 'elite'
+// Title: "Rookie Fraudster" → "Pack Member" → "Grind Machine" → "Elite Fraudster" → "FRAUD Legend"
+
+// CRITICAL: NEVER modify users.fraud_score directly in client code
+// ALWAYS call award-xp Edge Function — it's atomic (score + xp + level + tier + title)
+
+// XP events:
+// session_verified:    +150 score, +200 xp
+// streak_7_days:       +500 score, +600 xp
+// streak_14_days:      +1200 score, +1500 xp
+// fraud_caught:        -300 score, -200 xp
+// challenge_won:       +1000 score, +1200 xp
+// penalty_paid_honest: +50 score, +75 xp
+```
+
+---
+
+## PENALTY SYSTEM — 5 RESOLUTION PATHS
+
+```typescript
+// penalties.resolution_type options (ALL must be implemented):
+type PenaltyResolution =
+  | 'ice_cream_paid'   // → group vote required
+  | 'reel_posted'      // → submit TikTok/IG URL → reel-verifier job checks
+  | 'dispute'          // → 48hr group vote window
+  | 'public_shame'     // → admin only, auto-posts to community feed
+  | 'buyback'          // → $15 Stripe payment → instant clear
+
+// buyback_amount_cents = 1500
+// Sunday Reckoning: Inngest cron every Sunday 20:00 local time
+```
+
+---
+
+## SUNDAY RECKONING RULES
+
+```typescript
+// Inngest job: 'sunday-reckoning' fires every Sunday at 20:00 (challenge local timezone)
+// Pre-warning: 'reckoning-warning' fires Sunday at 18:00 ("2 hours until Sunday Reckoning 🔥")
+// Queue: sunday_reckoning_queue populated during the week
+// "VIEW QUEUE" in Rules tab shows at-risk members to ADMIN before reckoning fires
+// After reckoning: challenge_members.fraud_status = 'fraud', penalties auto-created
+```
+
+---
+
+## INNGEST BACKGROUND JOBS (all required)
+
+| Job | Schedule | What it does |
+|-----|----------|--------------|
+| `sunday-reckoning` | Sun 20:00 local | Mark frauds, create penalties, push alerts |
+| `reckoning-warning` | Sun 18:00 local | Warn at-risk members: 2hr countdown |
+| `streak-checker` | Daily 00:01 | Update streaks, milestone XP |
+| `leaderboard-refresh` | Every 30 min | Recalc division ranks, global_rank |
+| `monthly-wrapped-gen` | 1st of month 06:00 | Trigger Remotion video render |
+| `weekly-recap` | Mon 08:00 | Progress push to all active members |
+| `fraud-score-compute` | Event-driven | On proof/fraud events |
+| `dispute-vote-closer` | Event-driven | Tally votes when vote_deadline passes |
+| `reel-verifier` | Event-driven | Check TikTok/IG API for submitted reel |
+
+---
+
+## COMPONENT RULES
+
+### Every async component MUST have 3 states:
+```tsx
+// Required on EVERY component that fetches data:
+if (isLoading) return <SkeletonLoader />;
+if (isError)   return <ErrorState onRetry={refetch} message={error.message} />;
+if (!data || data.length === 0) return <EmptyState message="..." />;
+return <ActualContent data={data} />;
+```
+
+### Pressable — always add haptics:
+```tsx
+// Light tap = most interactions
+// Medium = proof submission, challenge launch
+// Heavy = FRAUD alert, Sunday Reckoning notification
+
+import * as Haptics from 'expo-haptics';
+<Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); handleTap(); }}>
+```
+
+### Mutations — always optimistic:
+```tsx
+// Pattern: optimistic update → server sync → rollback on error
+// Using TanStack Query's useMutation with onMutate/onError/onSettled
+```
+
+### Images:
+```tsx
+import { Image } from 'expo-image';
+// Always provide blurhash placeholder
+<Image source={url} placeholder={blurhash} contentFit="cover" />
+```
+
+---
+
+## ANIMATION RULES
+
+### Gold elements: pulse glow (20% opacity, soft)
+```tsx
+// Gold elements get: outer glow 20% opacity pulsing softly
+// Implemented as Reanimated 3 withRepeat(withSequence(...))
+```
+
+### Red elements: slam in (scale + opacity)
+```tsx
+// Red alerts/stamps: quick scale animation on appear
+// useSharedValue(0) → withSpring(1, { damping: 12, stiffness: 400 })
+```
+
+### Proof CTA bar: pulses every 3 seconds
+```tsx
+// "LIVE OR IT DIDN'T HAPPEN" bar pulses every 3 seconds with haptic
+// Scale: 1 → 1.04 → 1, loop with withRepeat
+```
+
+### Lottie files (install expo-lottie):
+| File | Used on |
+|------|---------|
+| `proof-verify.json` | Upload success — green checkmark burst |
+| `confetti-gold.json` | Challenge launch, level-up, first proof |
+| `flame-streak.json` | Avatar streak state, Home header |
+| `fraud-stamp.json` | Fraud declaration — red rubber stamp slam |
+| `gold-particles.json` | Monthly Wrapped background |
+| `geofence-ping.json` | Geofence entry banner |
+
+---
+
+## WATERMARK SPEC (burned into proof video)
+
+```typescript
+// Format: "Rec North • 4:22 PM • Lat 49.2608, Long -123.2490"
+// Position: bottom-left corner of video
+// Style: white text, JetBrains Mono, 12pt, with gold map-pin icon
+// Method: expo-gl canvas overlay OR react-native-vision-camera Frame Processor
+// EXIF: also embedded in metadata for server-side verification
+```
+
+---
+
+## DATABASE TYPES — ALWAYS USE GENERATED TYPES
+
+```typescript
+// Run this to regenerate types after schema changes:
+// npx supabase gen types typescript --local > src/types/database.ts
+
+// Import pattern:
+import type { Database } from '@/types/database';
+type Challenge = Database['public']['Tables']['challenges']['Row'];
+type User = Database['public']['Tables']['users']['Row'];
+```
+
+---
+
+## EDGE FUNCTION RULES
+
+```typescript
+// Every Edge Function MUST:
+// 1. Verify JWT: const { user } = await supabase.auth.getUser(token)
+// 2. Validate all inputs with Zod schema
+// 3. Re-validate geofence server-side (NEVER trust client)
+// 4. Return consistent error shapes: { error: string, code: string }
+// 5. Log to Supabase logs (not console in production)
+
+// submit-proof Edge Function MUST check:
+// ✓ Valid JWT
+// ✓ Valid camera_session_token (not expired, belongs to this user)
+// ✓ GPS within 15m buffer of challenge geofence polygon
+// ✓ Session duration >= challenge.min_session_minutes (45 min default)
+// ✓ Not exceeded 3 submissions/day rate limit (Upstash)
+// ✓ 20-minute cooldown since last submission
+```
+
+---
+
+## PUSH NOTIFICATION COPY (exact strings — do not change)
+
+| Trigger | Copy |
+|---------|------|
+| Geofence entry | "Finally showed up? Timer started. Don't ghost." |
+| Dwell threshold reached | "45 min hit. POST YOUR PROOF NOW or pay the tax." |
+| Exit before dwell | "You left early. That session won't count. Ghost." |
+| Sunday warning (18:00) | "⚠️ 2 hours until Sunday Reckoning. You're short by [N] sessions." |
+| Fraud declared | "🔴 You've been marked FRAUD. Open the app to pay the tax." |
+| Pack member checks in | "[Name] just started grinding. Don't let them outwork you." |
+| Streak milestone 7d | "7-day streak 🔥 +500 FRAUD Score. Keep grinding." |
+| Level up | "🏆 LVL [N] — [Title]. [Tier] Operative. Keep proving it." |
+| Group votes | "[N]/[total] pack members voted. 48hrs left on dispute." |
+
+---
+
+## CODE QUALITY GATES (run before every commit)
+
+```bash
+# All must pass before committing:
+npx tsc --noEmit                    # zero TypeScript errors
+npx eslint src/ --max-warnings 0    # zero lint warnings
+npx prettier --check src/           # formatting
+# Optional but recommended:
+npx jest --passWithNoTests          # unit tests
+```
+
+---
+
+## WHAT TO NEVER DO
+
+```
+✗ NEVER use FlatList — use FlashList
+✗ NEVER use Animated API — use Reanimated 3
+✗ NEVER hardcode colors/spacing/radius — use tokens.ts
+✗ NEVER store session tokens in AsyncStorage
+✗ NEVER allow gallery access in camera screen
+✗ NEVER trust client-side geofence result alone
+✗ NEVER expose Supabase service_role key in client bundle
+✗ NEVER use .then().catch() — use async/await + try/catch
+✗ NEVER put business logic in component render
+✗ NEVER skip loading/error/empty states
+✗ NEVER use Context API for global state — use Zustand
+✗ NEVER modify users.fraud_score directly — call award-xp Edge Function
+✗ NEVER call navigation.navigate() directly — use Expo Router href
+✗ NEVER skip Realtime unsubscribe in useEffect cleanup
+✗ NEVER use Image from React Native — use expo-image
+✗ NEVER write SQL in client code — use Supabase typed query builder
+✗ NEVER log GPS coordinates in production builds
+```
+
+---
+
+## WHAT TO ALWAYS DO
+
+```
+✓ ALWAYS run supabase gen types after schema changes
+✓ ALWAYS add haptics (Light) on every Pressable
+✓ ALWAYS add accessibilityLabel on every Pressable
+✓ ALWAYS provide blurhash on every expo-image
+✓ ALWAYS show loading skeleton (not spinner) for list screens
+✓ ALWAYS unsubscribe from Realtime channels in useEffect cleanup
+✓ ALWAYS validate JWT in every Edge Function before processing
+✓ ALWAYS use signed URLs for proof media (never public URL)
+✓ ALWAYS use optimistic updates for mutations
+✓ ALWAYS extract hooks from components (co-locate if single-use)
+✓ ALWAYS check min_session_minutes (45) AND geofence_buffer_m (15) server-side
+```
+
+---
+
+*FRAUD App — Cursor Agent Rules v2.0 — March 2026*
+*Stack: React Native + Expo SDK 52 + TypeScript strict + Supabase + Mapbox v11.20.0+*

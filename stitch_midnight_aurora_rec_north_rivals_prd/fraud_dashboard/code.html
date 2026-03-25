@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FRAUD - Home Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface-tint": "#aec8f4",
+              "on-surface-variant": "#c4c6cf",
+              "background": "#0d1117",
+              "inverse-on-surface": "#2c3138",
+              "primary": "#aec8f4",
+              "secondary-fixed-dim": "#fcbb2f",
+              "surface-bright": "#343941",
+              "error": "#ff4d4d",
+              "surface-container": "#161b22",
+              "secondary": "#e6a817",
+              "secondary-fixed": "#ffdea7",
+              "on-secondary-container": "#4f3700",
+              "on-primary": "#143155",
+              "on-error-container": "#ffdad6",
+              "tertiary-fixed": "#ffdad7",
+              "on-secondary-fixed-variant": "#5e4200",
+              "on-error": "#690005",
+              "surface-variant": "#30353d",
+              "on-primary-fixed": "#001c3b",
+              "on-primary-container": "#7089b3",
+              "on-tertiary-container": "#f74748",
+              "primary-container": "#002145",
+              "inverse-primary": "#465f86",
+              "primary-fixed": "#d5e3ff",
+              "on-primary-fixed-variant": "#2d476d",
+              "secondary-container": "#d79b00",
+              "tertiary-container": "#4b0006",
+              "on-tertiary-fixed": "#410004",
+              "error-container": "#93000a",
+              "surface-container-lowest": "#090f15",
+              "tertiary": "#ffb3ae",
+              "primary-fixed-dim": "#aec8f4",
+              "on-tertiary-fixed-variant": "#930014",
+              "outline": "#8e9199",
+              "surface-container-high": "#252a32",
+              "surface": "#0d1117",
+              "surface-dim": "#0d1117",
+              "on-secondary-fixed": "#271900",
+              "on-secondary": "#412d00",
+              "on-background": "#dee2ec",
+              "surface-container-low": "#171c23",
+              "surface-container-highest": "#30353d",
+              "tertiary-fixed-dim": "#ffb3ae",
+              "on-surface": "#dee2ec",
+              "outline-variant": "#43474e",
+              "inverse-surface": "#dee2ec",
+              "on-tertiary": "#68000b"
+            },
+            fontFamily: {
+              "headline": ["Inter"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .text-glow-gold {
+            text-shadow: 0 0 10px rgba(230, 168, 23, 0.5);
+        }
+        .bg-pulse-red-gold {
+            background: linear-gradient(90deg, #ff4d4d, #e6a817, #ff4d4d);
+            background-size: 200% 100%;
+            animation: pulse-gradient 3s ease-in-out infinite;
+        }
+        @keyframes pulse-gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body select-none">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 bg-[#0D1117] border-b border-[#161B22] flex justify-between items-center px-6 h-16 w-full">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[#E6A817] hover:opacity-80 transition-opacity active:scale-95 transition-transform" data-icon="menu">menu</span>
+<h1 class="font-['Inter'] font-bold tracking-tighter uppercase text-2xl font-black text-[#E6A817] drop-shadow-[0_0_8px_rgba(230,168,23,0.5)]">FRAUD</h1>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-1 bg-surface-container-high px-3 py-1 rounded-full border border-secondary/20">
+<span class="material-symbols-outlined text-secondary text-sm" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span class="font-headline font-bold text-white text-sm">14</span>
+</div>
+<div class="w-8 h-8 rounded-full border-2 border-secondary overflow-hidden shadow-[0_0_8px_rgba(230,168,23,0.4)]">
+<img class="w-full h-full object-cover" data-alt="User profile with gold glow" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA6PU4sXO__om82Nuw-_C2rkZMqQ43l94OJbInZ-ixACokHo4mYkwcynOwWThw3_ADn2WxryLUquSYqSdCnrD4PUKc425AgeMoaPlQSb6OaO1rkqD3FlSykyf5UNV5q0OaW0aHlget_kxU5OpVXQyWPmDDQw5ZDy8AqXD4l8b7L1xcHG4BhCPCzkHAbIpOBYH-6HegmrMSpkIz0z3BhERKacE6w0ZqfyEUTh8HDpLFOI14OsHczMMm3k4N1nVThqNlc7PEaLieKVGvo"/>
+</div>
+</div>
+</header>
+<main class="pt-20 pb-44 px-4 max-w-lg mx-auto">
+<!-- Week Header -->
+<div class="mb-8 text-center">
+<h2 class="font-headline font-extrabold text-white text-xl tracking-widest uppercase">Week 4: The Tax Season</h2>
+<p class="text-on-surface-variant text-xs mt-1 uppercase tracking-tighter font-bold">UBC Performance League • Division 1</p>
+</div>
+<!-- Hero: Progress Ring -->
+<div class="relative flex flex-col items-center justify-center mb-10">
+<div class="relative w-[280px] h-[280px]">
+<!-- Background Circle -->
+<svg class="w-full h-full transform -rotate-90">
+<circle class="text-surface-container-highest" cx="140" cy="140" fill="transparent" r="120" stroke="currentColor" stroke-width="12"></circle>
+<!-- Red Fill (Total 100% capacity visual) -->
+<circle cx="140" cy="140" fill="transparent" r="120" stroke="#FF4D4D" stroke-dasharray="753.98" stroke-dashoffset="0" stroke-linecap="round" stroke-width="12"></circle>
+<!-- Gold Fill (70%) -->
+<circle class="drop-shadow-[0_0_12px_rgba(230,168,23,0.6)]" cx="140" cy="140" fill="transparent" r="120" stroke="#E6A817" stroke-dasharray="753.98" stroke-dashoffset="226.19" stroke-linecap="round" stroke-width="12"></circle>
+</svg>
+<!-- Inner Text -->
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+<span class="text-6xl font-black text-white tracking-tighter">75%</span>
+<div class="mt-2 space-y-1">
+<p class="font-headline font-bold text-secondary tracking-widest text-sm uppercase">3/4 Sessions</p>
+<p class="font-headline font-bold text-error tracking-widest text-xs uppercase opacity-80">0 Frauds</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Heat Map Widget -->
+<section class="mb-8">
+<div class="flex justify-between items-end mb-4 px-1">
+<h3 class="font-headline font-bold text-white text-sm uppercase tracking-widest">Live Pack Heat Map</h3>
+<span class="text-[10px] text-secondary font-bold uppercase tracking-widest">Active Now</span>
+</div>
+<div class="bg-surface-container rounded-xl overflow-hidden aspect-video relative border border-white/5 shadow-2xl">
+<div class="absolute inset-0 grayscale opacity-40 bg-cover bg-center" data-alt="Map of gym activity areas" data-location="Vancouver" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAU__qh_p8Qjho9xxeThGIIE7Lxk4iz_8sKp2-Z5aVJl3cgy2RaaibejD81SRuAggWK9ftejMR1jHFxQgzwTcTSvrroyfKlv9TkgUBuQsVQvAkdhlEsyX7ONxwtp-XjRXl8sbN0c9ANOwGBhFqfShCfg7y_NOqzmFMv-91EfpipdvprkRDyOfyjil36IGMkmciGeF7GCcGfYL0LbX7CNeefEQA9peNTneYXs-_ypicPALG2FxaeDbShsM364AUiS_2SVQbAUXiLwYPO')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest to-transparent"></div>
+<!-- Heat Points -->
+<div class="absolute top-1/2 left-1/3 w-12 h-12 bg-secondary/30 rounded-full blur-xl animate-pulse"></div>
+<div class="absolute top-1/4 right-1/4 w-8 h-8 bg-error/40 rounded-full blur-lg"></div>
+<!-- UI Overlays -->
+<div class="absolute bottom-4 left-4 flex items-center gap-2">
+<div class="flex -space-x-2">
+<div class="w-6 h-6 rounded-full border border-background overflow-hidden"><img data-alt="Active user avatar 1" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5ZQ6nBGZ-D8gP8Ol5_nzwZRy9db9PrUGX1Kvn0nP5YfagyLGkajSL7lWUOeHbU8qePV5b7gQU1kHOKndrM6_qUHNgHS6hcTOaSeR9DyEA_mI32DHRzq7zArSOLiou6dFuj-sc4TQYv2OUZyImW4ceMyDssR9gT2-fsyU40J6VrKrBnc-n5fVUTJEgtn_-f6ia3NU7wLbGTxD9Z_MzC4g92ZBOl2IwRABAZNE7kOAKVFuhd_TnTN6EoICIFNFJBL1n-bVejNnNn7pz"/></div>
+<div class="w-6 h-6 rounded-full border border-background overflow-hidden"><img data-alt="Active user avatar 2" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPO02Dv_QnJuM___XvZhQUzaZIXKVH9tsRBepFlpvDU2nsCbHBeoBszprKwF3OdrE2V9fTGzWxYh9zKaTQnXb6iE-3AuFckrS_kJwKzOKpow6Hj70_2K-IbhDAA7-jkdLPI-h1WiuFH9KdEDFERONjCHFEc9gqLImGj6HzoKyss6UuPsqG4NOKm4yfeTts0Kl4vE3-GuNmvlrJ_ihaC9Jp8arZseTnC6d95qjJtCN5sg6Z8lEQYRPIVQh_6PDWQuHkBlGms34IwjYh"/></div>
+</div>
+<span class="text-[10px] font-bold text-white/80">6 FRIENDS AT GOLD'S</span>
+</div>
+</div>
+</section>
+<!-- Wall of Glory & Shame -->
+<section class="mb-8">
+<h3 class="font-headline font-bold text-white text-sm uppercase tracking-widest mb-4 px-1">Wall of Glory &amp; Shame</h3>
+<div class="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
+<!-- Glory 1 -->
+<div class="flex flex-col items-center gap-2 flex-shrink-0">
+<div class="w-16 h-16 rounded-full border-2 border-secondary p-0.5 shadow-[0_0_15px_rgba(230,168,23,0.3)] relative">
+<img class="w-full h-full object-cover rounded-full" data-alt="User in glory state" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCvHE8333U32Pal6d1FvWUHftGrhPsj9qDKxH40rkP5Q1ycdl8JkRyfoUUvXjh1iBCjquErHTGxbcmFjvJMpbdbFxxo4z_di7J4aekF6C1-hJDUsAFcPuFI1EywdQgqMFz8xT4Yqzp9_Ktoq7F7nWHVZYEyOfaMRInL3dzluRU4Pgm53-BRC6R4HmSpIwmftotUrvcrvL8qqLXE569ulH-xLhEZjHTpXJqJKubKACPA7wi8Bphopr7V_To3a4sc3fSWEpRaONOYTXnq"/>
+<div class="absolute -bottom-1 -right-1 bg-secondary text-background rounded-full p-0.5"><span class="material-symbols-outlined text-[12px] font-bold" style="font-variation-settings: 'FILL' 1;">workspace_premium</span></div>
+</div>
+<span class="text-[10px] font-bold text-white uppercase">Alex</span>
+</div>
+<!-- Shame 1 -->
+<div class="flex flex-col items-center gap-2 flex-shrink-0 opacity-60">
+<div class="w-16 h-16 rounded-full border-2 border-error p-0.5 relative grayscale">
+<img class="w-full h-full object-cover rounded-full" data-alt="User in shame state" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBpKmns02Bs1GB242OSbzB50dejOdMm4absCnWALo-SVGrb2TTcfOsBL2hIsfqRH4LOBC8CQ7pTTVaPcmBsGL-MTdjl-dbsMBSzYPkZ3niFoIahk8soszA3pr_IBm_ijkI6C4Q8cdygSogq7889yYFoZLyp-D0OFs6cUIsrdDywHYiUNOVtSiYTDXp85ylzQJMD90ZYGYYOdQoTm6Ju_51eAM-P5yoTy2EvevnaHCVKxOKapfW60UzZf30q1rBp5eLnB8KE2qmGDkRc"/>
+<div class="absolute -bottom-1 -right-1 bg-error text-white rounded-full p-0.5"><span class="material-symbols-outlined text-[12px] font-bold" style="font-variation-settings: 'FILL' 1;">error</span></div>
+</div>
+<span class="text-[10px] font-bold text-error uppercase">Fraud?</span>
+</div>
+<!-- Glory 2 -->
+<div class="flex flex-col items-center gap-2 flex-shrink-0">
+<div class="w-16 h-16 rounded-full border-2 border-secondary p-0.5 shadow-[0_0_15px_rgba(230,168,23,0.3)]">
+<img class="w-full h-full object-cover rounded-full" data-alt="User in glory state" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-Ra4z6DgUpmGMM15Yx_CBTVt88sA5mQ9hFdJMrB5AM0M32suhpYP2Pf46oXTx8tqlNFKSa53c7n725BohmJXbv1dbLhKMen0ub4J4UPj1hn9SbCrIIA0zPMB-RouW_KQglutdyAstUY86H_UleC-7vRO6ZEBK3sQEQZnrJl7JvkvDLID7PYvm0Ay5ZTj9KBhe-ZlAHjx2CINzrM_nsdk6lFZbyJlVwHjhYWXrhgbOVVqwO-XPX-FOQgXSy4z3uE9HD8tlFhzs-84s"/>
+</div>
+<span class="text-[10px] font-bold text-white uppercase">Sarah</span>
+</div>
+<!-- Shame 2 -->
+<div class="flex flex-col items-center gap-2 flex-shrink-0">
+<div class="w-16 h-16 rounded-full border-2 border-surface-variant p-0.5 grayscale">
+<img class="w-full h-full object-cover rounded-full" data-alt="Inactive user avatar" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQvrWN0HBRea8MIbiWBTpHvgaGB9qP2jvKB-2NRbjr6-d7VfifHCSB_9gGBaC6g3b6oz-bK6qx8TpoTW5pgbfNoCoF3qLP1CEVp3WWF2ArvZh6A0cytrjhtzdB29nhONm6Wj3gDtToro9bnwR142cEuoRbgQQC90JwpIf8deIc7svPpx_vuYWVTxhyIXCcndCkkIr4J2Xccrl2_T9woR5w5zHCm3Hvq3tekVQcMPSw8mFKEYafFhEZN5l0-JZ7i8Yd3Lm7yruxBf3E"/>
+</div>
+<span class="text-[10px] font-bold text-on-surface-variant uppercase">Mike</span>
+</div>
+<!-- Glory 3 -->
+<div class="flex flex-col items-center gap-2 flex-shrink-0">
+<div class="w-16 h-16 rounded-full border-2 border-secondary p-0.5">
+<img class="w-full h-full object-cover rounded-full" data-alt="User in glory state" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAmhapRpTHn5nHZIX_cR8FMR3rVNrshtEjUcVOF7nP5cVGyw-79XgamGQcJYI7crcMaow7oeM5JMgEJU3MvglnUt-tOYEPH97Sd5A4RJ50W5qiYl1oEQsxO2yquadHbme1R7HK871ZluKlhehLitxM1cqsc-pSGhClfs3CTRr1VQwo8X__6JaIDwGMqtP50-f7sf-KHl8J1fKf50fcl66BeIleiTu1TdKtySnKCYtKKWTtQs-tMX4x1IVVx03eHr7eD46D8SlgiZVUq"/>
+</div>
+<span class="text-[10px] font-bold text-white uppercase">Jordan</span>
+</div>
+<!-- Glory 4 -->
+<div class="flex flex-col items-center gap-2 flex-shrink-0">
+<div class="w-16 h-16 rounded-full border-2 border-secondary p-0.5">
+<img class="w-full h-full object-cover rounded-full" data-alt="User in glory state" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDifaJmTb8Ex2qDnXwReq6bU34xZkHWKpibVM2xK0W_BFkDN5umV3Fcn-ja9fHLgk65ft3fe60wNKusYTsgIJjma-Tk2iR-HEVnnpuCOovjpNhUpZfGOcHYutAEU05SvqLMQbJ3wl2T7hUPdYI3ywycJWUs01TzZXWUitrMOTBVS9_3O0aDQ2MVuLDOLNiPzq7MlAr_FqdOzQU6HMMktxP_AHWknidHGmW8vKp--8pdeLcmKBHLa3HMZzl0U5WXvHQ5a2frSTBgOQXs"/>
+</div>
+<span class="text-[10px] font-bold text-white uppercase">Chris</span>
+</div>
+</div>
+</section>
+<!-- Vertical Proof Feed -->
+<section class="space-y-4">
+<h3 class="font-headline font-bold text-white text-sm uppercase tracking-widest px-1">Daily Proof Feed</h3>
+<!-- Feed Card 1 -->
+<div class="bg-surface-container rounded-2xl overflow-hidden border border-white/5 group">
+<div class="relative aspect-square">
+<img class="w-full h-full object-cover" data-alt="Gym selfie mirror proof" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBWS2inhox9fRLu-9Sa2AZyXXWT9UJn_WRGtjTvXJgEATG7hmnWUKbuDEA6Flu8My4Mf5YNZK1hA2dBM8oX5HJN_mUD3qNRRibH9u_5NRiaz2nBhBVDicyuts6LmJc6MwvWcUG1G8is7e14sCHIE0YOoXdYK_7FS4S_Fw5FsgaZAFwyx0wiOTZeVg_QsIOulskxUCBfjHRw3eq92ZjYX8CLyd0kTYvKSX-x5RDAUEgqI9MhShQPuUfw1rN1idOvyHB55KrejSB7euS"/>
+<div class="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 flex items-center gap-2">
+<div class="w-6 h-6 rounded-full border border-secondary overflow-hidden"><img data-alt="User thumbnail" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQGk6fF_KKE5V8C82IrYxeaig9oWgtUKOUefDFWGg1gA77JqffeFhjs7Mk-tc2lbLrF7SpL4TPInVH9Z4x6SpPCGGbQOFJ7H7PS8IYkD1lnHWF-_4xiBWEoYVWj3lKdOT-QmI3MtQ687gCjARsZxyqKIQ4SdR8J2jz0789HinH9nHk_crF33SGA4IdLeAGn0PMcIAwTZH_W4Bq6a8K0DUg3d3YL2A3FyDrhsyFNB0fgvF3c1VEibOG1dBkYDlNAPNMcMzh52z8G8vu"/></div>
+<span class="text-[10px] font-black text-white uppercase tracking-tighter">Alex • 06:42 AM</span>
+</div>
+<div class="absolute bottom-4 right-4 bg-secondary text-background px-3 py-1 rounded-full font-black text-[10px] uppercase tracking-widest shadow-lg">VERIFIED</div>
+</div>
+<div class="p-4 flex justify-between items-center">
+<p class="text-xs text-on-surface-variant font-bold uppercase tracking-tight">"Heavy leg day. No excuses."</p>
+<div class="flex gap-3">
+<span class="material-symbols-outlined text-secondary text-xl">favorite</span>
+<span class="material-symbols-outlined text-white/40 text-xl">chat_bubble</span>
+</div>
+</div>
+</div>
+<!-- Feed Card 2 -->
+<div class="bg-surface-container rounded-2xl overflow-hidden border border-white/5">
+<div class="relative aspect-square">
+<img class="w-full h-full object-cover" data-alt="User sweating after workout" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCbIlB_BBUX47nhpJEiRHXsDdjC4K2uGbxtzFOFKexKOJRNGaeChu5MU24jhmVCvGuItwwYxwCpgeT55gERzrOMB1_8CYXDY33qnZVixyGOdwMEsghQd_UHDTNc6XPg9BXOqb6dNLWhK7ZPAhfDXf-uG-ygveaochi7wceIyE_q0SAzvGm_DBvzU-7DuFSIdiEn4E9D78N36Lom08t0qkH-8782Han_SZiUEl7fu4paiU_jYf9vv3RqSiuBliNcaMuGlR4VFETKa98f"/>
+<div class="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 flex items-center gap-2">
+<div class="w-6 h-6 rounded-full border border-secondary overflow-hidden"><img data-alt="User thumbnail" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB57w9gGqTNqJyxPV6e2y8xpSXHF5dG0QA5tO9hAw8N-xmsuDTFx2CGDSvKGDRLpkex6dXDQLegDWcunsAn9QndG9d2cqkNVn9Q6dr36TfuoMueIMyC4V6kIktSZYvsRRAGGqRcjrfqRoUSE2obLQe1_lkdMi7mP56BaZSFrHZxLgpLhNPr9OHVo7OgpmiJQ5E0mqDeA88D1U-oCYq48Gmpo0IonktPnFwfs095AeI3okxjDtJeemyHCyQJ-CIfT6l5gmdqbGAD-o3G"/></div>
+<span class="text-[10px] font-black text-white uppercase tracking-tighter">Sarah • 07:15 AM</span>
+</div>
+<div class="absolute bottom-4 right-4 bg-secondary text-background px-3 py-1 rounded-full font-black text-[10px] uppercase tracking-widest shadow-lg">VERIFIED</div>
+</div>
+<div class="p-4 flex justify-between items-center">
+<p class="text-xs text-on-surface-variant font-bold uppercase tracking-tight">"3/4. One more to go!"</p>
+<div class="flex gap-3">
+<span class="material-symbols-outlined text-white/40 text-xl">favorite</span>
+<span class="material-symbols-outlined text-white/40 text-xl">chat_bubble</span>
+</div>
+</div>
+</div>
+<!-- Feed Card 3 -->
+<div class="bg-surface-container rounded-2xl overflow-hidden border border-white/5 opacity-80">
+<div class="relative aspect-square grayscale">
+<img class="w-full h-full object-cover" data-alt="Empty gym rack proof" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6h-W14lwBug-kDDDWSU-ihSIi_JmEk534MQIRFkpeJ1ttLH36i1tYlgw1W_WMDctGQQ0gqZ-OdVXQttjvr5EecAOqVWfDKPOIOca2WrCBkFjQD9EeetskIxiZ9RBlFiDI0xtIeQkLBmXYi4c1FOYwZRkmEuk8JAVIIbMszjN8R63VERDQYPIRZUgCPqJUl-cStxEX5PsTMM0QTo2hjm5tOeG8u5Ls1vQ9meJh2uE8gyTbtB5uywisykfYDZQhmJfJbjvadlQXTnTH"/>
+<div class="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 flex items-center gap-2">
+<div class="w-6 h-6 rounded-full border border-surface-variant overflow-hidden"><img data-alt="User thumbnail" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBA-R6S2EM6qGOkOHtYBFSHG__ZoMv2WAeJMU9MheUXGnsPgfQxSYLDTIFKorET4a64TXkChMXXHJyITdKaX5q6pqkLrwPEpHbxKD8aqltogjndD4Qk1AESs4-djemYc6dlgaggOF_pmLC6WBjCxChM6lSfkpOHkGr6tCZdiXZmIqdMMQWLkcZV8jCxKY0eO7fsTqKxsQ_IUfHjELqK1Y6AF7BNm14Z2eK9Q3tWlPGsJbw-6ULZlgXnhngbzTg_DJmog5Hu1QgPSUe7"/></div>
+<span class="text-[10px] font-black text-white uppercase tracking-tighter">Mike • 09:00 PM</span>
+</div>
+<div class="absolute bottom-4 right-4 bg-error text-white px-3 py-1 rounded-full font-black text-[10px] uppercase tracking-widest shadow-lg">INCOMPLETE</div>
+</div>
+<div class="p-4 flex justify-between items-center">
+<p class="text-xs text-error/80 font-bold uppercase tracking-tight italic">Missed the window.</p>
+</div>
+</div>
+</section>
+</main>
+<!-- Persistent CTA Bar -->
+<div class="fixed bottom-20 left-0 w-full px-4 z-40">
+<div class="bg-pulse-red-gold rounded-xl p-[2px] shadow-xl">
+<div class="bg-background rounded-lg py-3 flex items-center justify-center gap-3">
+<span class="material-symbols-outlined text-secondary text-xl animate-bounce" style="font-variation-settings: 'FILL' 1;">photo_camera</span>
+<span class="font-headline font-black text-white uppercase tracking-widest text-sm">LIVE OR IT DIDN’T HAPPEN</span>
+</div>
+</div>
+</div>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full z-50 rounded-t-2xl bg-[#0D1117]/95 backdrop-blur-md border-t border-[#161B22] shadow-[0_-4px_20px_rgba(0,0,0,0.5)] flex justify-around items-center h-20 pb-safe px-2">
+<a class="flex flex-col items-center justify-center text-[#E6A817] scale-110 drop-shadow-[0_0_5px_rgba(230,168,23,0.3)] active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="home" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-gray-500 hover:text-white transition-colors active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="fitness_center">fitness_center</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest">Challenges</span>
+</a>
+<a class="flex flex-col items-center justify-center text-gray-500 hover:text-white transition-colors active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="groups">groups</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest">Hub</span>
+</a>
+<a class="flex flex-col items-center justify-center text-gray-500 hover:text-white transition-colors active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="leaderboard">leaderboard</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest">Ranks</span>
+</a>
+<a class="flex flex-col items-center justify-center text-gray-500 hover:text-white transition-colors active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="person">person</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest">Me</span>
+</a>
+</nav>
+</body></html>

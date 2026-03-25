@@ -1,3 +1,31 @@
+# Environment / secrets — NEVER commit these
+.env
+.env.local
+.env.*.local
+.env.production
+.env.staging
+*.env
+
+# Supabase local dev
+.supabase/
+
+# Expo
+.expo/
+dist/
+node_modules/
+.pnp
+.pnp.js
+
+# EAS
+eas.json.local
+
+# Mapbox secret token (native install only)
+.netrc
+
+# OS
+.DS_Store
+Thumbs.db
+
 # Gradle files
 .gradle/
 build/

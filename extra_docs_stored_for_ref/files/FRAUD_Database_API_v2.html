@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRAUD — Database + API Spec v2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root{--bg:#0D1117;--bg2:#161B22;--bg3:#1C2128;--gold:#E6A817;--goldl:#F5C842;--red:#FF4D4D;--green:#3DD68C;--blue:#002145;--t1:#F0F6FC;--t2:#8B949E;--t3:#484F58;--bdr:rgba(240,246,252,0.08);}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--t1);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.65;}
+  .hero{background:linear-gradient(135deg,#0D1117 0%,#002145 55%,#0D1117 100%);padding:52px 48px 44px;border-bottom:1px solid rgba(230,168,23,0.3);}
+  .tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);background:rgba(230,168,23,0.1);border:1px solid rgba(230,168,23,0.25);padding:3px 10px;border-radius:4px;letter-spacing:.08em;display:inline-block;margin-bottom:14px;}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(56px,8vw,96px);line-height:.92;background:linear-gradient(135deg,#F0F6FC 0%,var(--gold) 65%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .hero-sub{color:var(--t2);font-size:14px;margin-top:10px;} .hero-sub b{color:var(--gold);}
+  .content{padding:48px;}
+  .sec{margin-bottom:56px;}
+  .sec-hd{display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--bdr);}
+  .sec-n{font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--t3);line-height:1;min-width:48px;}
+  h2{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;} h2 span{color:var(--gold);}
+  h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--goldl);text-transform:uppercase;letter-spacing:.07em;margin:22px 0 10px;}
+  pre{background:var(--bg2);border:1px solid var(--bdr);border-left:3px solid var(--gold);border-radius:8px;padding:20px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;color:#CDD9E5;margin:12px 0;}
+  code{font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(230,168,23,0.08);color:var(--gold);padding:2px 6px;border-radius:3px;}
+  pre code{background:none;color:inherit;padding:0;}
+  .tw{overflow-x:auto;margin:12px 0;border-radius:10px;border:1px solid var(--bdr);}
+  table{width:100%;border-collapse:collapse;}
+  thead tr{background:var(--bg3);}
+  th{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;padding:9px 14px;text-align:left;border-bottom:1px solid var(--bdr);}
+  td{padding:9px 14px;border-bottom:1px solid var(--bdr);font-size:13px;vertical-align:top;}
+  tr:last-child td{border-bottom:none;} tr:hover td{background:rgba(255,255,255,0.02);}
+  td:first-child{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);}
+  .note{background:rgba(230,168,23,0.06);border:1px solid rgba(230,168,23,0.2);border-radius:8px;padding:13px 16px;margin:12px 0;font-size:13px;color:var(--t2);}
+  .note b{color:var(--gold);}
+  .new{font-size:10px;background:rgba(61,214,140,0.1);color:var(--green);border:1px solid rgba(61,214,140,0.2);padding:1px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace;margin-left:6px;}
+  .change{font-size:10px;background:rgba(255,77,77,0.1);color:var(--red);border:1px solid rgba(255,77,77,0.2);padding:1px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace;margin-left:6px;}
+  .divider{height:1px;background:var(--bdr);margin:44px 0;}
+  footer{border-top:1px solid var(--bdr);padding:28px 48px;text-align:center;color:var(--t3);font-family:'JetBrains Mono',monospace;font-size:11px;}
+  footer span{color:var(--gold);}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="tag">DATABASE + API SPEC · v2.0 · FIGMA-DERIVED · MARCH 2026</div>
+  <h1>FRAUD</h1>
+  <p class="hero-sub"><b>Full Postgres Schema · Supabase Edge API · Updated from actual screen designs</b></p>
+</header>
+<div class="content">
+
+<div class="note" style="margin-bottom:32px;border-color:rgba(255,77,77,0.3);background:rgba(255,77,77,0.05);">
+  <b>⚠ V2 CHANGES from Figma screens:</b> Added <code>user_xp_log</code>, <code>user_levels</code>, <code>leaderboard_divisions</code>, <code>sunday_reckoning_queue</code>, <code>penalty_buybacks</code>, <code>vault_assets</code> tables. Updated <code>users</code> with level/tier fields. Updated <code>penalties</code> with 5 resolution paths. Updated <code>challenges</code> with tax presets. Added FRAUD Score economy system.
+</div>
+
+<!-- SECTION 1: FULL SCHEMA -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">01</span><h2>Complete <span>Database Schema</span></h2></div>
+
+  <h3>USERS — Updated with XP/Level System <span class="new">NEW FIELDS</span></h3>
+  <pre>CREATE TABLE users (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email                 text UNIQUE NOT NULL,
+  username              text UNIQUE NOT NULL,
+  display_name          text NOT NULL,
+  nickname              text,                         -- e.g., 'GHOST' in "Alex 'GHOST' Rivera"
+  avatar_url            text,
+  device_fingerprint    text,
+  push_token            text,
+  notification_prefs    jsonb DEFAULT '{}',
+
+  -- XP / LEVEL ECONOMY (new from Figma)
+  fraud_score           integer DEFAULT 0,            -- raw point total shown as "12.8k"
+  level                 integer DEFAULT 1,            -- LVL 42
+  xp                    integer DEFAULT 0,            -- XP within current level
+  tier                  text DEFAULT 'bronze',        -- bronze|silver|gold|platinum|elite
+  title                 text DEFAULT 'Rookie Fraudster', -- dynamic title per level
+  total_earned_cents    integer DEFAULT 0,            -- "$1,420 Total Earned" in cents
+  global_rank           integer,                      -- "#214" — updated by cron
+
+  -- Lifetime stats (denormalised for fast profile reads)
+  total_sessions        integer DEFAULT 0,
+  total_frauds          integer DEFAULT 0,
+  total_scoops_paid     integer DEFAULT 0,
+  total_challenges      integer DEFAULT 0,
+
+  created_at            timestamptz DEFAULT now(),
+  updated_at            timestamptz DEFAULT now()
+);</pre>
+
+  <h3>CHALLENGES — Updated with Tax Presets + Geofence Details</h3>
+  <pre>CREATE TABLE challenges (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name                  text NOT NULL,               -- "THE 5AM CLUB"
+  description           text,
+  created_by            uuid REFERENCES users(id),
+  invite_code           text UNIQUE NOT NULL,
+  invite_link           text,                        -- "fraud.app/join/xG9..."
+
+  -- Geofence
+  geofence_polygon      jsonb,                       -- GeoJSON polygon
+  geofence_name         text,                        -- "Rec North", "Gold's Gym"
+  geofence_radius_m     integer DEFAULT 100,         -- from Rules: "100m radius"
+  geofence_buffer_m     integer DEFAULT 15,          -- from Rules: "Buffer Zone: 15 METERS"
+
+  -- Schedule
+  sessions_per_week     integer NOT NULL,            -- "4 Sessions"
+  min_session_minutes   integer NOT NULL DEFAULT 45, -- from Rules: "Min. Stay Duration: 45 MIN"
+  duration_type         text NOT NULL,               -- 'weekly' | 'monthly' | 'sprint_7' | 'sprint_30'
+  starts_at             timestamptz,
+  ends_at               timestamptz,
+
+  -- Tax / Penalty (3 presets from Create Challenge Step 3)
+  stake_type            text NOT NULL,               -- 'ice_cream' | 'squats_reel' | 'custom_vote'
+  stake_description     text,
+  stake_amount_cents    integer,                     -- for monetary stakes
+
+  -- Rules (from FRAUD Protocol)
+  strict_mode           boolean DEFAULT false,       -- "Strict Mode: ON"
+  proof_type            text DEFAULT 'live_video',   -- 'live_video' | 'live_photo'
+  proof_duration_sec    integer DEFAULT 5,           -- "5-second live video burst"
+  manual_override_votes integer DEFAULT 3,           -- "3 admin approvals" for override
+
+  -- Sunday Reckoning
+  reckoning_enabled     boolean DEFAULT true,
+  reckoning_day         integer DEFAULT 0,           -- 0=Sunday
+  reckoning_hour        integer DEFAULT 20,          -- 20:00
+
+  -- Challenge type / discovery
+  category              text,                        -- 'consistency'|'university'|'sprint_7'|'sprint_30'
+  is_public             boolean DEFAULT false,
+  max_members           integer DEFAULT 20,
+  status                text DEFAULT 'active',       -- 'active'|'completed'|'archived'
+
+  created_at            timestamptz DEFAULT now(),
+  updated_at            timestamptz DEFAULT now()
+);</pre>
+
+  <h3>CHALLENGE_MEMBERS — With FRAUD Score Per Challenge</h3>
+  <pre>CREATE TABLE challenge_members (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge_id          uuid REFERENCES challenges(id) ON DELETE CASCADE,
+  user_id               uuid REFERENCES users(id) ON DELETE CASCADE,
+  role                  text DEFAULT 'member',       -- 'admin' | 'member'
+
+  -- Progress
+  sessions_completed    integer DEFAULT 0,
+  sessions_this_week    integer DEFAULT 0,
+  current_streak        integer DEFAULT 0,
+  longest_streak        integer DEFAULT 0,
+  session_progress_pct  integer DEFAULT 0,           -- 0-100 shown as ring fill
+
+  -- Fraud tracking
+  total_frauds          integer DEFAULT 0,
+  fraud_status          text DEFAULT 'clear',        -- 'clear' | 'fraud' | 'pending'
+  last_fraud_at         timestamptz,
+
+  -- Penalty ledger
+  penalties_owed        integer DEFAULT 0,
+  penalties_paid        integer DEFAULT 0,
+  scoops_owed           integer DEFAULT 0,
+
+  -- Points contribution from this challenge
+  challenge_score       integer DEFAULT 0,
+
+  joined_at             timestamptz DEFAULT now(),
+  UNIQUE(challenge_id, user_id)
+);</pre>
+
+  <h3>PROOF_SUBMISSIONS — With Video Support <span class="new">UPDATED</span></h3>
+  <pre>CREATE TABLE proof_submissions (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge_id          uuid REFERENCES challenges(id) ON DELETE CASCADE,
+  user_id               uuid REFERENCES users(id),
+
+  -- Media
+  media_url             text,                        -- signed URL
+  media_key             text,                        -- storage path
+  media_type            text DEFAULT 'video',        -- 'video' (5s) | 'photo'
+  media_duration_sec    integer,                     -- should be ~5
+
+  -- Location
+  gps_lat               float8,
+  gps_lng               float8,
+  gps_accuracy_m        float8,
+  geofence_validated    boolean,
+  geofence_delta_m      float8,                      -- distance from polygon centroid
+
+  -- Anti-cheat
+  camera_session_token  text,
+  watermark_text        text,                        -- "Rec North • 4:22 PM • Lat..."
+  device_fingerprint    text,
+
+  -- Session
+  session_start         timestamptz,
+  session_duration_min  integer,
+  min_duration_met      boolean,                     -- >= challenge.min_session_minutes
+
+  -- Status
+  status                text DEFAULT 'pending',      -- 'pending'|'verified'|'fraud'|'disputed'
+  verified_at           timestamptz,
+  flagged_by            uuid[],
+  user_caption          text,                        -- "Heavy leg day. No excuses."
+
+  -- Scoring
+  score_awarded         integer DEFAULT 0,
+
+  created_at            timestamptz DEFAULT now(),
+  UNIQUE(challenge_id, user_id, (created_at::date))
+);</pre>
+
+  <h3>PENALTIES — 5 Resolution Paths <span class="new">UPDATED</span></h3>
+  <pre>CREATE TABLE penalties (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge_id          uuid REFERENCES challenges(id),
+  user_id               uuid REFERENCES users(id),
+  created_by            text DEFAULT 'system',       -- 'system'|'admin'|user_id
+
+  reason                text NOT NULL,
+  stake_type            text NOT NULL,               -- mirrors challenge.stake_type
+
+  -- Resolution path (5 from Figma screens)
+  resolution_type       text,                        -- 'ice_cream_paid'|'reel_posted'|'dispute'|'public_shame'|'buyback'
+  reel_url              text,                        -- if resolution=reel_posted
+  buyback_amount_cents  integer DEFAULT 1500,        -- "$15 Buy-Back"
+
+  status                text DEFAULT 'owed',         -- 'owed'|'pending_vote'|'paid'|'disputed'|'shamed'|'bought_back'
+
+  -- Dispute / vote
+  dispute_votes_for     integer DEFAULT 0,
+  dispute_votes_against integer DEFAULT 0,
+  vote_deadline         timestamptz,
+  disputed_by           uuid[],
+
+  -- Timestamps
+  created_at            timestamptz DEFAULT now(),
+  resolved_at           timestamptz,
+  shamed_at             timestamptz                  -- when public shame post was made
+);</pre>
+
+  <h3>USER_XP_LOG — Score Change Audit Trail <span class="new">NEW TABLE</span></h3>
+  <pre>CREATE TABLE user_xp_log (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id               uuid REFERENCES users(id) ON DELETE CASCADE,
+  challenge_id          uuid REFERENCES challenges(id),
+  event_type            text NOT NULL,               -- 'session_verified'|'streak_7'|'fraud_caught'|...
+  score_delta           integer NOT NULL,            -- positive or negative
+  xp_delta              integer NOT NULL,
+  score_after           integer NOT NULL,
+  xp_after              integer NOT NULL,
+  level_before          integer,
+  level_after           integer,
+  description           text,                        -- human-readable: "14-day streak bonus"
+  created_at            timestamptz DEFAULT now()
+);</pre>
+
+  <h3>LEADERBOARD_DIVISIONS <span class="new">NEW TABLE</span></h3>
+  <pre>CREATE TABLE leaderboard_divisions (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name                  text NOT NULL,               -- "UBC Performance League"
+  sub_name              text,                        -- "Division 1"
+  region                text,                        -- "Vancouver"
+  tagline               text,                        -- "Vancouver's Elite Fitness Underground"
+  is_public             boolean DEFAULT true,
+  min_score_threshold   integer DEFAULT 0,
+  max_members           integer DEFAULT 500,
+  created_at            timestamptz DEFAULT now()
+);
+
+CREATE TABLE division_members (
+  division_id           uuid REFERENCES leaderboard_divisions(id),
+  user_id               uuid REFERENCES users(id),
+  division_rank         integer,
+  joined_at             timestamptz DEFAULT now(),
+  PRIMARY KEY(division_id, user_id)
+);</pre>
+
+  <h3>SUNDAY_RECKONING_QUEUE <span class="new">NEW TABLE</span></h3>
+  <pre>CREATE TABLE sunday_reckoning_queue (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge_id          uuid REFERENCES challenges(id),
+  user_id               uuid REFERENCES users(id),
+  week_start            date NOT NULL,
+  sessions_completed    integer NOT NULL,
+  sessions_required     integer NOT NULL,
+  sessions_short        integer NOT NULL,            -- how many they missed
+  reckoning_at          timestamptz,                 -- when the Sunday at 20:00 fires
+  processed             boolean DEFAULT false,
+  penalty_id            uuid REFERENCES penalties(id),
+  created_at            timestamptz DEFAULT now()
+);</pre>
+
+  <h3>VAULT_ASSETS — Updated with Asset Types <span class="new">UPDATED</span></h3>
+  <pre>CREATE TABLE vault_assets (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge_id          uuid REFERENCES challenges(id) ON DELETE CASCADE,
+  uploaded_by           uuid REFERENCES users(id),
+
+  title                 text NOT NULL,               -- "Leg_Day_V2.pdf", "Deadlift Form: Hip Hinge Masterclass"
+  asset_type            text NOT NULL,               -- 'pdf'|'image'|'tiktok'|'strava'|'youtube'|'link'
+  url                   text NOT NULL,
+  thumbnail_url         text,
+
+  file_size_bytes       integer,
+  file_size_display     text,                        -- "2.4MB", "12KB"
+
+  -- Metadata
+  strava_activity_id    text,
+  tiktok_video_id       text,
+  page_count            integer,                     -- for PDFs
+
+  created_at            timestamptz DEFAULT now()
+);</pre>
+
+  <h3>PACK_MESSAGES — Updated with System Messages <span class="new">UPDATED</span></h3>
+  <pre>CREATE TABLE pack_messages (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge_id          uuid REFERENCES challenges(id) ON DELETE CASCADE,
+  user_id               uuid REFERENCES users(id),
+
+  content               text,
+  message_type          text DEFAULT 'text',         -- 'text'|'system'|'proof_share'|'link_embed'|'pinned'
+  is_pinned             boolean DEFAULT false,
+  pinned_by             uuid REFERENCES users(id),
+
+  -- Link embeds
+  embed_type            text,                        -- 'tiktok'|'strava'|'instagram'
+  embed_url             text,
+  embed_thumbnail       text,
+
+  metadata              jsonb DEFAULT '{}',
+  edited_at             timestamptz,
+  created_at            timestamptz DEFAULT now()
+);
+
+CREATE TABLE message_reactions (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  message_id            uuid REFERENCES pack_messages(id) ON DELETE CASCADE,
+  user_id               uuid REFERENCES users(id),
+  emoji                 text NOT NULL,               -- '🔥'|'👻'|'🍦'
+  created_at            timestamptz DEFAULT now(),
+  UNIQUE(message_id, user_id, emoji)
+);</pre>
+
+  <h3>ACHIEVEMENTS — Updated with Named Achievements from Screen</h3>
+  <pre>CREATE TABLE achievements (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug                  text UNIQUE NOT NULL,
+  name                  text NOT NULL,
+  description           text,
+  icon                  text,
+  snarky_comment        text,
+  criteria              jsonb NOT NULL,
+  -- Named from Figma Profile screen:
+  -- step_master, early_bird, big_spender, elite_100,
+  -- night_owl, globalist, iron_will, peak_pump,
+  -- gym_rat, ghost, debt_collector
+  rarity                text DEFAULT 'common'        -- 'common'|'rare'|'legendary'
+);
+
+CREATE TABLE user_achievements (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id               uuid REFERENCES users(id),
+  achievement_id        uuid REFERENCES achievements(id),
+  challenge_id          uuid REFERENCES challenges(id),
+  earned_at             timestamptz DEFAULT now(),
+  UNIQUE(user_id, achievement_id)
+);</pre>
+
+  <h3>Key Indexes</h3>
+  <pre>-- Performance-critical indexes
+CREATE INDEX idx_xp_log_user ON user_xp_log(user_id, created_at DESC);
+CREATE INDEX idx_members_challenge ON challenge_members(challenge_id);
+CREATE INDEX idx_members_user ON challenge_members(user_id);
+CREATE INDEX idx_proof_challenge_date ON proof_submissions(challenge_id, (created_at::date));
+CREATE INDEX idx_reckoning_unprocessed ON sunday_reckoning_queue(processed, reckoning_at)
+  WHERE processed = false;
+CREATE INDEX idx_messages_challenge_created ON pack_messages(challenge_id, created_at DESC);
+CREATE INDEX idx_vault_challenge ON vault_assets(challenge_id, created_at DESC);
+CREATE INDEX idx_users_fraud_score ON users(fraud_score DESC);     -- leaderboard queries
+CREATE INDEX idx_division_rank ON division_members(division_id, division_rank);</pre>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 2: API SPEC -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">02</span><h2>Edge Function <span>API Spec v2</span></h2></div>
+
+  <h3>Geofence + Proof Flow</h3>
+  <pre>POST /functions/v1/geofence-entry
+// Validates entry, creates geofence_session, returns camera token
+Body:   { challenge_id, lat, lng, accuracy_m }
+Return: { inside, camera_session_token, session_id, snarky_message, active_members_count }
+
+POST /functions/v1/submit-proof
+// Validates 5-second video, GPS coords, session token. Awards XP.
+Body:   multipart/form-data { challenge_id, camera_session_token, media: File(5s video),
+                              gps_lat, gps_lng, session_duration_minutes, user_caption }
+Return: { submission_id, status, score_awarded, streak_updated, group_notified,
+          new_fraud_score, new_level, level_up: boolean }</pre>
+
+  <h3>Challenge Management</h3>
+  <pre>POST /functions/v1/create-challenge
+Body:   { name, geofence_polygon, geofence_name, geofence_radius_m, geofence_buffer_m,
+          sessions_per_week, min_session_minutes, duration_type, stake_type,
+          stake_description, strict_mode, reckoning_enabled, category }
+Return: { challenge_id, invite_code, invite_link }    -- "fraud.app/join/xG9..."
+
+POST /functions/v1/join-challenge
+Body:   { invite_code }
+Return: { challenge_id, challenge_name, member_count }
+
+GET  /functions/v1/challenges/recommended
+// Returns challenges user might like based on their level + location
+Return: { challenges: Challenge[], categories: string[] }</pre>
+
+  <h3>XP + Leaderboard</h3>
+  <pre>POST /functions/v1/award-xp
+// Internal — called by other Edge Functions, not client directly
+Body:   { user_id, challenge_id, event_type, score_delta, xp_delta, description }
+Return: { new_score, new_xp, new_level, level_up, tier_change, new_title }
+
+GET  /functions/v1/leaderboard/pack/:challenge_id
+Return: { members: [{ rank, user_id, username, nickname, fraud_score, streak,
+                      tier, badge_slug, is_current_user }] }
+
+GET  /functions/v1/leaderboard/ubc-wide
+Return: { division: { name, sub_name, tagline },
+          members: [{ rank, username, fraud_score, streak, badge_slug }],
+          current_user_rank: number,
+          cross_gym_friends: [{ username, gym_name, count }] }  -- "6 FRIENDS AT GOLD'S"</pre>
+
+  <h3>Sunday Reckoning</h3>
+  <pre>POST /functions/v1/sunday-reckoning/run       (Inngest cron — Sunday 20:00)
+// Scans all active challenges, marks frauds, creates penalties
+Return: { frauds_created: number, penalties_issued: number, users_notified: number }
+
+GET  /functions/v1/sunday-reckoning/queue/:challenge_id
+// "VIEW QUEUE" button — shows who is at risk before Sunday fires
+Return: { at_risk: [{ user_id, username, sessions_this_week, sessions_needed,
+                      sessions_short, reckoning_at }] }</pre>
+
+  <h3>Penalty Resolution (5 Paths)</h3>
+  <pre>POST /functions/v1/penalty/:id/ice-cream-paid
+// Path 1 — user claims they paid
+Body:   { penalty_id }
+Return: { status: 'pending_vote', vote_deadline }   -- requires group confirmation
+
+POST /functions/v1/penalty/:id/post-reel
+// Path 2 — user posts reel
+Body:   { penalty_id, reel_url }                    -- Instagram/TikTok URL
+Return: { status: 'pending_verification', verified_at? }
+
+POST /functions/v1/penalty/:id/dispute
+// Path 3 — "DISPUTE THE GLOBAL"
+Body:   { penalty_id, dispute_reason }
+Return: { status: 'disputed', vote_deadline, pack_notified: true }
+
+POST /functions/v1/penalty/:id/public-shame        (admin only)
+// Path 4 — auto-posts to global community feed
+Return: { status: 'shamed', community_post_id }
+
+POST /functions/v1/penalty/:id/buyback
+// Path 5 — "$15 Buy-Back" — clears FRAUD permanently
+Body:   { penalty_id, payment_method_token }
+Return: { status: 'bought_back', fraud_status_cleared: true }</pre>
+
+  <h3>Group Hub API</h3>
+  <pre>GET  /functions/v1/hub/:challenge_id/stats
+// Stats tab — pack aggregate + individual breakdown
+Return: { pack_total_sessions, pack_avg_streak, member_stats: [...],
+          weekly_chart_data: [...], peak_hours: [...] }
+
+POST /functions/v1/hub/:challenge_id/vault/upload
+Body:   multipart/form-data { file, title, asset_type }
+Return: { asset_id, asset_url, thumbnail_url }
+
+POST /functions/v1/hub/:challenge_id/rules/propose-change
+Body:   { rule_field, proposed_value, reason }
+Return: { proposal_id, vote_deadline, pack_notified: true }
+
+POST /functions/v1/hub/:challenge_id/rules/strict-mode
+Body:   { enabled: boolean }   -- admin only
+Return: { strict_mode: boolean }</pre>
+
+  <h3>Profile + Wrapped</h3>
+  <pre>GET  /functions/v1/profile/:user_id
+Return: { user, fraud_score, level, tier, title, global_rank,
+          total_earned_cents, total_sessions, total_frauds, total_scoops_paid,
+          current_streak, longest_streak, achievements: [...],
+          active_hubs: [...], combat_logs: [...], cross_gym_friends }
+
+GET  /functions/v1/wrapped/:user_id/:period/:period_start
+// Monthly / Yearly Wrapped
+Return: { stats: { sessions, frauds, scoops_paid, rank, streak_max },
+          top_moments: ProofSubmission[], video_url, share_card_url }
+// If not generated: 202 Accepted + triggers async Remotion render</pre>
+
+  <h3>Real-time Subscriptions (Supabase)</h3>
+  <pre>// Pack chat + system messages
+supabase.channel(`chat:${challengeId}`)
+  .on('postgres_changes', { event:'INSERT', table:'pack_messages',
+      filter:`challenge_id=eq.${challengeId}` }, handler)
+
+// Pack heat map — live members inside geofence
+supabase.channel(`heatmap:${challengeId}`)
+  .on('postgres_changes', { event:'*', table:'geofence_sessions',
+      filter:`challenge_id=eq.${challengeId}` }, handler)
+
+// Proof feed live updates (Feed tab)
+supabase.channel(`feed:${challengeId}`)
+  .on('postgres_changes', { event:'INSERT', table:'proof_submissions',
+      filter:`challenge_id=eq.${challengeId}` }, handler)
+
+// FRAUD alerts — Sunday Reckoning results, fraud flags
+supabase.channel(`alerts:${userId}`)
+  .on('postgres_changes', { event:'INSERT', table:'penalties',
+      filter:`user_id=eq.${userId}` }, handler)
+
+// XP / level-up events
+supabase.channel(`xp:${userId}`)
+  .on('postgres_changes', { event:'INSERT', table:'user_xp_log',
+      filter:`user_id=eq.${userId}` }, handler)</pre>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 3: INNGEST JOBS -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">03</span><h2>Background <span>Jobs (Inngest)</span></h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>Job Name</th><th>Trigger</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td>sunday-reckoning</td><td>Cron: Sun 20:00 local</td><td>Mark frauds, create penalties, push alerts</td></tr>
+      <tr><td>streak-checker</td><td>Cron: Daily 00:01</td><td>Update streaks, fire milestone XP awards</td></tr>
+      <tr><td>leaderboard-refresh</td><td>Cron: Every 30 min</td><td>Recalculate division ranks, update users.global_rank</td></tr>
+      <tr><td>monthly-wrapped-gen</td><td>Cron: 1st of month 06:00</td><td>Trigger Remotion render for all active users</td></tr>
+      <tr><td>weekly-recap</td><td>Cron: Mon 08:00</td><td>Send weekly progress push notification to all active members</td></tr>
+      <tr><td>reckoning-warning</td><td>Cron: Sun 18:00</td><td>Warn at-risk members: "2 hours until Sunday Reckoning 🔥"</td></tr>
+      <tr><td>fraud-score-compute</td><td>Event: proof submitted / fraud marked</td><td>Recompute fraud_score, level, tier, title via award-xp function</td></tr>
+      <tr><td>dispute-vote-closer</td><td>Event: vote_deadline passed</td><td>Tally dispute votes, resolve penalty accordingly</td></tr>
+      <tr><td>reel-verifier</td><td>Event: reel URL submitted</td><td>Check TikTok/IG API for live post, auto-confirm penalty resolution</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 4: RLS POLICIES -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">04</span><h2>Row Level Security <span>Policies</span></h2></div>
+  <pre>-- Users: public profile, private stats
+CREATE POLICY "public profiles" ON users FOR SELECT USING (true);
+CREATE POLICY "own profile update" ON users FOR UPDATE USING (auth.uid() = id);
+
+-- Challenges: readable if member
+CREATE POLICY "challenge members read" ON challenges FOR SELECT
+  USING (id IN (SELECT challenge_id FROM challenge_members WHERE user_id = auth.uid()));
+
+-- Proof: pack members only
+CREATE POLICY "proof read by members" ON proof_submissions FOR SELECT
+  USING (challenge_id IN (
+    SELECT challenge_id FROM challenge_members WHERE user_id = auth.uid()
+  ));
+
+-- Vault assets: pack members only
+CREATE POLICY "vault read by members" ON vault_assets FOR SELECT
+  USING (challenge_id IN (
+    SELECT challenge_id FROM challenge_members WHERE user_id = auth.uid()
+  ));
+
+-- XP log: own records only
+CREATE POLICY "xp log own only" ON user_xp_log FOR SELECT
+  USING (user_id = auth.uid());
+
+-- Penalties: pack members can read, user can see own
+CREATE POLICY "penalty read" ON penalties FOR SELECT
+  USING (challenge_id IN (
+    SELECT challenge_id FROM challenge_members WHERE user_id = auth.uid()
+  ) OR user_id = auth.uid());
+
+-- Sunday Reckoning queue: admin + challenge admins
+CREATE POLICY "reckoning admin read" ON sunday_reckoning_queue FOR SELECT
+  USING (challenge_id IN (
+    SELECT challenge_id FROM challenge_members
+    WHERE user_id = auth.uid() AND role = 'admin'
+  ));</pre>
+</section>
+
+</div>
+<footer><span>FRAUD</span> Database + API Spec v2.0 · Figma-derived · Supabase + PostgreSQL · March 2026</footer>
+</body>
+</html>

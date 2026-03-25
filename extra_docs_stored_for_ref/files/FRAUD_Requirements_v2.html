@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRAUD — Requirements Spec v2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root{--bg:#0D1117;--bg2:#161B22;--bg3:#1C2128;--gold:#E6A817;--goldl:#F5C842;--red:#FF4D4D;--green:#3DD68C;--blue:#002145;--t1:#F0F6FC;--t2:#8B949E;--t3:#484F58;--bdr:rgba(240,246,252,0.08);}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--t1);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.65;}
+  .hero{background:linear-gradient(135deg,#0D1117 0%,#002145 55%,#0D1117 100%);padding:52px 48px 44px;border-bottom:1px solid rgba(230,168,23,0.3);}
+  .tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);background:rgba(230,168,23,0.1);border:1px solid rgba(230,168,23,0.25);padding:3px 10px;border-radius:4px;letter-spacing:.08em;display:inline-block;margin-bottom:14px;}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(56px,8vw,96px);line-height:.92;background:linear-gradient(135deg,#F0F6FC 0%,var(--gold) 65%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .hero-sub{color:var(--t2);font-size:14px;margin-top:10px;} .hero-sub b{color:var(--gold);}
+  .content{padding:48px;}
+  .sec{margin-bottom:56px;}
+  .sec-hd{display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--bdr);}
+  .sec-n{font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--t3);line-height:1;min-width:48px;}
+  h2{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;} h2 span{color:var(--gold);}
+  h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--goldl);text-transform:uppercase;letter-spacing:.07em;margin:22px 0 10px;}
+  .tw{overflow-x:auto;margin:12px 0;border-radius:10px;border:1px solid var(--bdr);}
+  table{width:100%;border-collapse:collapse;}
+  thead tr{background:var(--bg3);}
+  th{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;padding:9px 14px;text-align:left;border-bottom:1px solid var(--bdr);}
+  td{padding:9px 14px;border-bottom:1px solid var(--bdr);font-size:13px;vertical-align:top;}
+  tr:last-child td{border-bottom:none;} tr:hover td{background:rgba(255,255,255,0.02);}
+  td:first-child{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);}
+  .p{padding:3px 7px;border-radius:4px;font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:500;}
+  .p1{background:rgba(255,77,77,0.12);color:var(--red);border:1px solid rgba(255,77,77,0.25);}
+  .p2{background:rgba(230,168,23,0.1);color:var(--gold);border:1px solid rgba(230,168,23,0.25);}
+  .p3{background:rgba(61,214,140,0.08);color:var(--green);border:1px solid rgba(61,214,140,0.2);}
+  .req{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:16px 18px;margin-bottom:10px;}
+  .req-id{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t3);margin-bottom:6px;}
+  .req-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:4px;}
+  .req-desc{color:var(--t2);font-size:13px;margin-bottom:8px;}
+  .req-ac{list-style:none;} .req-ac li{font-size:12px;color:var(--t2);padding:3px 0;padding-left:16px;position:relative;}
+  .req-ac li::before{content:'→';position:absolute;left:0;color:var(--t3);font-size:11px;}
+  .screen-ref{font-family:'JetBrains Mono',monospace;font-size:10px;background:rgba(0,33,69,0.6);color:#79C0FF;border:1px solid rgba(121,192,255,0.2);padding:2px 7px;border-radius:3px;margin-left:8px;}
+  .note{background:rgba(230,168,23,0.06);border:1px solid rgba(230,168,23,0.2);border-radius:8px;padding:13px 16px;margin:12px 0;font-size:13px;color:var(--t2);}
+  .note b{color:var(--gold);}
+  .new-tag{font-size:10px;background:rgba(61,214,140,0.1);color:var(--green);border:1px solid rgba(61,214,140,0.2);padding:1px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace;margin-left:6px;}
+  .divider{height:1px;background:var(--bdr);margin:44px 0;}
+  footer{border-top:1px solid var(--bdr);padding:28px 48px;text-align:center;color:var(--t3);font-family:'JetBrains Mono',monospace;font-size:11px;}
+  footer span{color:var(--gold);}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="tag">REQUIREMENTS SPEC · v2.0 · FROM FIGMA · MARCH 2026</div>
+  <h1>FRAUD</h1>
+  <p class="hero-sub"><b>Functional Requirements · Derived from Actual Figma Screens</b> &nbsp;·&nbsp; 16 screens · 7 modules · Priority-ranked</p>
+</header>
+<div class="content">
+
+<!-- NAV CORRECTION -->
+<div class="note" style="margin-bottom:32px;border-color:rgba(255,77,77,0.3);background:rgba(255,77,77,0.05);">
+  <b>⚠ CORRECTION FROM v1 SPEC:</b> Bottom nav confirmed from screens is <b>Home | Challenges | Hub | Ranks | Me</b> — NOT "Community". Group Hub has <b>5 sub-tabs: Chat | Stats | Vault | Rules | Feed</b>. A full XP/Points economy was discovered in the designs and must be specced.
+</div>
+
+<!-- SECTION 1: NAVIGATION -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">01</span><h2>Navigation <span>Architecture</span></h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>Tab Index</th><th>Tab Label</th><th>Lucide Icon</th><th>Root Screen</th><th>Badge</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Home</td><td>home</td><td>Dashboard</td><td>Proof pending indicator</td></tr>
+      <tr><td>2</td><td>Challenges</td><td>zap</td><td>Your Packs</td><td>Active challenge count</td></tr>
+      <tr><td>3</td><td>Hub</td><td>users</td><td>Group Hub (last visited pack)</td><td>Unread message count</td></tr>
+      <tr><td>4</td><td>Ranks</td><td>trophy</td><td>Leaderboard</td><td>Rank change indicator (▲▼)</td></tr>
+      <tr><td>5</td><td>Me</td><td>user-circle</td><td>Profile</td><td>New achievement dot</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Group Hub Sub-Tabs (5 tabs — confirmed from screens)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Tab</th><th>Icon</th><th>Content</th><th>Realtime?</th></tr></thead>
+    <tbody>
+      <tr><td>Chat</td><td>message-circle</td><td>Discord-lite chat, pinned rule, TikTok embeds</td><td>Yes — live</td></tr>
+      <tr><td>Stats</td><td>bar-chart-2</td><td>Pack aggregate stats, individual breakdowns</td><td>No — cached</td></tr>
+      <tr><td>Vault</td><td>archive</td><td>PDFs, Strava links, TikTok saves, image assets</td><td>No</td></tr>
+      <tr><td>Rules</td><td>shield</td><td>FRAUD Protocol, editable rules, Strict Mode toggle</td><td>No</td></tr>
+      <tr><td>Feed</td><td>layout</td><td>Pack proof feed, verified/fraud cards</td><td>Yes — live</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 2: ONBOARDING -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">02</span><h2>Onboarding <span>Module</span></h2></div>
+
+  <div class="req">
+    <div class="req-id">REQ-OB-01 <span class="p p1">P1</span><span class="screen-ref">Screen S1</span></div>
+    <div class="req-title">First Pack Creation Screen (Step 01/03)</div>
+    <div class="req-desc">User sees "Create your first pack in 30 seconds" with pre-filled template. Step indicator shows 01/03 and 3/3 COMPLETE progress bar.</div>
+    <ul class="req-ac">
+      <li>Template card: "Rec North 4×/Week – 60 min sessions" pre-filled</li>
+      <li>Frequency counter: "4 Sessions" adjustable spinner</li>
+      <li>Duration counter: "60 Mins" adjustable spinner</li>
+      <li>Mini Mapbox map showing Rec North geofence in gold</li>
+      <li>"USE TEMPLATE" primary gold CTA</li>
+      <li>"CUSTOMIZE" secondary text button</li>
+      <li>Step progress indicator top: "Step 01 / 03"</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-OB-02 <span class="p p1">P1</span><span class="screen-ref">Screen S2</span></div>
+    <div class="req-title">Auth / Sign-up Screen</div>
+    <div class="req-desc">Large FRAUD logo, three auth options, join count social proof.</div>
+    <ul class="req-ac">
+      <li>"FRAUD" hero logo centered with gold glow</li>
+      <li>"Don't be the fraud." tagline</li>
+      <li>Avatar illustration (animated 3D character)</li>
+      <li>"CONTINUE WITH GOOGLE" button with Google icon</li>
+      <li>"CONTINUE WITH APPLE" button with Apple icon</li>
+      <li>"USE UBC EMAIL" button</li>
+      <li>Social proof: "Join 4,209 people grinding today"</li>
+      <li>"Already a member? Log In" link</li>
+      <li>"Start Grinding" gold CTA at bottom</li>
+      <li>"Auto-detects Rec North geofence" micro-text at bottom</li>
+    </ul>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 3: HOME DASHBOARD -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">03</span><h2>Home <span>Dashboard</span></h2></div>
+
+  <div class="req">
+    <div class="req-id">REQ-HM-01 <span class="p p1">P1</span><span class="screen-ref">Screen S3</span></div>
+    <div class="req-title">Dashboard — Header + Progress Ring</div>
+    <div class="req-desc">Dynamic week-themed header. Massive progress ring is the hero element. Shows session target vs. completed.</div>
+    <ul class="req-ac">
+      <li>Header: "WEEK 4: THE TAX SEASON" — week title dynamically generated</li>
+      <li>Streak counter chip: "14 DAY STREAK 🔥" in gold</li>
+      <li>280px circular ring: gold fill for % complete, red for remaining</li>
+      <li>Ring center: current sessions / total (e.g. "3/4 Sessions")</li>
+      <li>Ring shows paired counters below: "4 Sessions · 60 Mins" from challenge config</li>
+      <li>Ring sub-label: "0 Frauds" in green or fraud count in red</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-HM-02 <span class="p p1">P1</span><span class="screen-ref">Screen S3</span></div>
+    <div class="req-title">Dashboard — Live Pack Heat Map</div>
+    <div class="req-desc">Small embedded Mapbox map showing which pack members are currently inside the geofence in real time.</div>
+    <ul class="req-ac">
+      <li>Section header: "LIVE PACK HEAT MAP" with "X Active Now" green count</li>
+      <li>Mapbox map (dark style) with gold polygon geofence outline</li>
+      <li>Green pulsing dots for each active member inside geofence</li>
+      <li>Updates via Supabase Realtime geofence_sessions table</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-HM-03 <span class="p p1">P1</span><span class="screen-ref">Screen S3</span></div>
+    <div class="req-title">Dashboard — Wall of Glory &amp; Shame</div>
+    <div class="req-desc">Horizontal scrollable avatar strip showing pack member status at a glance.</div>
+    <ul class="req-ac">
+      <li>Section header: "WALL OF GLORY &amp; SHAME"</li>
+      <li>6+ avatar circles in horizontal scroll</li>
+      <li>Verified member: green glowing border + flame emoji</li>
+      <li>Fraud member: red border + "FRAUD" stamp overlay + 👻 emoji</li>
+      <li>Streak member: gold border + 🔥 badge</li>
+      <li>Tap avatar → opens that member's proof card</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-HM-04 <span class="p p1">P1</span><span class="screen-ref">Screen S3</span></div>
+    <div class="req-title">Dashboard — Daily Proof Feed</div>
+    <div class="req-desc">Vertical feed of today's proof submissions from pack members.</div>
+    <ul class="req-ac">
+      <li>Section header: "DAILY PROOF FEED"</li>
+      <li>Each card: photo thumbnail + username + time + "VERIFIED" or "INCOMPLETE" badge</li>
+      <li>Reaction emojis on each card (🔥 👻)</li>
+      <li>Quote from user: "Heavy leg day. No excuses." shown under photo</li>
+      <li>3 card states: VERIFIED (green) / INCOMPLETE (gray) / FRAUD (red)</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-HM-05 <span class="p p1">P1</span><span class="screen-ref">Screen S3</span></div>
+    <div class="req-title">Persistent Proof CTA Bar</div>
+    <div class="req-desc">Always-visible bar pinned above the bottom nav. Pulses to demand attention.</div>
+    <ul class="req-ac">
+      <li>"LIVE OR IT DIDN'T HAPPEN" text centered</li>
+      <li>Red → gold gradient background, pulses every 1.4s</li>
+      <li>Visible on Home screen and should be accessible from anywhere</li>
+      <li>Triggers haptic feedback on mount if geofence is active</li>
+      <li>Tap → opens Live Camera screen (S14)</li>
+    </ul>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 4: CHALLENGES -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">04</span><h2>Challenges <span>Module</span></h2></div>
+
+  <div class="req">
+    <div class="req-id">REQ-CH-01 <span class="p p1">P1</span><span class="screen-ref">Screen S6</span></div>
+    <div class="req-title">Challenges Tab — Your Packs + Discovery</div>
+    <div class="req-desc">Multi-section page: active packs, active challenges by type, and recommended challenges.</div>
+    <ul class="req-ac">
+      <li>"YOUR PACKS" section: horizontal scroll of pack cards with progress rings</li>
+      <li>Pack card shows: name, live member count badge ("2 friends inside"), progress %</li>
+      <li>"ACTIVE CHALLENGES" section with category chips</li>
+      <li>Challenge categories: Consistency Pack, University Pack, 7 Day Sprint, 30 Day Grind</li>
+      <li>Each active challenge card: name, % progress bar, member count</li>
+      <li>Active challenges: "No Sugar · 30 Days" (80%), "Total Hustle" (40%), "Morning Grind" (75%)</li>
+      <li>"RECOMMENDED FOR YOU" section with suggested challenges</li>
+      <li>Floating gold FAB: "+ Create Challenge"</li>
+      <li>"FRAUD ALERT: [MEMBER] MISSED CHECK-IN" notification banner (if applicable)</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-CH-02 <span class="p p1">P1</span><span class="screen-ref">Screens S4, S5, S7</span></div>
+    <div class="req-title">Create Challenge — 3-Step Flow</div>
+    <div class="req-desc">Wizard flow: Step 1 (basic config) → Step 2 (geofence draw) → Step 3 (tax definition + launch).</div>
+    <ul class="req-ac">
+      <li><b>Step 1 — New Challenge:</b> Challenge Name text input ("e.g., THE 5AM CLUB"), Duration selector (Weekly/Monthly), Frequency counter, Duration (minutes) counter, Mapbox preview</li>
+      <li><b>Step 2 — Draw Your Geofence:</b> Full Mapbox interactive map, polygon drawing tool, "ADD ANOTHER GYM" secondary button, Rules preview card, "NEXT STEP" CTA</li>
+      <li><b>Step 3 — Final Step: Define the Tax:</b> Three tax option cards: Ice Cream, 50 Squats Reel, Custom Vote. Invite link auto-generated (fraud.app/join/[code]). "LAUNCH PACK &amp; INVITE FRIENDS" gold CTA. "Challenge stays private until first person joins." note.</li>
+      <li>Step indicator persists across all 3 steps (e.g. "Step 2: Location")</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-CH-03 <span class="p p2">P2</span><span class="screen-ref">Screen S7</span></div>
+    <div class="req-title">Tax Options — Three Penalty Presets</div>
+    <ul class="req-ac">
+      <li>Ice Cream: "Losers buy the winner a premium scoop."</li>
+      <li>50 Squats Reel: "Post a video of 50 deep squats on Instagram."</li>
+      <li>Custom Vote: "The pack votes on a penalty at the end."</li>
+      <li>Selected option stored as challenge.stake_type + challenge.stake_description</li>
+    </ul>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 5: GROUP HUB -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">05</span><h2>Group Hub <span>Module</span></h2></div>
+
+  <div class="req">
+    <div class="req-id">REQ-GH-01 <span class="p p1">P1</span><span class="screen-ref">Screen S8</span></div>
+    <div class="req-title">Group Hub — Chat Tab</div>
+    <ul class="req-ac">
+      <li>Header: Pack name ("REC NORTH 4×") + "12 MEMBERS ACTIVE" count</li>
+      <li>5-tab segmented control: Chat | Stats | Vault | Rules | Feed</li>
+      <li>Pinned rule/announcement at top of chat (pinned by admin)</li>
+      <li>Discord-lite message bubbles with avatar, username, timestamp</li>
+      <li>Embedded TikTok/Strava link previews</li>
+      <li>Reactions: 🔥 👻 🍦 emoji reaction counts</li>
+      <li>Recent Activity system messages: "Mike uploaded Leg_Day_V2.pdf to the Vault", "Sarah pinned a link from TikTok"</li>
+      <li>Message input bar: "MESSAGE REC NORTH 4×"</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-GH-02 <span class="p p1">P1</span><span class="screen-ref">Screen S8 Vault tab</span></div>
+    <div class="req-title">Group Hub — Vault Tab</div>
+    <ul class="req-ac">
+      <li>"SHARED ASSETS" header + "4 ACTIVE MEMBERS · 128 ASSETS" meta count</li>
+      <li>File grid with asset types: PDF (Leg_Day_V2.pdf, Macros_Cheat_Sheet), Images (PR_Day_Squad.jpg), TikTok links (Deadlift Form: Hip Hinge Masterclass), Strava</li>
+      <li>Each item: icon, title, uploaded-by, size/age (e.g. "Uploaded by Mike · 2.4MB")</li>
+      <li>"+ Upload" primary button</li>
+      <li>"Saved to your Vault" success toast</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-GH-03 <span class="p p1">P1</span><span class="screen-ref">Screen S9</span></div>
+    <div class="req-title">Group Hub — Rules Tab (THE FRAUD PROTOCOL)</div>
+    <ul class="req-ac">
+      <li>Header: "THE FRAUD PROTOCOL" all-caps gold</li>
+      <li>Sub-header: "Standards for verification and penalty enforcement."</li>
+      <li><b>Rule 1 — Geofence Validation:</b> "Workouts only count within a 100m radius of Rec North Hub. Manual overrides require 3 admin approvals."</li>
+      <li><b>Rule 2 — Live Proof ONLY:</b> "Camera roll uploads are disabled. Verification must be a 5-second live video burst with the UI watermark."</li>
+      <li><b>Rule 3 — Sunday Reckoning:</b> "Every Sunday at 20:00, users with less than 4 verified sessions are marked 'FRAUD' and hit with penalties." + "NEXT EVENT: Sun 8PM" + "VIEW QUEUE" CTA</li>
+      <li>Penalty Enforcement section: "The Public Shame" (auto-post to global feed) + "The Buy-Back" ($15 fee to clear FRAUD status permanently)</li>
+      <li>Validation Rules: Min Stay Duration: 45 MIN, Buffer Zone: 15 METERS</li>
+      <li>Strict Mode: ON/OFF toggle</li>
+      <li>"PROPOSE RULE CHANGE" button</li>
+      <li>"GROUP VOTE" button</li>
+      <li>Current rule display: "Current Rule: No carbs after 8PM. Miss a day = 50 Burpees on camera."</li>
+    </ul>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 6: LEADERBOARD -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">06</span><h2>Leaderboard <span>Module</span></h2></div>
+
+  <div class="req">
+    <div class="req-id">REQ-LB-01 <span class="p p1">P1</span><span class="screen-ref">Screen S11</span></div>
+    <div class="req-title">Leaderboard — My Pack / UBC-Wide Toggle</div>
+    <div class="req-desc">Two-mode leaderboard. My Pack shows pack members ranked. UBC-Wide shows campus-wide division ranking.</div>
+    <ul class="req-ac">
+      <li>Toggle: "MY PACK | UBC-WIDE"</li>
+      <li>Sub-header: "UBC Performance League · Division 1" (UBC-Wide mode)</li>
+      <li>Tagline: "Vancouver's Elite Fitness Underground" / "Ready to prove they're frauds?"</li>
+      <li>Top 3 podium with gold/silver/bronze ranks and FRAUD SCORES</li>
+      <li>Ranked list items: rank number, avatar, username, FRAUD SCORE (e.g. 12.8k), streak days, badge icon</li>
+      <li>Badge icons visible per user: 🐀 GYM RAT, 👻 GHOST, 💀 DEBT COLLECTOR</li>
+      <li>Users visible in sample: KING (12.8k), JORDAN.FIT (9.2k), @SARAH_X (8.5k), Ghost_99 (7.2k), Reaper_X (5.1k), Alex_J (4.4k)</li>
+      <li>Current user highlighted (different bg tint)</li>
+      <li>"CURRENT UBC DEEP BLUE RANK" section showing user's campus division</li>
+      <li>"6 FRIENDS AT GOLD'S" — cross-gym awareness widget</li>
+      <li>"FRAUD ALERT: MIKE MISSED CHECK-IN" red urgent notification if applicable</li>
+      <li>Each user row: streak counter, fraud score, rank badge</li>
+    </ul>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 7: PROFILE + XP ECONOMY -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">07</span><h2>Profile + XP <span>Economy</span> <span class="new-tag">NEW</span></h2></div>
+
+  <div class="note"><b>MAJOR NEW FEATURE from Figma screens:</b> The Profile screen reveals a full XP/progression economy that was not in the original spec. Users have levels, tiers, FRAUD scores, and earnable currency.</div>
+
+  <div class="req">
+    <div class="req-id">REQ-PR-01 <span class="p p1">P1</span><span class="screen-ref">Screen S10</span></div>
+    <div class="req-title">Profile — Identity + Level System</div>
+    <ul class="req-ac">
+      <li>Username with quoted nickname: "ALEX 'GHOST' RIVERA"</li>
+      <li>Level badge: "LVL 42" prominently displayed</li>
+      <li>Title: "Lvl 42 Elite Fraudster" — dynamic based on level</li>
+      <li>Tier: "PLATINUM OPERATIVE" — tier system (Bronze → Silver → Gold → Platinum → Elite)</li>
+      <li>Avatar circle with progress ring</li>
+      <li>"VIEW MONTHLY WRAPPED" gold button</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-PR-02 <span class="p p1">P1</span><span class="screen-ref">Screen S10</span></div>
+    <div class="req-title">Profile — Stats Dashboard</div>
+    <ul class="req-ac">
+      <li>FRAUD SCORE: displayed prominently (e.g. 12.8k, 9.2k, 8.5k)</li>
+      <li>3D STREAK badge counter</li>
+      <li>Global Rank: "#214" with "+12%" change indicator and "Top 1%" tag</li>
+      <li>Total Earned: "$1,420" — currency earned from challenges/penalties won</li>
+      <li>SESSIONS count (156)</li>
+      <li>FRAUDS count (0)</li>
+      <li>SCOOPS PAID count (3) — ice cream penalties paid</li>
+      <li>Recent Activity: "Last Challenge · Result: 5K Urban Sprint · 1st Place"</li>
+      <li>Active Hubs: "Downtown Crew + 3 · 152 Total" member count</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-PR-03 <span class="p p2">P2</span><span class="screen-ref">Screen S10</span></div>
+    <div class="req-title">Profile — Achievement Vault</div>
+    <ul class="req-ac">
+      <li>Section: "ACHIEVEMENT VAULT" + "View All" link</li>
+      <li>3-column badge grid</li>
+      <li>Earned badges: gold glowing icon, unlocked</li>
+      <li>Locked badges: gray, dim</li>
+      <li>Named achievements from screen: Step Master, Early Bird, Big Spender, Elite 100, Night Owl, Globalist, Iron Will</li>
+      <li>Tap badge → modal with earn date + criteria + snarky comment</li>
+      <li>More challenges unlock at Level 5 (progression gate)</li>
+      <li>"PEAK PUMP" achievement visible in Achievement Vault</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-PR-04 <span class="p p2">P2</span><span class="screen-ref">Screen S10</span></div>
+    <div class="req-title">Profile — Combat Logs (Recent Activity)</div>
+    <ul class="req-ac">
+      <li>Section: "COMBAT LOGS"</li>
+      <li>Last Challenge + result (e.g. "5K Urban Sprint · 1st Place")</li>
+      <li>Scrollable history of past challenge outcomes</li>
+    </ul>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 8: XP ECONOMY FULL SPEC -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">08</span><h2>XP / Points <span>Economy</span> <span class="new-tag">NEW</span></h2></div>
+
+  <div class="tw"><table>
+    <thead><tr><th>Event</th><th>FRAUD Score Change</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Verified session submitted</td><td>+150 pts</td><td>Base reward per confirmed proof</td></tr>
+      <tr><td>Streak milestone (7 days)</td><td>+500 pts</td><td>Bonus for 7-day streak</td></tr>
+      <tr><td>Streak milestone (14 days)</td><td>+1,200 pts</td><td>14-day streak bonus</td></tr>
+      <tr><td>Zero Frauds for full challenge</td><td>+2,000 pts</td><td>Perfect challenge completion</td></tr>
+      <tr><td>Missed session (caught)</td><td>-300 pts</td><td>FRAUD marked by Sunday Reckoning</td></tr>
+      <tr><td>Penalty paid (ice cream)</td><td>+50 pts</td><td>Honour for paying tax honestly</td></tr>
+      <tr><td>Challenge won (1st place)</td><td>+1,000 pts</td><td>Pack challenge victory</td></tr>
+      <tr><td>Flagged as fraud by pack</td><td>-500 pts</td><td>Community fraud detection penalty</td></tr>
+      <tr><td>First session of week</td><td>+100 pts</td><td>Early Bird bonus</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Level Thresholds</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Level Range</th><th>Title</th><th>Tier</th></tr></thead>
+    <tbody>
+      <tr><td>1–10</td><td>Rookie Fraudster</td><td>Bronze Operative</td></tr>
+      <tr><td>11–20</td><td>Pack Member</td><td>Silver Operative</td></tr>
+      <tr><td>21–35</td><td>Grind Machine</td><td>Gold Operative</td></tr>
+      <tr><td>36–50</td><td>Elite Fraudster</td><td>Platinum Operative</td></tr>
+      <tr><td>51+</td><td>FRAUD Legend</td><td>Elite Operative</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 9: VERIFICATION SPEC -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">09</span><h2>Verification <span>Rules</span></h2></div>
+  <div class="note"><b>From Screen S9 Rules tab and S14 Camera:</b> Exact validation parameters observed in the designs.</div>
+
+  <div class="tw"><table>
+    <thead><tr><th>Parameter</th><th>Value</th><th>Source screen</th></tr></thead>
+    <tbody>
+      <tr><td>Minimum Stay Duration</td><td>45 minutes</td><td>Rules tab: "Min. Stay Duration: 45 MIN"</td></tr>
+      <tr><td>Geofence Buffer Zone</td><td>15 metres</td><td>Rules tab: "Buffer Zone: 15 METERS"</td></tr>
+      <tr><td>Proof video format</td><td>5-second live video burst</td><td>Rules: "must be a 5-second live video burst with the UI watermark"</td></tr>
+      <tr><td>Gallery access</td><td>Disabled entirely</td><td>Rules: "Camera roll uploads are disabled"</td></tr>
+      <tr><td>Manual override threshold</td><td>3 admin approvals</td><td>Rules: "Manual overrides require 3 admin approvals"</td></tr>
+      <tr><td>Watermark content</td><td>Location + time + GPS coords</td><td>Camera: "Rec North • 4:22 PM • Lat 49.2608, Long -123.2490"</td></tr>
+      <tr><td>Camera quality</td><td>4K 60fps</td><td>Camera HUD indicator</td></tr>
+      <tr><td>Biometric sync</td><td>Optional — shown as "Proof via GPS Geofence + Biometric Sync"</td><td>Penalty screen reference</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 10: PENALTY SYSTEM -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">10</span><h2>Penalty <span>System</span></h2></div>
+
+  <div class="req">
+    <div class="req-id">REQ-PEN-01 <span class="p p1">P1</span><span class="screen-ref">Screen S15</span></div>
+    <div class="req-title">Penalty Modal — 4 Resolution Paths</div>
+    <div class="req-desc">When a fraud is declared, the accused user sees a bottom-sheet modal with these exact options from the screen:</div>
+    <ul class="req-ac">
+      <li>Header: "YOU'RE A FRAUD, ALEX. PAY THE TAX." (personalized with username)</li>
+      <li>Shaming quote: "Your location data doesn't lie, but apparently you do. Either pay the $10 group tax or show the world your lack of discipline on main."</li>
+      <li>Sub: "Verification Failed at '[location name]'"</li>
+      <li><b>Path 1 — "I BOUGHT THE ICE CREAM":</b> Requires group vote confirmation. Snarky button.</li>
+      <li><b>Path 2 — "POST THE REEL":</b> User must post 50 squats to Instagram/TikTok. Auto-verifies via link.</li>
+      <li><b>Path 3 — "DISPUTE THE GLOBAL":</b> Initiates group vote dispute. Pack decides.</li>
+      <li><b>Path 4 (Admin) — Public Shame:</b> Auto-post of FRAUD status to global community feed with failing stats.</li>
+      <li><b>Path 5 — "THE BUY-BACK":</b> $15 fee to clear FRAUD status from profile permanently.</li>
+    </ul>
+  </div>
+
+  <div class="req">
+    <div class="req-id">REQ-PEN-02 <span class="p p1">P1</span><span class="screen-ref">Screen S9</span></div>
+    <div class="req-title">Sunday Reckoning — Automated Penalty Trigger</div>
+    <ul class="req-ac">
+      <li>Runs every Sunday at 20:00 local time (Inngest cron job)</li>
+      <li>Checks all active challenge members for weekly session count</li>
+      <li>Members with less than target sessions → marked FRAUD automatically</li>
+      <li>Penalties auto-created in DB</li>
+      <li>"NEXT EVENT: Sun 8PM" countdown shown in Rules tab</li>
+      <li>"VIEW QUEUE" opens list of pending frauds before reckoning fires</li>
+    </ul>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 11: MONTHLY WRAPPED -->
+<section class="sec">
+  <div class="sec-hd"><span class="sec-n">11</span><h2>Monthly <span>Wrapped</span></h2></div>
+
+  <div class="req">
+    <div class="req-id">REQ-WR-01 <span class="p p2">P2</span><span class="screen-ref">Screen S16</span></div>
+    <div class="req-title">Monthly Wrapped — Stats + Share</div>
+    <ul class="req-ac">
+      <li>Header: "YOUR 2026 GRIND RECAP"</li>
+      <li>Hero stat: "156 SESSIONS" large display</li>
+      <li>Secondary stats: "0 FRAUDS · 3 SCOOPS PAID"</li>
+      <li>Rank: "#4" with global/pack rank context</li>
+      <li>"TOP WORKOUT MOMENTS" — reel of best proof selfies</li>
+      <li>"SHARE MY RECAP" gold button → share sheet → Instagram / TikTok / iMessage</li>
+      <li>Animated gold particle background (Lottie)</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+<footer><span>FRAUD</span> Requirements Spec v2.0 · Derived from actual Figma screens · March 2026</footer>
+</body>
+</html>

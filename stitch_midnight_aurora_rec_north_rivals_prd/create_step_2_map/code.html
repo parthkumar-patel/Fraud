@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface-tint": "#aec8f4",
+              "on-surface-variant": "#c4c6cf",
+              "background": "#0f141b",
+              "inverse-on-surface": "#2c3138",
+              "primary": "#aec8f4",
+              "secondary-fixed-dim": "#fcbb2f",
+              "surface-bright": "#343941",
+              "error": "#ffb4ab",
+              "surface-container": "#1b2027",
+              "secondary": "#fcbb2f",
+              "secondary-fixed": "#ffdea7",
+              "on-secondary-container": "#4f3700",
+              "on-primary": "#143155",
+              "on-error-container": "#ffdad6",
+              "tertiary-fixed": "#ffdad7",
+              "on-secondary-fixed-variant": "#5e4200",
+              "on-error": "#690005",
+              "surface-variant": "#30353d",
+              "on-primary-fixed": "#001c3b",
+              "on-primary-container": "#7089b3",
+              "on-tertiary-container": "#f74748",
+              "primary-container": "#002145",
+              "inverse-primary": "#465f86",
+              "primary-fixed": "#d5e3ff",
+              "on-primary-fixed-variant": "#2d476d",
+              "secondary-container": "#d79b00",
+              "tertiary-container": "#4b0006",
+              "on-tertiary-fixed": "#410004",
+              "error-container": "#93000a",
+              "surface-container-lowest": "#090f15",
+              "tertiary": "#ffb3ae",
+              "primary-fixed-dim": "#aec8f4",
+              "on-tertiary-fixed-variant": "#930014",
+              "outline": "#8e9199",
+              "surface-container-high": "#252a32",
+              "surface": "#0f141b",
+              "surface-dim": "#0f141b",
+              "on-secondary-fixed": "#271900",
+              "on-secondary": "#412d00",
+              "on-background": "#dee2ec",
+              "surface-container-low": "#171c23",
+              "surface-container-highest": "#30353d",
+              "tertiary-fixed-dim": "#ffb3ae",
+              "on-surface": "#dee2ec",
+              "outline-variant": "#43474e",
+              "inverse-surface": "#dee2ec",
+              "on-tertiary": "#68000b"
+            },
+            fontFamily: {
+              "headline": ["Inter"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .bg-mesh {
+            background-color: #0f141b;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(217,100%,15%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(41,83%,50%,0.15) 0, transparent 50%);
+        }
+        .map-gradient-overlay {
+            background: linear-gradient(180deg, rgba(15,20,27,0.8) 0%, rgba(15,20,27,0) 20%, rgba(15,20,27,0) 80%, rgba(15,20,27,1) 100%);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body selection:bg-secondary selection:text-on-secondary">
+<!-- Top Navigation Bar -->
+<header class="fixed top-0 w-full z-50 bg-[#0D1117] border-b border-[#161B22] flex justify-between items-center px-6 h-16 w-full">
+<div class="flex items-center gap-4">
+<button class="text-gray-500 hover:opacity-80 transition-opacity active:scale-95 transition-transform">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="text-[#E6A817] font-['Inter'] font-bold tracking-tighter uppercase text-2xl font-black drop-shadow-[0_0_8px_rgba(230,168,23,0.5)]">
+                FRAUD
+            </h1>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full border-2 border-[#E6A817] overflow-hidden shadow-[0_0_10px_rgba(230,168,23,0.3)]">
+<img class="w-full h-full object-cover" data-alt="User profile with gold glow" src="https://lh3.googleusercontent.com/aida-public/AB6AXuByuLze3AeYJTp-GUquw3M3gKY1-rQYcpSqhvLFbPR3HLRZ-fnbgqkU7g2dMNq3JLsPnUNRkw5tnps8rpHQiE-IFPA9YpL9RUdjebkvuqzRuR_3pa211mEivOwg-qFNyjbKqVeF_hlTd-yx4n3GeMrXLOKYEjQEYAhBbyzG6gzhlHGqo8n6xWXZ5ZUUCrKsrmnbr0WrnGClwdMf_yvyAHmPbdsfISPwawFK0tIiX_WUUICNst6mJ2KIpcUiDdQbBeHGcegGBpw2kbp0"/>
+</div>
+</div>
+</header>
+<main class="relative h-screen w-full pt-16 pb-20 overflow-hidden">
+<!-- Interactive Map Canvas -->
+<div class="absolute inset-0 z-0">
+<img class="w-full h-full object-cover grayscale brightness-[0.4] contrast-[1.2]" data-alt="Dark stylized satellite map of UBC campus" data-location="University of British Columbia" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBo6kXGdF7s9JGMOJzWTAkZkVYKazMGx-vvDgGvI9vkCrYemJQXPPdfn54LV3XipG3uEpteYdy7p9OwXnde-Fi8L5OAjGRC30sDLX1LKyjBoxVtkc00MqlMjbHcsba_BQ7bzWakp3XTojYKIlL2fyytam25RmryY9J0sMc_g3iUfVb74ucI_-2UfR7D22JwiwK-JG_1JnepkqmNoyizaYz2Dzbi03-i4QOe7HhSg037t_C-F_CY1WOo9w-uqEKSB_AzkOEtzIjfbpZv"/>
+<div class="absolute inset-0 map-gradient-overlay pointer-events-none"></div>
+<!-- Polygon Drawing Simulation -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" viewbox="0 0 400 800">
+<!-- Geofence Polygon -->
+<path d="M150,320 L280,300 L310,420 L180,450 Z" fill="rgba(230,168,23,0.2)" stroke="#E6A817" stroke-dasharray="8 4" stroke-width="3"></path>
+<!-- Active Vertices -->
+<circle class="drop-shadow-[0_0_8px_rgba(230,168,23,0.8)]" cx="150" cy="320" fill="#E6A817" r="6"></circle>
+<circle class="drop-shadow-[0_0_8px_rgba(230,168,23,0.8)]" cx="280" cy="300" fill="#E6A817" r="6"></circle>
+<circle class="drop-shadow-[0_0_8px_rgba(230,168,23,0.8)]" cx="310" cy="420" fill="#E6A817" r="6"></circle>
+<circle class="drop-shadow-[0_0_8px_rgba(230,168,23,0.8)]" cx="180" cy="450" fill="#E6A817" r="6"></circle>
+<!-- Center Point Label -->
+<foreignobject height="40" width="120" x="170" y="350">
+<div class="flex items-center gap-1 bg-[#0D1117]/80 backdrop-blur-sm border border-[#E6A817]/30 rounded-full px-2 py-1">
+<span class="material-symbols-outlined text-[#E6A817] text-sm" style="font-variation-settings: 'FILL' 1;">fitness_center</span>
+<span class="text-[10px] font-bold text-white uppercase tracking-tighter">Rec North</span>
+</div>
+</foreignobject>
+</svg>
+</div>
+<!-- Floating UI Overlays -->
+<div class="relative z-10 px-6 pt-6 flex flex-col h-full pointer-events-none">
+<!-- Context Header -->
+<div class="pointer-events-auto">
+<div class="inline-flex items-center gap-2 bg-primary-container/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-outline-variant/30 mb-2">
+<div class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_#fcbb2f]"></div>
+<span class="text-[10px] font-bold uppercase tracking-widest text-on-primary-container">Step 2: Location</span>
+</div>
+<h2 class="text-3xl font-black text-white uppercase italic tracking-tighter leading-none mb-1">
+                    Draw your <span class="text-secondary">geofence</span>
+</h2>
+<p class="text-sm text-on-surface-variant max-w-[240px]">Define the perimeter of your gym playground.</p>
+</div>
+<div class="mt-auto pointer-events-auto pb-6 space-y-4">
+<!-- Add Another Button -->
+<button class="w-full h-14 bg-secondary flex items-center justify-center gap-3 rounded-xl shadow-[0_10px_30px_rgba(230,168,23,0.3)] active:scale-95 transition-transform group">
+<span class="material-symbols-outlined text-on-secondary text-2xl" style="font-variation-settings: 'FILL' 1;">add_location_alt</span>
+<span class="text-on-secondary font-black uppercase tracking-widest">Add Another Gym</span>
+</button>
+<!-- Rules Preview Card -->
+<div class="bg-surface-container/90 backdrop-blur-xl rounded-2xl border border-outline-variant/20 p-4 shadow-2xl">
+<div class="flex justify-between items-center mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-xl">gavel</span>
+<span class="text-xs font-bold uppercase tracking-widest text-on-surface">Validation Rules</span>
+</div>
+<span class="text-[10px] text-gray-500 font-bold uppercase tracking-tighter">Automatic Detection</span>
+</div>
+<div class="space-y-3">
+<div class="flex items-center justify-between p-2 rounded-lg bg-background/50 border border-outline-variant/10">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-lg">timer</span>
+<span class="text-xs font-medium text-on-surface-variant">Min. Stay Duration</span>
+</div>
+<span class="text-xs font-bold text-secondary">45 MIN</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg bg-background/50 border border-outline-variant/10">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-lg">distance</span>
+<span class="text-xs font-medium text-on-surface-variant">Buffer Zone</span>
+</div>
+<span class="text-xs font-bold text-secondary">15 METERS</span>
+</div>
+</div>
+<div class="mt-4 flex gap-2">
+<div class="flex-1 h-1 bg-secondary rounded-full"></div>
+<div class="flex-1 h-1 bg-secondary rounded-full"></div>
+<div class="flex-1 h-1 bg-surface-variant rounded-full"></div>
+<div class="flex-1 h-1 bg-surface-variant rounded-full"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Map Interaction Controls (Floating Right) -->
+<div class="absolute right-6 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-20">
+<button class="w-12 h-12 bg-[#0D1117]/80 backdrop-blur-md border border-[#161B22] rounded-full flex items-center justify-center text-white shadow-lg active:scale-90 transition-transform">
+<span class="material-symbols-outlined">my_location</span>
+</button>
+<button class="w-12 h-12 bg-secondary border border-secondary flex items-center justify-center text-on-secondary rounded-full shadow-[0_0_15px_rgba(230,168,23,0.4)] active:scale-90 transition-transform">
+<span class="material-symbols-outlined">draw</span>
+</button>
+<button class="w-12 h-12 bg-[#0D1117]/80 backdrop-blur-md border border-[#161B22] rounded-full flex items-center justify-center text-white shadow-lg active:scale-90 transition-transform">
+<span class="material-symbols-outlined">layers</span>
+</button>
+</div>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 rounded-t-2xl bg-[#0D1117]/95 backdrop-blur-md border-t border-[#161B22] shadow-[0_-4px_20px_rgba(0,0,0,0.5)]">
+<div class="flex justify-around items-center h-20 pb-safe px-2">
+<a class="flex flex-col items-center justify-center text-gray-500 hover:text-white transition-colors active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#E6A817] scale-110 drop-shadow-[0_0_5px_rgba(230,168,23,0.3)] hover:text-white transition-colors active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">fitness_center</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest mt-1">Challenges</span>
+</a>
+<a class="flex flex-col items-center justify-center text-gray-500 hover:text-white transition-colors active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">groups</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest mt-1">Hub</span>
+</a>
+<a class="flex flex-col items-center justify-center text-gray-500 hover:text-white transition-colors active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">leaderboard</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest mt-1">Ranks</span>
+</a>
+<a class="flex flex-col items-center justify-center text-gray-500 hover:text-white transition-colors active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-['Inter'] text-[10px] font-bold uppercase tracking-widest mt-1">Me</span>
+</a>
+</div>
+</nav>
+</body></html>

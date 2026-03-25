@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FRAUD - Onboarding</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-tint": "#aec8f4",
+                        "on-surface-variant": "#c4c6cf",
+                        "background": "#0f141b",
+                        "inverse-on-surface": "#2c3138",
+                        "primary": "#aec8f4",
+                        "secondary-fixed-dim": "#fcbb2f",
+                        "surface-bright": "#343941",
+                        "error": "#ffb4ab",
+                        "surface-container": "#1b2027",
+                        "secondary": "#fcbb2f",
+                        "secondary-fixed": "#ffdea7",
+                        "on-secondary-container": "#4f3700",
+                        "on-primary": "#143155",
+                        "on-error-container": "#ffdad6",
+                        "tertiary-fixed": "#ffdad7",
+                        "on-secondary-fixed-variant": "#5e4200",
+                        "on-error": "#690005",
+                        "surface-variant": "#30353d",
+                        "on-primary-fixed": "#001c3b",
+                        "on-primary-container": "#7089b3",
+                        "on-tertiary-container": "#f74748",
+                        "primary-container": "#002145",
+                        "inverse-primary": "#465f86",
+                        "primary-fixed": "#d5e3ff",
+                        "on-primary-fixed-variant": "#2d476d",
+                        "secondary-container": "#d79b00",
+                        "tertiary-container": "#4b0006",
+                        "on-tertiary-fixed": "#410004",
+                        "error-container": "#93000a",
+                        "surface-container-lowest": "#090f15",
+                        "tertiary": "#ffb3ae",
+                        "primary-fixed-dim": "#aec8f4",
+                        "on-tertiary-fixed-variant": "#930014",
+                        "outline": "#8e9199",
+                        "surface-container-high": "#252a32",
+                        "surface": "#0f141b",
+                        "surface-dim": "#0f141b",
+                        "on-secondary-fixed": "#271900",
+                        "on-secondary": "#412d00",
+                        "on-background": "#dee2ec",
+                        "surface-container-low": "#171c23",
+                        "surface-container-highest": "#30353d",
+                        "tertiary-fixed-dim": "#ffb3ae",
+                        "on-surface": "#dee2ec",
+                        "outline-variant": "#43474e",
+                        "inverse-surface": "#dee2ec",
+                        "on-tertiary": "#68000b"
+                    },
+                    fontFamily: {
+                        "headline": ["Inter"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .gold-glow {
+            text-shadow: 0 0 10px rgba(230, 168, 23, 0.6);
+        }
+        .bento-card {
+            background: linear-gradient(145deg, #1b2027 0%, #171c23 100%);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .confetti-piece {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #E6A817;
+            opacity: 0.6;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex flex-col items-center justify-between p-0 m-0 overflow-x-hidden">
+<!-- Top Navigation Suppression: Not rendered for transactional onboarding journey -->
+<!-- Main Canvas -->
+<main class="flex-1 w-full max-w-md px-6 pt-12 pb-24 flex flex-col space-y-8 relative">
+<!-- Header Branding & Intent -->
+<header class="text-center space-y-2">
+<h1 class="font-headline font-black text-3xl tracking-tighter uppercase text-secondary leading-none gold-glow">
+                Create your first pack in 30 seconds
+            </h1>
+<p class="text-on-surface-variant text-sm font-medium tracking-wide">Ready to prove they're frauds?</p>
+</header>
+<!-- Onboarding Progress -->
+<div class="w-full space-y-2 px-2">
+<div class="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+<span>Verification Setup</span>
+<span class="text-secondary">3/3 COMPLETE</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-full shadow-[0_0_8px_rgba(230,168,23,0.5)]"></div>
+</div>
+</div>
+<!-- Bento Grid Template Section -->
+<section class="space-y-4">
+<!-- Template Card -->
+<div class="bento-card rounded-2xl p-6 relative overflow-hidden group">
+<div class="absolute top-0 right-0 p-3">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">stars</span>
+</div>
+<div class="space-y-4">
+<div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-container text-primary uppercase tracking-tighter">
+                        Recommended for you
+                    </div>
+<div>
+<h2 class="font-headline font-extrabold text-xl text-on-surface tracking-tight">Rec North 4×/Week – 60 min sessions</h2>
+<p class="text-on-surface-variant text-sm mt-1">Proof via GPS Geofence + Biometric Sync</p>
+</div>
+<div class="grid grid-cols-2 gap-3 pt-2">
+<div class="bg-surface-container-low p-3 rounded-xl border border-outline-variant/20">
+<span class="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">Frequency</span>
+<span class="text-on-surface font-bold">4 Sessions</span>
+</div>
+<div class="bg-surface-container-low p-3 rounded-xl border border-outline-variant/20">
+<span class="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">Duration</span>
+<span class="text-on-surface font-bold">60 Mins</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Mapbox Integration Style -->
+<div class="bento-card rounded-2xl overflow-hidden h-64 relative border border-secondary/20">
+<div class="absolute inset-0 bg-surface-container-highest" data-location="Vancouver, Canada" style="">
+<!-- Placeholder for Map -->
+<img alt="Dark stylized map with glowing yellow area" class="w-full h-full object-cover opacity-50 grayscale contrast-125" data-alt="Dark stylized map with glowing yellow polygon area" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA8MDfL4ay2-wMwOR4GIySSVFVAD29F-DC0m7dX-2bfO7yj2OxP1Un0nOI3L1IwTEFeym2swws9F6jn-2vd_SlNp1q28FukBaZUlJr486WBiIFZwKKdGZzpE7XIZ_M1kxBnzsgvC3DFPs9XUmo06ozqcxUJC1n5R7EHwhK5JLYAKBl1jxTpgSJfXqJURjDJ0ETF0s_MYLtt7UI1oHNMpoWpNw9IkcGloihcT8ecg2Hb0DB1z0P71IEoaVRlERMZ1dS5PwjlOZqrvtLf"/>
+<!-- Map Overlay UI -->
+<div class="absolute inset-0 flex items-center justify-center">
+<div class="w-32 h-32 border-4 border-secondary bg-secondary/10 rounded-xl shadow-[0_0_20px_rgba(230,168,23,0.3)] flex items-center justify-center">
+<div class="bg-secondary p-1 rounded-full animate-pulse shadow-[0_0_10px_#E6A817]"></div>
+</div>
+</div>
+<!-- Map Legend -->
+<div class="absolute bottom-3 left-3 bg-surface-container/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-outline-variant/30 flex items-center space-x-2">
+<span class="material-symbols-outlined text-secondary text-sm">location_on</span>
+<span class="text-[10px] font-bold uppercase text-on-surface tracking-widest">UBC Rec North Zone</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Action Buttons -->
+<footer class="space-y-3 pt-4">
+<button class="w-full h-14 bg-secondary text-on-secondary-container font-black uppercase tracking-widest rounded-xl shadow-[0_4px_20px_rgba(230,168,23,0.3)] active:scale-95 transition-transform flex items-center justify-center space-x-2">
+<span>Use Template</span>
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">bolt</span>
+</button>
+<button class="w-full h-14 bg-surface-container-high text-on-surface font-bold uppercase tracking-widest rounded-xl border border-outline-variant/50 active:scale-95 transition-transform">
+                Customize
+            </button>
+</footer>
+<!-- Confetti Particles Decoration -->
+<div class="absolute bottom-0 left-0 w-full h-32 pointer-events-none overflow-hidden opacity-40">
+<div class="confetti-piece rounded-full" style="left: 10%; bottom: 20%; transform: rotate(15deg);"></div>
+<div class="confetti-piece rounded-sm" style="left: 25%; bottom: 60%; transform: rotate(45deg); background: #aec8f4;"></div>
+<div class="confetti-piece rounded-full" style="left: 45%; bottom: 10%; transform: rotate(-10deg);"></div>
+<div class="confetti-piece rounded-sm" style="left: 65%; bottom: 40%; transform: rotate(30deg); background: #ff4d4d;"></div>
+<div class="confetti-piece rounded-full" style="left: 85%; bottom: 25%; transform: rotate(70deg);"></div>
+<div class="confetti-piece rounded-sm" style="left: 92%; bottom: 55%; transform: rotate(-20deg); background: #aec8f4;"></div>
+</div>
+</main>
+<!-- Bottom Nav Suppression: Suppressed for Transactional Onboarding Flow -->
+</body></html>
