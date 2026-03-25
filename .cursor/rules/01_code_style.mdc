@@ -1,0 +1,152 @@
+---
+description: FRAUD App — Code style, TypeScript, component patterns, and API rules. Applied to all .ts and .tsx files.
+globs: ["**/*.ts", "**/*.tsx"]
+alwaysApply: false
+---
+
+# FRAUD — CODE STYLE RULES
+
+## TypeScript
+
+- Strict mode — zero `any`, no implicit returns, no non-null assertion without explanatory comment
+- All components: functional, named export, explicit return type
+- Import Supabase Database types: `import type { Database } from '@/types/database'`
+- Type pattern: `type Challenge = Database['public']['Tables']['challenges']['Row']`
+- Run `supabase gen types typescript --linked > src/types/database.ts` after every schema change
+
+## Styles
+
+- `StyleSheet.create()` for static styles
+- Inline styles ONLY for truly dynamic values (e.g., animated transforms)
+- ALL colors: `COLORS.brand.gold` — never `'#E6A817'`
+- ALL spacing: `SPACING.md` — never `16`
+- ALL radius: `RADIUS.card` — never `24`
+- Import: `import { COLORS, SPACING, RADIUS, TYPOGRAPHY, ANIMATION } from '@/tokens'`
+
+## Async Patterns
+
+- All async: `async/await` with `try/catch` — never `.then().catch()`
+- Error boundaries on screen-level components
+- All data fetching via TanStack Query hooks — never `useState + useEffect`
+
+## Database Queries
+
+```typescript
+// Correct pattern — typed, readable, no raw SQL
+const { data, error } = await supabase
+  .from('challenges')
+  .select('*, challenge_members(*)')
+  .eq('id', challengeId)
+  .single();
+
+// Never this:
+const { data } = await supabase.rpc('my_raw_sql_function');  // OK for complex queries only
+```
+
+## Realtime Subscriptions
+
+```typescript
+// ALWAYS clean up — no exceptions
+useEffect(() => {
+  const channel = supabase
+    .channel(`chat:${challengeId}`)
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'pack_messages',
+      filter: `challenge_id=eq.${challengeId}`
+    }, handler)
+    .subscribe();
+
+  return () => { channel.unsubscribe(); };  // ← REQUIRED
+}, [challengeId]);
+```
+
+## Mutations (Always Optimistic)
+
+```typescript
+const mutation = useMutation({
+  mutationFn: submitProof,
+  onMutate: async (variables) => {
+    await queryClient.cancelQueries({ queryKey: ['proofs', challengeId] });
+    const previous = queryClient.getQueryData(['proofs', challengeId]);
+    queryClient.setQueryData(['proofs', challengeId], (old) => [...old, optimisticItem]);
+    return { previous };
+  },
+  onError: (err, variables, context) => {
+    queryClient.setQueryData(['proofs', challengeId], context?.previous);
+  },
+  onSettled: () => {
+    queryClient.invalidateQueries({ queryKey: ['proofs', challengeId] });
+  },
+});
+```
+
+## Animations
+
+```typescript
+// Reanimated 3 — native thread
+import Animated, { useSharedValue, withSpring, withRepeat, withSequence } from 'react-native-reanimated';
+
+// FRAUD stamp slam (red alerts)
+const scale = useSharedValue(0);
+scale.value = withSpring(1, ANIMATION.slam);
+
+// Proof CTA pulse
+const pulseScale = useSharedValue(1);
+pulseScale.value = withRepeat(
+  withSequence(withSpring(1.04), withSpring(1)),
+  -1
+);
+```
+
+## Images
+
+```typescript
+import { Image } from 'expo-image';
+<Image
+  source={{ uri: signedUrl }}
+  placeholder={{ blurhash }}
+  contentFit="cover"
+  transition={200}
+  style={styles.proofThumb}
+/>
+```
+
+## Lists
+
+```typescript
+import { FlashList } from '@shopify/flash-list';
+<FlashList
+  data={proofs}
+  renderItem={({ item }) => <ProofCard proof={item} />}
+  estimatedItemSize={120}
+  keyExtractor={(item) => item.id}
+/>
+```
+
+## File Rules
+
+- One component per file
+- Co-locate hook with component if single-use
+- Shared hooks: `/src/hooks/use[Name].ts`
+- Shared utils: `/src/utils/[domain].ts`
+- Supabase client singleton: `/src/lib/supabase.ts`
+
+## Code Quality Gates (enforce before every commit)
+
+```bash
+pnpm run type-check          # zero errors
+pnpm run lint                # zero warnings (--max-warnings 0)
+pnpm run format:check        # Prettier passing
+```
+
+## XP — Critical Rule
+
+```typescript
+// NEVER modify users.fraud_score directly
+// ALWAYS call the award-xp Edge Function
+const { data } = await supabase.functions.invoke('award-xp', {
+  body: { user_id, event_type: 'session_verified', challenge_id }
+});
+```

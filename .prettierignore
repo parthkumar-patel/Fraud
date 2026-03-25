@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+dist/
+build/
+coverage/
+supabase/migrations/
+src/types/database.ts
+*.png
+*.jpg
+*.svg

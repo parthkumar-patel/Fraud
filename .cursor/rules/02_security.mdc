@@ -1,0 +1,162 @@
+---
+description: FRAUD App — Security rules. NEVER violate these. Applied to all files.
+globs:
+alwaysApply: true
+---
+
+# FRAUD — SECURITY RULES (NEVER VIOLATE)
+
+## 1. Camera — Anti-Cheat
+
+```typescript
+// CORRECT — gallery permanently disabled
+<CameraView
+  facing={facing}
+  ref={cameraRef}
+  // NO mediaTypes prop — defaults to video only
+/>
+
+// CORRECT — record 5-second video
+const result = await cameraRef.current?.recordAsync({ maxDuration: 5 });
+
+// NEVER allow gallery picker
+// NEVER import ImagePicker for proof submission
+// NEVER use launchImageLibraryAsync for proof
+```
+
+## 2. Camera Session Token — Memory Only
+
+```typescript
+// CORRECT — Zustand store, in-memory only
+// store/proofStore.ts
+const useProofStore = create((set) => ({
+  cameraSessionToken: null as string | null,
+  setCameraSessionToken: (token: string) => set({ cameraSessionToken: token }),
+  clearToken: () => set({ cameraSessionToken: null }),
+}));
+
+// NEVER: AsyncStorage.setItem('session_token', token)
+// NEVER: SecureStore.setItemAsync('session_token', token)
+// NEVER: console.log(cameraSessionToken)
+```
+
+## 3. Geofence — Dual Layer (BOTH required)
+
+```typescript
+// Client layer (Mapbox SDK primary + turf.js fallback) — for UX speed
+const isInside = booleanPointInPolygon(point, polygon);
+
+// Server layer (Edge Function) — source of truth
+// Edge Function: submit-proof MUST re-validate GPS independently
+// NEVER accept proof based on client-side result alone
+```
+
+## 4. Supabase Keys
+
+```typescript
+// SAFE — anon key in mobile bundle (RLS protects all data)
+const supabase = createClient(
+  process.env.EXPO_PUBLIC_SUPABASE_URL!,
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!
+);
+
+// NEVER in mobile bundle:
+// process.env.SUPABASE_SERVICE_ROLE_KEY
+// supabase.auth.admin.*  (requires service role)
+```
+
+## 5. Media Security
+
+```typescript
+// CORRECT — signed URL, generated server-side, 1hr expiry
+const { data: signedUrl } = await supabase.storage
+  .from('proof-media')
+  .createSignedUrl(path, 3600);  // 3600 seconds = 1 hour
+
+// NEVER:
+// .getPublicUrl(path)  // proof bucket must be PRIVATE
+// Signed URLs MUST be generated server-side in Edge Functions for sensitive ops
+```
+
+## 6. GPS / Location Privacy
+
+```typescript
+// CORRECT — geofence boolean only stored in DB
+await supabase.from('proof_submissions').insert({
+  challenge_id,
+  user_id,
+  geofence_validated: true,  // boolean result only
+  // gps_lat and gps_lng are stored temporarily for EXIF verification only
+  // Raw coords are NOT stored in user profile or anywhere persistent
+});
+
+// NEVER in production:
+// console.log(`User location: ${lat}, ${lng}`)
+// __DEV__ && console.log(lat, lng)  // still stripped in prod builds
+```
+
+## 7. Rate Limiting (enforced in Edge Functions)
+
+```typescript
+// submit-proof Edge Function must check:
+// 1. Max 3 submissions per challenge per day
+// 2. 20-minute cooldown since last submission
+// Uses Upstash Redis sliding window
+// Returns 429 with Retry-After header on violation
+```
+
+## 8. Screen Capture Prevention
+
+```typescript
+// On camera proof screen — REQUIRED
+import * as ScreenCapture from 'expo-screen-capture';
+
+useFocusEffect(() => {
+  ScreenCapture.preventScreenCaptureAsync();
+  return () => ScreenCapture.allowScreenCaptureAsync();
+});
+```
+
+## 9. Edge Function Security (every function)
+
+```typescript
+// Template — every Edge Function MUST start with this:
+import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+
+Deno.serve(async (req) => {
+  // 1. Verify JWT
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
+
+  const supabase = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  );
+
+  const token = authHeader.replace('Bearer ', '');
+  const { data: { user }, error } = await supabase.auth.getUser(token);
+  if (error || !user) return new Response(JSON.stringify({ error: 'Invalid token' }), { status: 401 });
+
+  // 2. Validate inputs with Zod
+  const schema = z.object({ challenge_id: z.string().uuid() });
+  const body = await req.json();
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) return new Response(JSON.stringify({ error: 'Invalid input' }), { status: 400 });
+
+  // 3. Process request...
+
+  // 4. Return consistent error shape
+  return new Response(JSON.stringify({ result }), { status: 200 });
+});
+```
+
+## 10. Pre-Deployment Security Checklist
+
+```bash
+# Run before every production deploy
+grep -r "service_role" src/           # must return nothing
+grep -r "console.log.*lat\|lng" src/  # must return nothing
+grep -r "getPublicUrl" src/           # should return nothing for proof bucket
+grep -r "SUPABASE_SERVICE_ROLE" .env.local  # OK locally, never in git
+```

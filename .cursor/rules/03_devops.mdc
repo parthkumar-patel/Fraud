@@ -1,0 +1,124 @@
+---
+description: FRAUD App — DevOps, Git, CI/CD, deployment rules. Applied to all files.
+globs:
+alwaysApply: true
+---
+
+# FRAUD — DEVOPS RULES
+
+## Git Commit Rules
+
+- Follow Conventional Commits: `type(scope): short summary`
+- Types: `feat | fix | chore | docs | refactor | test | perf | security`
+- Examples:
+  - `feat(proof): add GPS watermark burn-in`
+  - `fix(geofence): correct 15m buffer in submit-proof`
+  - `security(auth): revoke sessions on password change`
+  - `chore(types): regenerate supabase types after schema migration`
+
+## Branching Rules
+
+```
+main          ← production only, protected (no direct pushes ever)
+develop       ← integration, CI runs here
+feature/*     ← one feature per branch
+fix/*         ← bug fixes
+chore/*       ← non-feature work (types, deps, config)
+```
+
+- NEVER push directly to `main`
+- NEVER push directly to `develop` — always PR from feature branch
+- One feature per PR — no batching
+- PR must pass: type-check + lint + EAS build before merge
+
+## Push Frequency
+
+- Push to remote at least **once per working session** (end of day minimum)
+- Push when a feature is functionally working (not just "in progress")
+- Do not hoard work locally — small frequent commits > large infrequent dumps
+- If you break something, commit the broken state with `fix: WIP` and keep pushing
+
+## After Schema Changes (MANDATORY)
+
+```bash
+# 1. Create migration file
+supabase migration new [descriptive_name]
+
+# 2. Apply locally
+supabase db reset
+
+# 3. Apply to production
+supabase db push
+
+# 4. Regenerate types (REQUIRED — do not skip)
+supabase gen types typescript --linked > src/types/database.ts
+
+# 5. Commit the migration + types together
+git add src/supabase/migrations/ src/types/database.ts
+git commit -m "chore(db): add vault_assets table + regenerate types"
+```
+
+## Before Every Commit
+
+```bash
+pnpm run type-check     # zero TypeScript errors
+pnpm run lint           # zero warnings
+pnpm run format:check   # Prettier passing
+```
+
+If any of these fail, fix the issues before committing. Do not use `--no-verify`.
+
+## Deployment Rules
+
+- `develop` branch → auto-deploys preview build to TestFlight + Play Internal
+- `main` branch → auto-deploys production build to App Store + Play Store
+- Use `eas update` for OTA JS-only fixes (no App Store review delay)
+- DO NOT use OTA for: native module changes, permission additions, deep link changes
+
+## Edge Function Deployments
+
+```bash
+# Deploy a single function after changes
+supabase functions deploy [function-name]
+
+# View logs in real-time
+supabase functions logs [function-name] --tail
+
+# ALWAYS test locally before deploying
+supabase functions serve [function-name]
+```
+
+## Environment Variables
+
+- Never commit `.env.local` or any file containing keys
+- `.env.local` must be in `.gitignore`
+- Production secrets go in Supabase Edge Function secrets (`supabase secrets set`)
+- GitHub Actions secrets: only `EXPO_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`
+- If a secret is accidentally committed: rotate it immediately, then use `git filter-repo` to scrub history
+
+## Dependency Management
+
+- Use `pnpm` — lock file must be committed
+- Add dependencies: `pnpm add [package]` — never manually edit package.json versions
+- Update dependencies deliberately — audit changelog for breaking changes
+- After adding new native module: rebuild dev client (`eas build --profile development`)
+
+## Code Review Checklist (for PRs)
+
+Before merging any PR, verify:
+- [ ] TypeScript compiles with zero errors
+- [ ] Lint passes with zero warnings
+- [ ] No hardcoded colors, spacing, or font sizes (use tokens.ts)
+- [ ] Loading + error + empty states on data-fetching components
+- [ ] No business logic in component render
+- [ ] Security rules respected (no GPS logging, no service role in client, etc.)
+- [ ] Haptic feedback on interactive elements
+- [ ] Realtime subscriptions cleaned up in useEffect return
+- [ ] Migration committed with types if schema changed
+
+## Monitoring & Observability
+
+- Supabase Dashboard: monitor DB connections, slow queries, storage usage
+- Inngest Dashboard: monitor job failures, retries, execution times
+- EAS Insights: crash reports, update delivery rates
+- Set up Supabase alerts for: DB approaching storage limit, auth error spikes

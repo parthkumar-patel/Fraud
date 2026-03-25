@@ -1,0 +1,78 @@
+---
+description: FRAUD App — Legal, policy, and compliance rules for AI agents. Applied to all files.
+globs:
+alwaysApply: true
+---
+
+# FRAUD — POLICY & COMPLIANCE RULES
+
+## Privacy (PIPEDA + GDPR)
+
+- Raw GPS coordinates MUST NOT be stored in any database column on the `users` table
+- GPS is permitted ONLY in: video EXIF metadata + watermark text (tied to the proof submission)
+- Background location MUST be used ONLY for geofence detection for active challenges — never for advertising or analytics
+- The Privacy Policy is at `project/05_policies/privacy_policy.md` — agents must not generate code that contradicts it
+- Location permission request copy must always include: "FRAUD uses background location only to detect gym check-ins. You control this per challenge."
+
+## Data Retention
+
+- Proof videos: auto-delete after challenge end + 90 days (Inngest job required)
+- Account deletion: cascade all personal data within 30 days
+- Geofence sessions: expire after 90 min (Postgres TTL) and delete within 24 hours
+- Payment records: retain 7 years (do not delete on account deletion)
+- Full schedule: `project/05_policies/data_retention_policy.md`
+
+## User Rights
+
+- The app MUST have a working "Export My Data" feature (returns JSON) before App Store submission
+- The app MUST have a working "Delete Account" button (Settings → Delete Account) that cascades all data
+- Data export endpoint: returns account, XP history, challenge participation, messages, achievements
+- Contact for privacy requests: privacy@fraud.app
+
+## Children's Safety
+
+- Age gate: minimum age 13 — display during onboarding
+- Do not collect data from users who report being under 13
+- Do not show user-generated content in any public/unauthenticated view
+
+## Push Notifications
+
+- Users must opt in to push notifications — never send without consent
+- Notification preferences stored in `users.notification_prefs` jsonb
+- Push copy must use exact strings from `project/03_technical/api_spec.md`
+- Never send marketing/promotional push without explicit separate opt-in
+
+## Payments
+
+- $15 penalty buyback is the ONLY in-app payment
+- Must use Stripe with full PCI-compliant flow (never handle raw card numbers)
+- Display Stripe's privacy policy link in the payment UI
+- All payments non-refundable unless consumer law requires otherwise
+- Canadian dollar pricing (CAD) as primary
+
+## Terms of Service
+
+- Terms of Service must be shown and accepted during onboarding
+- Link to ToS in the Settings screen
+- "By continuing, you agree to our Terms of Service and Privacy Policy" — required on sign-up screen
+- Full ToS: `project/05_policies/terms_of_service.md`
+
+## App Store Compliance
+
+Before any App Store / Play Store submission:
+- [ ] Privacy Policy URL live and accessible (fraud.app/privacy)
+- [ ] Terms of Service URL live and accessible (fraud.app/terms)
+- [ ] Background location usage description matches actual use
+- [ ] Camera permission description explains live-only proof capture
+- [ ] Age rating: 12+ (iOS) / Teen (Android) — review if user content warrants higher
+- [ ] Data safety form (Google Play) completed and matches Privacy Policy
+- [ ] App Privacy Nutrition Label (iOS) completed and matches Privacy Policy
+
+## Security Compliance
+
+- All user data in transit: TLS 1.2+
+- Database: RLS enabled on ALL tables — no table may have RLS disabled
+- Proof storage: private bucket only — public bucket is prohibited
+- Signed URLs: 1-hour maximum expiry for proof media
+- JWT: 1-hour access tokens, 30-day refresh tokens rotated on use
+- Full security architecture: `project/07_security/security_architecture.md`

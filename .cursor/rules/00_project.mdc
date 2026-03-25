@@ -1,0 +1,174 @@
+---
+description: FRAUD App — Project identity, stack, navigation architecture, and core rules. Applied to all files.
+globs:
+alwaysApply: true
+---
+
+# FRAUD APP — PROJECT IDENTITY
+
+App: **FRAUD — Challenges with Friends**
+Tagline: "Post proof or pay the tax. Your pack is watching."
+Platform: iOS + Android (React Native + Expo SDK 52)
+Stack: TypeScript strict · Expo Router · Supabase · Mapbox v11.20.0+
+
+Read the full project plan at: `project/README.md`
+Design tokens at: `project/02_design/design_tokens.md`
+DB schema at: `project/03_technical/database_schema.md`
+API spec at: `project/03_technical/api_spec.md`
+
+---
+
+## ABSOLUTE STACK RULES
+
+- TypeScript STRICT mode always — zero `any`, zero implicit returns, zero `!` without a comment
+- React Native + Expo SDK 52 ONLY — no bare React Native
+- Expo Router (file-based) for ALL navigation — never `navigation.navigate()`
+- Zustand for client UI state — never Context API for global state
+- TanStack Query v5 for ALL server state — never `useState + useEffect` for data fetching
+- Supabase JS v2 for ALL DB/auth/realtime/storage — typed with generated `Database` types
+- FlashList (`@shopify/flash-list`) for ALL scrollable lists — NEVER FlatList, NEVER ScrollView+map()
+- expo-image for ALL images — always provide `blurhash` placeholder
+- Reanimated 3 for ALL animations — NEVER legacy `Animated` API
+- Moti for declarative animation sequences
+
+---
+
+## NAVIGATION ARCHITECTURE
+
+```
+app/
+├── (auth)/
+│   ├── splash.tsx          # Onboarding Splash
+│   ├── signup.tsx          # Auth (Google/Apple/UBC Email)
+│   └── first-pack.tsx      # First Pack Creation
+└── (tabs)/
+    ├── _layout.tsx         # Bottom nav: Home|Challenges|Hub|Ranks|Me
+    ├── index.tsx           # Tab 1: Home Dashboard
+    ├── challenges/
+    │   ├── index.tsx
+    │   ├── create/
+    │   │   ├── step1.tsx
+    │   │   ├── step2.tsx   # Mapbox geofence draw
+    │   │   └── step3.tsx   # Tax presets + Invite
+    │   └── [id].tsx
+    ├── hub/
+    │   └── [challengeId]/
+    │       ├── chat.tsx    # Realtime
+    │       ├── stats.tsx
+    │       ├── vault.tsx
+    │       ├── rules.tsx
+    │       └── feed.tsx    # Realtime
+    ├── ranks/
+    │   └── index.tsx
+    └── me/
+        ├── index.tsx
+        └── wrapped.tsx
+```
+
+Bottom nav labels (EXACT): `Home | Challenges | Hub | Ranks | Me`
+Group Hub sub-tabs (EXACT): `Chat | Stats | Vault | Rules | Feed`
+
+---
+
+## FILE STRUCTURE
+
+```
+src/
+├── tokens.ts               # ALL design tokens — ONLY source of truth
+├── lib/
+│   ├── supabase.ts         # Singleton Supabase client
+│   ├── mapbox.ts           # Mapbox config + geofence helpers
+│   └── inngest.ts
+├── types/
+│   ├── database.ts         # Generated: supabase gen types typescript --linked
+│   └── index.ts
+├── store/
+│   ├── authStore.ts
+│   ├── challengeStore.ts
+│   └── proofStore.ts       # camera_session_token — MEMORY ONLY
+├── hooks/
+│   ├── useGeofence.ts
+│   ├── useProofSubmit.ts
+│   ├── useChallenge.ts
+│   ├── useLeaderboard.ts
+│   └── useXP.ts
+├── components/
+│   ├── primitives/
+│   ├── atoms/
+│   ├── molecules/
+│   ├── organisms/
+│   └── modals/
+├── utils/
+│   ├── geofence.ts
+│   ├── watermark.ts
+│   ├── xp.ts
+│   └── formatting.ts
+└── supabase/
+    ├── functions/
+    └── migrations/
+```
+
+---
+
+## COMPONENT RULES
+
+Every component that fetches data MUST have all 3 states:
+```tsx
+if (isLoading) return <SkeletonLoader />;
+if (isError)   return <ErrorState onRetry={refetch} message={error.message} />;
+if (!data || data.length === 0) return <EmptyState message="..." />;
+return <ActualContent data={data} />;
+```
+
+Every Pressable MUST have haptics:
+```tsx
+import * as Haptics from 'expo-haptics';
+<Pressable
+  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); handleTap(); }}
+  accessibilityLabel="[describe action]"
+>
+```
+
+Mutations MUST be optimistic:
+```tsx
+// useMutation with onMutate → optimistic → onError → rollback
+```
+
+---
+
+## WHAT TO NEVER DO
+
+```
+✗ NEVER use FlatList — use FlashList
+✗ NEVER use Animated API — use Reanimated 3
+✗ NEVER hardcode colors/spacing/radius — use tokens.ts
+✗ NEVER store session tokens in AsyncStorage
+✗ NEVER allow gallery access in camera screen
+✗ NEVER trust client-side geofence result alone
+✗ NEVER expose Supabase service_role key in client bundle
+✗ NEVER use .then().catch() — use async/await + try/catch
+✗ NEVER put business logic in component render
+✗ NEVER skip loading/error/empty states
+✗ NEVER use Context API for global state
+✗ NEVER modify users.fraud_score directly — call award-xp Edge Function
+✗ NEVER call navigation.navigate() directly — use Expo Router href
+✗ NEVER skip Realtime unsubscribe in useEffect cleanup
+✗ NEVER use Image from React Native — use expo-image
+✗ NEVER write raw SQL in client code — use Supabase typed query builder
+✗ NEVER log GPS coordinates in production builds
+```
+
+## WHAT TO ALWAYS DO
+
+```
+✓ ALWAYS run supabase gen types after schema changes
+✓ ALWAYS add haptics (Light) on every Pressable
+✓ ALWAYS add accessibilityLabel on every Pressable
+✓ ALWAYS provide blurhash on every expo-image
+✓ ALWAYS show loading skeleton for list screens
+✓ ALWAYS unsubscribe from Realtime channels in useEffect cleanup
+✓ ALWAYS validate JWT in every Edge Function
+✓ ALWAYS use signed URLs for proof media
+✓ ALWAYS use optimistic updates for mutations
+✓ ALWAYS check min_session_minutes (45) AND geofence_buffer_m (15) server-side
+```
