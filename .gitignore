@@ -22,6 +22,9 @@ eas.json.local
 # Mapbox secret token (native install only)
 .netrc
 
+# Large binary design references (keep locally, not in git)
+*.pdf
+
 # OS
 .DS_Store
 Thumbs.db
