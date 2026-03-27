@@ -1,94 +1,93 @@
 /**
- * FRAUD Design Tokens
- * Source of truth — all colours, spacing, typography from design system
- * See: project/02_design/design_tokens.md
+ * FRAUD Design Tokens — Single Source of Truth
+ * Source: project/02_design/design_tokens.md
+ * NEVER hardcode these values in components. Always import from here.
  */
 
-export const colors = {
-  // Core
-  bg: '#0A0A0A',
-  surface: '#111111',
-  surfaceElevated: '#1A1A1A',
-  border: '#222222',
-  borderSubtle: '#1A1A1A',
-
-  // Brand green
-  green: '#00FF94',
-  greenDim: '#00CC76',
-  greenMuted: 'rgba(0,255,148,0.12)',
-
-  // Accent
-  accent: '#00FF94',
-
-  // Status
-  fraud: '#FF3B3B',
-  fraudMuted: 'rgba(255,59,59,0.15)',
-  warning: '#FFB800',
-  warningMuted: 'rgba(255,184,0,0.15)',
-  success: '#00FF94',
-  successMuted: 'rgba(0,255,148,0.12)',
-
-  // Text
-  text: '#FFFFFF',
-  textSecondary: '#AAAAAA',
-  textMuted: '#666666',
-  textDisabled: '#444444',
-
-  // Tier badge colours
-  tierBronze: '#CD7F32',
-  tierSilver: '#C0C0C0',
-  tierGold: '#FFD700',
-  tierPlatinum: '#E5E4E2',
-  tierElite: '#00FF94',
-
-  // Overlays
-  overlay: 'rgba(0,0,0,0.7)',
-  overlayLight: 'rgba(0,0,0,0.4)',
+export const COLORS = {
+  bg: {
+    primary: '#0D1117',
+    secondary: '#161B22',
+    elevated: '#1C2128',
+    overlay: 'rgba(13,17,23,0.92)',
+  },
+  brand: {
+    blue: '#002145',
+    gold: '#E6A817',
+    goldLight: '#F5C842',
+    goldGlow: 'rgba(230,168,23,0.3)',
+    red: '#FF4D4D',
+    redGlow: 'rgba(255,77,77,0.25)',
+    green: '#3DD68C',
+    greenGlow: 'rgba(61,214,140,0.2)',
+  },
+  text: {
+    primary: '#FFFFFF',
+    secondary: '#C9D1D9',
+    muted: '#484F58',
+    inverse: '#0D1117',
+  },
+  border: {
+    default: '#30363D',
+    highlight: 'rgba(230,168,23,0.4)',
+    fraud: 'rgba(255,77,77,0.5)',
+    verified: 'rgba(61,214,140,0.4)',
+  },
+  tier: {
+    bronze: '#CD7F32',
+    silver: '#C0C0C0',
+    gold: '#E6A817',
+    platinum: '#E5E4E2',
+    elite: '#002145',
+  },
 } as const;
 
-export const spacing = {
+export const SPACING = {
   xs: 4,
   sm: 8,
-  md: 12,
-  base: 16,
-  lg: 20,
-  xl: 24,
-  '2xl': 32,
-  '3xl': 40,
-  '4xl': 48,
-  '5xl': 64,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
 } as const;
 
-export const radius = {
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 20,
+export const RADIUS = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  card: 24,
   full: 9999,
 } as const;
 
-export const typography = {
-  fontDisplay: 'SpaceGrotesk-Bold',
-  fontBody: 'Inter',
-  fontMono: 'SpaceMono',
-
-  // Scale
-  xs: 11,
-  sm: 13,
-  base: 15,
-  md: 17,
-  lg: 20,
-  xl: 24,
-  '2xl': 28,
-  '3xl': 34,
-  '4xl': 40,
-  hero: 56,
+export const TYPOGRAPHY = {
+  fonts: {
+    bold: 'Inter-Bold',
+    regular: 'Inter-Regular',
+    italic: 'Inter-Italic',
+    mono: 'JetBrainsMono-Regular',
+  },
+  sizes: {
+    hero: 72,
+    h1: 32,
+    h2: 24,
+    h3: 18,
+    body: 16,
+    small: 13,
+    micro: 11,
+  },
+  letterSpacing: {
+    headers: 2,
+  },
 } as const;
 
-export const animation = {
-  fast: 150,
-  normal: 250,
-  slow: 400,
-  spring: { damping: 18, stiffness: 280 },
-  springBouncy: { damping: 12, stiffness: 300 },
+export const ANIMATION = {
+  spring: {
+    snappy: { damping: 20, stiffness: 300 },
+    bouncy: { damping: 15, stiffness: 200, mass: 0.8 },
+    gentle: { damping: 30, stiffness: 150 },
+  },
+  slam: { damping: 12, stiffness: 400 },
+  pulse: { duration: 1400 },
+  goldPulse: { duration: 2000 },
 } as const;

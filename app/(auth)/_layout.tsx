@@ -5,6 +5,7 @@ export default function AuthLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="sign-up" />
+      <Stack.Screen name="email-sign-up" />
     </Stack>
   );
 }

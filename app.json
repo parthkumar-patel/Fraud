@@ -64,8 +64,14 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#00FF94",
+          "color": "#E6A817",
           "sounds": []
+        }
+      ],
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsDownloadToken": "sk.eyJ1Ijoid2hvYW1pLTEyMDIiLCJhIjoiY21uNDlsZTB6MXIxMDJycTJtOTViZW1yeSJ9.6TsMNYwlVC5ehGQo-YP1Aw"
         }
       ]
     ],
