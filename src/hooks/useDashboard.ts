@@ -11,10 +11,9 @@ interface DashboardData {
 export interface ChallengeMember {
   id: string;
   user_id: string;
-  status: string;
-  sessions_completed: number;
-  current_streak: number;
-  fraud_count: number;
+  sessions_completed: number | null;
+  current_streak: number | null;
+  fraud_status: string | null;
   users: {
     id: string;
     username: string | null;
@@ -28,9 +27,10 @@ export interface ProofSubmission {
   user_id: string;
   status: 'approved' | 'rejected' | 'pending';
   session_date: string;
-  session_duration_minutes: number;
-  media_path: string | null;
-  submitted_at: string;
+  media_duration_sec: number | null;
+  media_url: string | null;
+  media_thumbnail_url: string | null;
+  created_at: string | null;
   users?: {
     username: string | null;
     display_name: string | null;
@@ -43,13 +43,13 @@ export interface GeofenceSession {
   user_id: string;
   status: string;
   entered_at: string;
-  gps_lat_entry: number | null;
-  gps_lng_entry: number | null;
+  entry_lat: number | null;
+  entry_lng: number | null;
 }
 
 export function useDashboard(challengeId: string | null) {
   const queryClient = useQueryClient();
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toISOString().split('T')[0] ?? '';
 
   const query = useQuery<DashboardData>({
     queryKey: ['dashboard', challengeId],
@@ -62,17 +62,16 @@ export function useDashboard(challengeId: string | null) {
         supabase
           .from('challenge_members')
           .select('*, users(id, username, display_name, avatar_url)')
-          .eq('challenge_id', challengeId)
-          .eq('status', 'active'),
+          .eq('challenge_id', challengeId),
         supabase
           .from('proof_submissions')
-          .select('*, users(username, display_name, avatar_url)')
+          .select('*')
           .eq('challenge_id', challengeId)
           .eq('session_date', today)
-          .order('submitted_at', { ascending: false }),
+          .order('created_at', { ascending: false }),
         supabase
           .from('geofence_sessions')
-          .select('id, user_id, status, entered_at, gps_lat_entry, gps_lng_entry')
+          .select('id, user_id, status, entered_at, entry_lat, entry_lng')
           .eq('challenge_id', challengeId)
           .eq('status', 'active'),
       ]);

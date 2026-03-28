@@ -11,6 +11,8 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+const isBrowserRuntime = typeof window !== 'undefined';
+
 /**
  * Singleton Supabase client — import this everywhere, never call createClient() again.
  * Auth session is persisted in AsyncStorage (device keychain on mobile).
@@ -22,9 +24,12 @@ if (!supabaseUrl || !supabaseAnonKey) {
  */
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: AsyncStorage,
-    autoRefreshToken: true,
-    persistSession: true,
+    // Expo Router runs server-side rendering in Node during bundling.
+    // AsyncStorage accesses `window` on web shims and crashes in that context.
+    // Disable session persistence/refresh for server render runtime.
+    storage: isBrowserRuntime ? AsyncStorage : undefined,
+    autoRefreshToken: isBrowserRuntime,
+    persistSession: isBrowserRuntime,
     detectSessionInUrl: false,
   },
 });

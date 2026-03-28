@@ -58,5 +58,6 @@ module.exports = {
     '*.config.js',
     'babel.config.js',
     'metro.config.js',
+    'expo-env.d.ts',
   ],
 };

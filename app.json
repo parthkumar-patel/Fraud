@@ -4,7 +4,6 @@
     "slug": "fraud",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
     "scheme": "fraud",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
@@ -16,12 +15,12 @@
         "NSMicrophoneUsageDescription": "FRAUD needs microphone access to record proof video.",
         "NSLocationWhenInUseUsageDescription": "FRAUD verifies you are inside the challenge zone during sessions.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "FRAUD tracks your session location to verify challenge completion.",
-        "NSMotionUsageDescription": "FRAUD uses gyroscope data to detect proof tampering."
+        "NSMotionUsageDescription": "FRAUD uses gyroscope data to detect proof tampering.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#000000"
       },
       "package": "com.fraudapp.fraud",
@@ -39,8 +38,7 @@
     },
     "web": {
       "bundler": "metro",
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single"
     },
     "plugins": [
       "expo-router",
@@ -63,17 +61,12 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/notification-icon.png",
           "color": "#E6A817",
           "sounds": []
         }
       ],
-      [
-        "@rnmapbox/maps",
-        {
-          "RNMapboxMapsDownloadToken": "sk.eyJ1Ijoid2hvYW1pLTEyMDIiLCJhIjoiY21uNDlsZTB6MXIxMDJycTJtOTViZW1yeSJ9.6TsMNYwlVC5ehGQo-YP1Aw"
-        }
-      ]
+      "@rnmapbox/maps",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true

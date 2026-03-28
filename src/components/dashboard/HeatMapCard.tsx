@@ -1,3 +1,5 @@
+import { useEffect, useMemo } from 'react';
+import type { ComponentType } from 'react';
 import { View, StyleSheet } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -6,12 +8,19 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import MapboxGL from '@rnmapbox/maps';
 import { ThemedText } from '@/components/ui/ThemedText';
 import { COLORS, SPACING, RADIUS } from '@/constants/tokens';
 import type { ActiveSession } from '@/hooks/useActiveSessions';
 
-MapboxGL.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? '');
+type MapboxModule = {
+  setAccessToken: (token: string) => void;
+  MapView: ComponentType<Record<string, unknown>>;
+  Camera: ComponentType<Record<string, unknown>>;
+  ShapeSource: ComponentType<Record<string, unknown>>;
+  LineLayer: ComponentType<Record<string, unknown>>;
+  FillLayer: ComponentType<Record<string, unknown>>;
+  PointAnnotation: ComponentType<Record<string, unknown>>;
+};
 
 interface GeofencePolygon {
   type: 'Polygon';
@@ -25,6 +34,15 @@ interface HeatMapCardProps {
 }
 
 const DEFAULT_CENTER: [number, number] = [-123.249, 49.261]; // UBC Rec North
+const GEOFENCE_OUTLINE_STYLE = {
+  lineColor: COLORS.brand.gold,
+  lineWidth: 2,
+  lineOpacity: 0.9,
+};
+const GEOFENCE_FILL_STYLE = {
+  fillColor: COLORS.brand.gold,
+  fillOpacity: 0.08,
+};
 
 export function HeatMapCard({
   activeSessions,
@@ -32,13 +50,27 @@ export function HeatMapCard({
   centerCoords = DEFAULT_CENTER,
 }: HeatMapCardProps) {
   const activeCount = activeSessions.length;
+  const mapboxGL = useMemo(() => {
+    try {
+      // Avoid async module loading in Expo Go (can fail with unknown module IDs).
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const module = require('@rnmapbox/maps') as { default: MapboxModule };
+      const loaded = module.default;
+      loaded.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? '');
+      return loaded;
+    } catch {
+      return null;
+    }
+  }, []);
 
   const dotScale = useSharedValue(1);
-  dotScale.value = withRepeat(
-    withSequence(withTiming(1.3, { duration: 800 }), withTiming(1, { duration: 800 })),
-    -1,
-    true,
-  );
+  useEffect(() => {
+    dotScale.value = withRepeat(
+      withSequence(withTiming(1.3, { duration: 800 }), withTiming(1, { duration: 800 })),
+      -1,
+      true,
+    );
+  }, [dotScale]);
 
   const dotAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: dotScale.value }],
@@ -51,6 +83,12 @@ export function HeatMapCard({
         properties: {},
       }
     : null;
+  const MapView = mapboxGL?.MapView;
+  const Camera = mapboxGL?.Camera;
+  const ShapeSource = mapboxGL?.ShapeSource;
+  const LineLayer = mapboxGL?.LineLayer;
+  const FillLayer = mapboxGL?.FillLayer;
+  const PointAnnotation = mapboxGL?.PointAnnotation;
 
   return (
     <View style={styles.container}>
@@ -69,52 +107,51 @@ export function HeatMapCard({
 
       {/* Map */}
       <View style={styles.mapContainer}>
-        <MapboxGL.MapView
-          style={styles.map}
-          styleURL="mapbox://styles/mapbox/dark-v11"
-          scrollEnabled={false}
-          zoomEnabled={false}
-          rotateEnabled={false}
-          pitchEnabled={false}
-          attributionEnabled={false}
-          logoEnabled={false}
-        >
-          <MapboxGL.Camera centerCoordinate={centerCoords} zoomLevel={15} animationMode="none" />
+        {MapView && Camera && ShapeSource && LineLayer && FillLayer && PointAnnotation ? (
+          <MapView
+            style={styles.map}
+            styleURL="mapbox://styles/mapbox/dark-v11"
+            scrollEnabled={false}
+            zoomEnabled={false}
+            rotateEnabled={false}
+            pitchEnabled={false}
+            attributionEnabled={false}
+            logoEnabled={false}
+          >
+            <Camera centerCoordinate={centerCoords} zoomLevel={15} animationMode="none" />
 
-          {/* Geofence polygon */}
-          {geofenceGeoJSON && (
-            <MapboxGL.ShapeSource id="geofence" shape={geofenceGeoJSON}>
-              <MapboxGL.LineLayer
-                id="geofence-outline"
-                style={{
-                  lineColor: COLORS.brand.gold,
-                  lineWidth: 2,
-                  lineOpacity: 0.9,
-                }}
-              />
-              <MapboxGL.FillLayer
-                id="geofence-fill"
-                style={{
-                  fillColor: COLORS.brand.gold,
-                  fillOpacity: 0.08,
-                }}
-              />
-            </MapboxGL.ShapeSource>
-          )}
+            {/* Geofence polygon */}
+            {geofenceGeoJSON && (
+              <ShapeSource id="geofence" shape={geofenceGeoJSON}>
+                <LineLayer id="geofence-outline" style={GEOFENCE_OUTLINE_STYLE} />
+                <FillLayer id="geofence-fill" style={GEOFENCE_FILL_STYLE} />
+              </ShapeSource>
+            )}
 
-          {/* Active session dots */}
-          {activeSessions
-            .filter((s) => s.gps_lat_entry !== null && s.gps_lng_entry !== null)
-            .map((session) => (
-              <MapboxGL.PointAnnotation
-                key={session.id}
-                id={`dot-${session.id}`}
-                coordinate={[session.gps_lng_entry ?? 0, session.gps_lat_entry ?? 0]}
-              >
-                <View style={styles.liveDot} />
-              </MapboxGL.PointAnnotation>
-            ))}
-        </MapboxGL.MapView>
+            {/* Active session dots */}
+            {activeSessions
+              .filter((s) => s.entry_lat !== null && s.entry_lng !== null)
+              .map((session) => (
+                <PointAnnotation
+                  key={session.id}
+                  id={`dot-${session.id}`}
+                  coordinate={[session.entry_lng ?? 0, session.entry_lat ?? 0]}
+                >
+                  <View style={styles.liveDot} />
+                </PointAnnotation>
+              ))}
+          </MapView>
+        ) : (
+          <View style={styles.mapUnavailable}>
+            <ThemedText
+              variant="small"
+              color={COLORS.text.secondary}
+              style={styles.mapUnavailableText}
+            >
+              Live map requires a development build. Using preview mode in Expo Go.
+            </ThemedText>
+          </View>
+        )}
 
         {/* Gradient overlay at bottom */}
         <View style={styles.mapGradientOverlay} pointerEvents="none" />
@@ -159,10 +196,20 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.xl,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: COLORS.ui.overlayWhite05,
   },
   map: {
     flex: 1,
+  },
+  mapUnavailable: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.md,
+    backgroundColor: COLORS.bg.secondary,
+  },
+  mapUnavailableText: {
+    textAlign: 'center',
   },
   mapGradientOverlay: {
     position: 'absolute',
@@ -170,7 +217,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 40,
-    backgroundColor: 'transparent',
+    backgroundColor: COLORS.ui.transparent,
   },
   liveDot: {
     width: 12,

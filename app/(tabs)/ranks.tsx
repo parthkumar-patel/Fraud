@@ -1,11 +1,26 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS, TYPOGRAPHY, SPACING } from '@/constants/tokens';
+import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '@/constants/tokens';
+import { HapticPressable } from '@/components/ui/HapticPressable';
+import { useAuthStore } from '@/store/authStore';
+import { useAuthGate } from '@/hooks/useAuthGate';
 
 export default function RanksScreen() {
+  const { isGuest } = useAuthStore();
+  const { ensureAuthenticated } = useAuthGate();
+
   return (
     <View style={styles.container}>
       <Text style={styles.text}>Ranks</Text>
-      <Text style={styles.sub}>Sprint S3B</Text>
+      <Text style={styles.sub}>
+        {isGuest
+          ? 'Preview mode: sign in to appear on rankings and compare verified progress.'
+          : 'Leaderboard detail pages are shipping in next sprint.'}
+      </Text>
+      {isGuest ? (
+        <HapticPressable style={styles.btn} onPress={() => ensureAuthenticated('/(tabs)/ranks')}>
+          <Text style={styles.btnText}>Sign in to unlock Ranks</Text>
+        </HapticPressable>
+      ) : null}
     </View>
   );
 }
@@ -26,5 +41,21 @@ const styles = StyleSheet.create({
   sub: {
     color: COLORS.text.muted,
     fontSize: TYPOGRAPHY.sizes.small,
+    textAlign: 'center',
+    maxWidth: 280,
+  },
+  btn: {
+    marginTop: SPACING.md,
+    height: 48,
+    borderRadius: RADIUS.xl,
+    backgroundColor: COLORS.brand.gold,
+    paddingHorizontal: SPACING.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnText: {
+    color: COLORS.text.inverse,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '900',
   },
 });

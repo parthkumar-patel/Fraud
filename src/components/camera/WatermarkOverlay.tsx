@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { TYPOGRAPHY } from '@/constants/tokens';
+import { COLORS, TYPOGRAPHY } from '@/constants/tokens';
 
 interface WatermarkOverlayProps {
   challengeName: string;
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   pill: {
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: COLORS.ui.overlayBlack65,
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: 4,
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: TYPOGRAPHY.fonts.mono,
     fontSize: 11,
-    color: '#FFFFFF',
+    color: COLORS.ui.white,
     lineHeight: 16,
     letterSpacing: 0.3,
   },

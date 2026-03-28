@@ -6,15 +6,12 @@ export interface ChallengeMemberData {
   id: string;
   user_id: string;
   challenge_id: string;
-  status: string;
-  sessions_completed: number;
-  total_sessions_required: number;
-  current_streak: number;
-  longest_streak: number;
-  fraud_count: number;
-  fraud_status: 'clean' | 'warned' | 'fraud';
-  xp_total: number;
-  score: number;
+  sessions_completed: number | null;
+  current_streak: number | null;
+  longest_streak: number | null;
+  fraud_status: 'clean' | 'warned' | 'fraud' | null;
+  total_penalties: number | null;
+  total_penalties_paid: number | null;
 }
 
 export function useChallengeMember(challengeId: string | null) {

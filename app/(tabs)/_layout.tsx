@@ -74,6 +74,22 @@ export default function TabsLayout() {
           tabBarIcon: MeIcon,
         }}
       />
+      <Tabs.Screen
+        name="verify-email"
+        options={{
+          href: null,
+          headerShown: true,
+          title: 'Verify Email',
+        }}
+      />
+      <Tabs.Screen
+        name="security"
+        options={{
+          href: null,
+          headerShown: true,
+          title: 'Security',
+        }}
+      />
     </Tabs>
   );
 }

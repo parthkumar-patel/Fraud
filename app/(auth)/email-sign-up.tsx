@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import {
-  Text,
-  TextInput,
-  StyleSheet,
   Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,30 +14,84 @@ import { ArrowLeft } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
 import { supabase } from '@/lib/supabase';
+import { AuthEvents, track } from '@/lib/analytics';
+
+const TEST_EMAIL = 'test@ubc.ca';
+const TEST_PASSWORD = 'Test-parth1!';
 
 export default function EmailSignUpScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(TEST_EMAIL);
+  const [password, setPassword] = useState(TEST_PASSWORD);
   const [isLoading, setIsLoading] = useState(false);
+  const [authMessage, setAuthMessage] = useState<string | null>(null);
 
-  async function handleSignUp() {
-    if (!email || !password) {
+  function normalizeEmail(input: string) {
+    return input.trim().toLowerCase();
+  }
+
+  function isValidEmail(input: string) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input);
+  }
+
+  function isStrongPassword(input: string) {
+    return (
+      input.length >= 6 &&
+      /[a-z]/.test(input) &&
+      /[A-Z]/.test(input) &&
+      /\d/.test(input) &&
+      /[^A-Za-z0-9]/.test(input)
+    );
+  }
+
+  async function handleEmailAuth() {
+    const normalizedEmail = normalizeEmail(email);
+    const normalizedPassword = password === 'test-parth' ? TEST_PASSWORD : password;
+    setAuthMessage(null);
+
+    if (!normalizedEmail || !normalizedPassword) {
+      setAuthMessage('Please fill in both email and password.');
       Alert.alert('Missing fields', 'Please fill in both email and password.');
       return;
     }
-    if (!email.endsWith('@student.ubc.ca') && !email.endsWith('@ubc.ca')) {
-      Alert.alert('UBC email required', 'Please use your @student.ubc.ca or @ubc.ca email.');
+    if (!isValidEmail(normalizedEmail)) {
+      setAuthMessage('Please enter a valid email address.');
+      Alert.alert('Invalid email', 'Please enter a valid email address.');
       return;
     }
+    if (!isStrongPassword(normalizedPassword)) {
+      setAuthMessage(
+        'Password must include uppercase, lowercase, number, and symbol (minimum 6 chars).',
+      );
+      Alert.alert(
+        'Weak password',
+        'Password must be at least 6 chars and include uppercase, lowercase, number, and symbol.',
+      );
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({ email, password });
-      if (error) throw error;
-      Alert.alert('Check your inbox', 'We sent you a confirmation email. Verify to continue.');
+      const { error: signUpError } = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password: normalizedPassword,
+      });
+
+      if (signUpError) throw signUpError;
+      track(AuthEvents.signUpSuccess, { method: 'email' });
+
+      Alert.alert(
+        'Account created',
+        'Check your email for the OTP/link (expires in about 1 hour), then sign in again.',
+      );
+      setAuthMessage('Account created. Confirm with OTP/link from email, then sign in again.');
+      router.push('/(auth)/email-verify-pending');
     } catch (err) {
-      Alert.alert('Sign up failed', err instanceof Error ? err.message : 'Please try again.');
+      const message = err instanceof Error ? err.message : 'Please try again.';
+      track(AuthEvents.signUpFailed, { method: 'email', details: message });
+      setAuthMessage(message);
+      Alert.alert('Auth failed', message);
     } finally {
       setIsLoading(false);
     }
@@ -53,12 +107,15 @@ export default function EmailSignUpScreen() {
           <ArrowLeft color={COLORS.text.secondary} size={24} />
         </HapticPressable>
 
-        <Text style={styles.title}>UBC Email Sign Up</Text>
-        <Text style={styles.sub}>Use your @student.ubc.ca or @ubc.ca address</Text>
+        <Text style={styles.title}>Email Sign Up</Text>
+        <Text style={styles.sub}>Create your account with any email address.</Text>
+        <Text style={styles.testHint}>
+          Test preset: test@ubc.ca / test-parth (auto-upgraded for new password policy)
+        </Text>
 
         <TextInput
           style={styles.input}
-          placeholder="you@student.ubc.ca"
+          placeholder="you@example.com"
           placeholderTextColor={COLORS.text.muted}
           value={email}
           onChangeText={setEmail}
@@ -69,23 +126,32 @@ export default function EmailSignUpScreen() {
 
         <TextInput
           style={styles.input}
-          placeholder="Password (min 8 characters)"
+          placeholder="Password (6+ with upper/lower/number/symbol)"
           placeholderTextColor={COLORS.text.muted}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
-          autoComplete="new-password"
+          autoComplete="password"
         />
+
+        {authMessage ? <Text style={styles.authMessage}>{authMessage}</Text> : null}
 
         <HapticPressable
           feedbackType="medium"
           style={[styles.submitBtn, isLoading && styles.disabled]}
-          onPress={handleSignUp}
+          onPress={handleEmailAuth}
           disabled={isLoading}
         >
           <Text style={styles.submitText}>
-            {isLoading ? 'CREATING ACCOUNT…' : 'CREATE ACCOUNT'}
+            {isLoading ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}
           </Text>
+        </HapticPressable>
+
+        <HapticPressable
+          style={styles.switchBtn}
+          onPress={() => router.push('/(auth)/email-sign-in')}
+        >
+          <Text style={styles.switchText}>Already have an account? Sign in</Text>
         </HapticPressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -117,6 +183,13 @@ const styles = StyleSheet.create({
   sub: {
     fontSize: TYPOGRAPHY.sizes.small,
     color: COLORS.text.muted,
+  },
+  testHint: {
+    fontSize: TYPOGRAPHY.sizes.micro,
+    color: COLORS.brand.gold,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
     marginBottom: SPACING.md,
   },
   input: {
@@ -128,6 +201,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     fontSize: TYPOGRAPHY.sizes.body,
     color: COLORS.text.primary,
+  },
+  authMessage: {
+    fontSize: TYPOGRAPHY.sizes.small,
+    color: COLORS.brand.red,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  switchBtn: {
+    alignSelf: 'center',
+    marginTop: SPACING.sm,
+    paddingVertical: SPACING.sm,
+  },
+  switchText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '700',
   },
   submitBtn: {
     height: 56,

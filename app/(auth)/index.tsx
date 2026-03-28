@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -5,13 +6,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowRight } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
+import { useAuthStore } from '@/store/authStore';
+import { AuthEvents, track } from '@/lib/analytics';
 
 export default function SplashScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { continueAsGuest } = useAuthStore();
+
+  useEffect(() => {
+    track(AuthEvents.splashImpression);
+  }, []);
 
   function handleLogIn() {
-    router.push('/(auth)/sign-up');
+    router.push('/(auth)/auth-choice');
+  }
+
+  function handleGuestMode() {
+    track(AuthEvents.guestEntered, { source: 'splash' });
+    continueAsGuest();
+    router.replace('/(tabs)');
   }
 
   return (
@@ -58,7 +72,7 @@ export default function SplashScreen() {
         <HapticPressable
           feedbackType="medium"
           style={styles.ctaButton}
-          onPress={() => router.push('/(auth)/sign-up')}
+          onPress={() => router.push('/(auth)/auth-choice')}
         >
           <LinearGradient
             colors={[COLORS.brand.gold, COLORS.brand.goldLight]}
@@ -74,6 +88,10 @@ export default function SplashScreen() {
         {/* Secondary action */}
         <HapticPressable feedbackType="light" onPress={handleLogIn} style={styles.logInBtn}>
           <Text style={styles.logInText}>Already a member? Log In</Text>
+        </HapticPressable>
+
+        <HapticPressable feedbackType="light" onPress={handleGuestMode} style={styles.guestBtn}>
+          <Text style={styles.guestText}>Continue as Guest</Text>
         </HapticPressable>
 
         {/* Micro footnote */}
@@ -118,9 +136,6 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
     letterSpacing: -2,
     lineHeight: 76,
-    textShadowColor: COLORS.brand.goldGlow,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 30,
   },
   tagline: {
     fontSize: TYPOGRAPHY.sizes.small,
@@ -239,5 +254,13 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.sizes.micro,
     color: COLORS.text.muted,
     letterSpacing: 0.5,
+  },
+  guestBtn: {
+    paddingVertical: SPACING.xs,
+  },
+  guestText: {
+    fontSize: TYPOGRAPHY.sizes.small,
+    color: COLORS.text.secondary,
+    fontWeight: '700',
   },
 });

@@ -9,11 +9,7 @@ interface CardProps extends ViewProps {
 export function Card({ glowColor, style, children, ...props }: CardProps) {
   return (
     <View
-      style={[
-        styles.card,
-        glowColor ? { borderColor: glowColor, borderWidth: 1 } : undefined,
-        style,
-      ]}
+      style={[styles.card, glowColor ? { borderColor: glowColor } : undefined, style]}
       {...props}
     >
       {children}

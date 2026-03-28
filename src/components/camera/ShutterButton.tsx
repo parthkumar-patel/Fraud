@@ -43,9 +43,6 @@ export function ShutterButton({
     transform: [{ scale: pulseScale.value }],
   }));
 
-  const outerRingColor = isReady ? COLORS.brand.gold : '#484F58';
-  const innerBgColor = isRecording ? COLORS.brand.red : isReady ? '#FFFFFF' : '#30363D';
-
   function formatCountdown(seconds: number): string {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
@@ -55,13 +52,21 @@ export function ShutterButton({
   return (
     <TouchableOpacity
       onPress={onPress}
-      disabled={!isReady || isRecording}
+      disabled={isRecording}
       activeOpacity={0.8}
       style={styles.container}
     >
-      <View style={[styles.outerRing, { borderColor: outerRingColor }]}>
+      <View style={[styles.outerRing, isReady ? styles.outerRingReady : styles.outerRingLocked]}>
         <Animated.View
-          style={[styles.innerCircle, { backgroundColor: innerBgColor }, innerAnimStyle]}
+          style={[
+            styles.innerCircle,
+            isRecording
+              ? styles.innerCircleRecording
+              : isReady
+                ? styles.innerCircleReady
+                : styles.innerCircleLocked,
+            innerAnimStyle,
+          ]}
         />
       </View>
 
@@ -92,15 +97,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  outerRingReady: {
+    borderColor: COLORS.brand.gold,
+  },
+  outerRingLocked: {
+    borderColor: COLORS.text.muted,
+  },
   innerCircle: {
     width: 62,
     height: 62,
     borderRadius: 31,
   },
+  innerCircleReady: {
+    backgroundColor: COLORS.ui.white,
+  },
+  innerCircleLocked: {
+    backgroundColor: COLORS.border.default,
+  },
+  innerCircleRecording: {
+    backgroundColor: COLORS.brand.red,
+  },
   labelContainer: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: COLORS.ui.overlayBlack60,
     borderRadius: 4,
   },
   labelText: {

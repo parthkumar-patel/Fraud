@@ -6,8 +6,8 @@ export interface ActiveSession {
   id: string;
   user_id: string;
   entered_at: string;
-  gps_lat_entry: number | null;
-  gps_lng_entry: number | null;
+  entry_lat: number | null;
+  entry_lng: number | null;
 }
 
 export function useActiveSessions(challengeId: string | null) {
@@ -22,7 +22,7 @@ export function useActiveSessions(challengeId: string | null) {
 
       const { data, error } = await supabase
         .from('geofence_sessions')
-        .select('id, user_id, entered_at, gps_lat_entry, gps_lng_entry')
+        .select('id, user_id, entered_at, entry_lat, entry_lng')
         .eq('challenge_id', challengeId)
         .eq('status', 'active');
 

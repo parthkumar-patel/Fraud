@@ -7,10 +7,13 @@ export interface ProofFeedItem {
   user_id: string;
   status: 'approved' | 'rejected' | 'pending';
   session_date: string;
-  session_duration_minutes: number;
-  media_path: string | null;
-  submitted_at: string;
-  users: {
+  media_duration_sec: number | null;
+  media_url: string | null;
+  media_thumbnail_url: string | null;
+  created_at: string | null;
+  /** Device-local workout proofs only (multi-photo carousel). */
+  localPhotos?: { uri: string; takenAt: string }[] | null;
+  users?: {
     username: string | null;
     display_name: string | null;
     avatar_url: string | null;
@@ -19,7 +22,7 @@ export interface ProofFeedItem {
 
 export function useProofFeed(challengeId: string | null) {
   const queryClient = useQueryClient();
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toISOString().split('T')[0] ?? '';
 
   const query = useQuery<ProofFeedItem[]>({
     queryKey: ['proofFeed', challengeId],
@@ -30,10 +33,10 @@ export function useProofFeed(challengeId: string | null) {
 
       const { data, error } = await supabase
         .from('proof_submissions')
-        .select('*, users(username, display_name, avatar_url)')
+        .select('*')
         .eq('challenge_id', challengeId)
         .eq('session_date', today)
-        .order('submitted_at', { ascending: false });
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
       return (data ?? []) as ProofFeedItem[];

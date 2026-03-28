@@ -1,93 +1,129 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { X, FlipHorizontal, Grid3X3 } from 'lucide-react-native';
 import { useProofStore } from '@/store/proofStore';
-import { WatermarkOverlay } from './WatermarkOverlay';
+import { useAuthStore } from '@/store/authStore';
+import { HapticPressable } from '@/components/ui/HapticPressable';
 import { ShutterButton } from './ShutterButton';
-import { COLORS, TYPOGRAPHY, SPACING } from '@/constants/tokens';
+import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '@/constants/tokens';
 
-const MIN_SESSION_MINUTES = 45;
-const MAX_VIDEO_SECONDS = 5;
-
-interface CameraCoords {
-  latitude: number;
-  longitude: number;
-}
+const DEFAULT_MIN_SESSION_MINUTES = 45;
+const TEST_MIN_SESSION_MINUTES = 1;
+const TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+};
+/** Dark placeholder for local file previews */
+const LOCAL_PREVIEW_BLURHASH = 'L23I?w00~qRjM{IUWBj[00%M{';
 
 export function ProofCamera() {
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<'front' | 'back'>('back');
-  const [isRecording, setIsRecording] = useState(false);
   const [showGrid, setShowGrid] = useState(false);
-  const [coords, setCoords] = useState<CameraCoords>({ latitude: 0, longitude: 0 });
-  const [elapsedMs, setElapsedMs] = useState(0);
+  const [nowTick, setNowTick] = useState(0);
+  const [capturedPhotoUri, setCapturedPhotoUri] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const cameraRef = useRef<CameraView>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const { cameraSessionToken, sessionStartedAt, activeSessionChallengeId } = useProofStore();
+  const { user } = useAuthStore();
+  const {
+    sessionStartedAt,
+    workoutPausedAt,
+    workoutPausedTotalMs,
+    pendingWorkoutPhotos,
+    addPendingWorkoutPhoto,
+    finishWorkoutSession,
+  } = useProofStore();
+  const minSessionMinutes =
+    user?.email?.toLowerCase() === 'test@ubc.ca'
+      ? TEST_MIN_SESSION_MINUTES
+      : DEFAULT_MIN_SESSION_MINUTES;
 
-  // Calculate session elapsed time
   useEffect(() => {
-    if (!sessionStartedAt) return;
+    if (!sessionStartedAt) {
+      router.replace('/(modals)/workout-timer');
+    }
+  }, [sessionStartedAt, router]);
+
+  useEffect(() => {
+    if (!sessionStartedAt || workoutPausedAt !== null) {
+      return;
+    }
+
     timerRef.current = setInterval(() => {
-      setElapsedMs(Date.now() - sessionStartedAt.getTime());
-    }, 1000);
+      setNowTick(Date.now());
+    }, 500);
+
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [sessionStartedAt]);
+  }, [sessionStartedAt, workoutPausedAt]);
 
-  // Get current GPS coords for watermark
-  useEffect(() => {
-    let cancelled = false;
-    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).then((loc) => {
-      if (!cancelled) {
-        setCoords({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
+  const sessionAnchorMs = workoutPausedAt?.getTime() ?? nowTick;
+  const elapsedMs = sessionStartedAt
+    ? Math.max(0, sessionAnchorMs - sessionStartedAt.getTime() - workoutPausedTotalMs)
+    : 0;
   const sessionMinutes = elapsedMs / 60_000;
-  const isSessionReady = sessionMinutes >= MIN_SESSION_MINUTES;
+  const isSessionReady = sessionMinutes >= minSessionMinutes;
   const remainingReadySeconds = isSessionReady
     ? 0
-    : Math.ceil((MIN_SESSION_MINUTES * 60_000 - elapsedMs) / 1000);
+    : Math.ceil((minSessionMinutes * 60_000 - elapsedMs) / 1000);
 
   const handleClose = useCallback(() => {
-    if (isRecording) return;
+    if (isSubmitting) return;
     router.back();
-  }, [isRecording, router]);
+  }, [isSubmitting, router]);
 
-  const startRecording = useCallback(async () => {
-    if (!cameraRef.current || isRecording || !cameraSessionToken) return;
-
-    setIsRecording(true);
+  const captureAnytimePhoto = useCallback(async () => {
+    if (!cameraRef.current || isSubmitting) return;
     try {
-      const result = await cameraRef.current.recordAsync({
-        maxDuration: MAX_VIDEO_SECONDS,
+      const result = await cameraRef.current.takePictureAsync({
+        quality: 0.85,
+        skipProcessing: true,
       });
-      setIsRecording(false);
       if (result?.uri) {
-        router.replace({
-          pathname: '/(tabs)',
-          params: { pendingVideoUri: result.uri, challengeId: activeSessionChallengeId ?? '' },
-        });
+        setCapturedPhotoUri(result.uri);
       }
     } catch {
-      setIsRecording(false);
-      Alert.alert('Recording failed', 'Please try again.');
+      Alert.alert('Photo capture failed', 'Please try again.');
     }
-  }, [cameraRef, isRecording, cameraSessionToken, router, activeSessionChallengeId]);
+  }, [isSubmitting]);
 
-  // Format session elapsed time for top-right display
+  const addCurrentToSession = useCallback(() => {
+    if (!capturedPhotoUri || isSubmitting) return;
+    const takenAt = new Date().toISOString();
+    addPendingWorkoutPhoto({ uri: capturedPhotoUri, takenAt });
+    setCapturedPhotoUri(null);
+    Alert.alert('Photo added', 'Keep capturing or return to the timer when you are done.');
+  }, [addPendingWorkoutPhoto, capturedPhotoUri, isSubmitting]);
+
+  const finishWithCurrent = useCallback(() => {
+    if (!capturedPhotoUri || isSubmitting || !sessionStartedAt || !isSessionReady) return;
+    const takenAt = new Date().toISOString();
+    const current = { uri: capturedPhotoUri, takenAt };
+    const all = [...useProofStore.getState().pendingWorkoutPhotos, current];
+    setIsSubmitting(true);
+    finishWorkoutSession(all);
+    setIsSubmitting(false);
+    Alert.alert('Workout logged', 'Your session and proof photos are saved.', [
+      { text: 'OK', onPress: () => router.replace('/(tabs)') },
+    ]);
+  }, [
+    capturedPhotoUri,
+    finishWorkoutSession,
+    isSessionReady,
+    isSubmitting,
+    router,
+    sessionStartedAt,
+  ]);
+
   function formatElapsed(ms: number): string {
     const totalSec = Math.floor(ms / 1000);
     const h = Math.floor(totalSec / 3600);
@@ -103,125 +139,178 @@ export function ProofCamera() {
     return (
       <View style={[styles.container, styles.center]}>
         <Text style={styles.permText}>Camera permission required</Text>
-        <TouchableOpacity style={styles.permBtn} onPress={requestPermission}>
+        <HapticPressable
+          accessibilityLabel="Grant camera access"
+          feedbackType="medium"
+          style={styles.permBtn}
+          onPress={() => {
+            void requestPermission();
+          }}
+        >
           <Text style={styles.permBtnText}>Grant Access</Text>
-        </TouchableOpacity>
+        </HapticPressable>
       </View>
     );
   }
 
+  if (!sessionStartedAt) {
+    return <View style={styles.container} />;
+  }
+
   return (
     <View style={styles.container}>
-      {/* Layer 1: Camera */}
-      <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} mode="video" />
+      <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} mode="picture" />
 
-      {/* Scanner line effect */}
       <View style={styles.scannerLine} pointerEvents="none" />
 
-      {/* Layer 2: Watermark */}
-      <WatermarkOverlay
-        challengeName="Rec North"
-        latitude={coords.latitude}
-        longitude={coords.longitude}
-      />
-
-      {/* Layer 3: UI Overlay */}
       <View style={styles.uiOverlay}>
-        {/* TOP BAR */}
         <View style={styles.topBar}>
           <View style={styles.topLeft}>
-            {/* REC indicator */}
-            {isRecording && (
-              <View style={styles.recRow}>
-                <View style={styles.recDot} />
-                <Text style={styles.recText}>REC</Text>
-              </View>
-            )}
-            {/* Watermark info pill */}
+            <View style={styles.recRow}>
+              <View style={styles.recDot} />
+              <Text style={styles.recText}>LIVE PROOF</Text>
+            </View>
             <View style={styles.infoPill}>
               <Text style={styles.infoText}>
-                Rec North •{' '}
-                {new Date().toLocaleTimeString('en-US', {
-                  hour: 'numeric',
-                  minute: '2-digit',
-                  hour12: true,
-                })}
+                Rec North • {new Date().toLocaleTimeString('en-US', TIME_FORMAT_OPTIONS)}
               </Text>
-              <Text style={styles.infoText}>
-                Lat {coords.latitude.toFixed(4)}, Long {coords.longitude.toFixed(4)}
-              </Text>
+              <Text style={styles.infoText}>Location is embedded in proof metadata only</Text>
             </View>
           </View>
 
           <View style={styles.topRight}>
-            {/* Session timer */}
-            <Text style={styles.sessionTimer}>{formatElapsed(elapsedMs)}</Text>
-            {/* Close button */}
-            <TouchableOpacity style={styles.closeBtn} onPress={handleClose} disabled={isRecording}>
+            <View style={styles.timerChip}>
+              <Text style={styles.timerChipLabel}>Session</Text>
+              <Text style={styles.sessionTimer}>{formatElapsed(elapsedMs)}</Text>
+            </View>
+            {pendingWorkoutPhotos.length > 0 ? (
+              <View style={styles.queueChip}>
+                <Text style={styles.queueChipText}>{pendingWorkoutPhotos.length} in queue</Text>
+              </View>
+            ) : null}
+            <HapticPressable
+              accessibilityLabel="Close camera"
+              feedbackType="light"
+              style={styles.closeBtn}
+              onPress={handleClose}
+              disabled={isSubmitting}
+            >
               <X color={COLORS.text.primary} size={22} strokeWidth={2} />
-            </TouchableOpacity>
+            </HapticPressable>
           </View>
         </View>
 
-        {/* CENTER: Brutalist hero text + viewfinder brackets */}
-        <View style={styles.centerOverlay} pointerEvents="none">
-          {/* Viewfinder corner brackets */}
-          <View style={styles.viewfinder}>
+        <View style={styles.centerOverlay} pointerEvents="box-none">
+          <View style={styles.viewfinder} pointerEvents="none">
             <View style={[styles.corner, styles.cornerTL]} />
             <View style={[styles.corner, styles.cornerTR]} />
             <View style={[styles.corner, styles.cornerBL]} />
             <View style={[styles.corner, styles.cornerBR]} />
           </View>
-          {/* Hero text */}
-          <View style={styles.heroTextContainer}>
-            <Text style={styles.heroText}>{'LIVE OR IT\nDIDN\u2019T\nHAPPEN'}</Text>
+          <View style={styles.hintCard}>
+            <Text style={styles.hintTitle}>Proof capture</Text>
+            <Text style={styles.hintBody}>
+              {isSessionReady
+                ? 'Minimum time met. Add photos to your session or finish from here.'
+                : `${Math.ceil(remainingReadySeconds / 60)}m left before you can end the workout.`}
+            </Text>
+            <Text style={styles.hintSub}>Use the timer screen for pause and full controls.</Text>
           </View>
         </View>
 
-        {/* SIDE CONTROLS (right side) */}
         <View style={styles.sideControls}>
-          <TouchableOpacity
+          <HapticPressable
+            accessibilityLabel="Flip camera"
+            feedbackType="light"
             style={styles.sideBtn}
             onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
           >
             <FlipHorizontal color={COLORS.brand.gold} size={22} strokeWidth={1.5} />
             <Text style={styles.sideBtnLabel}>Flip</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.sideBtn} onPress={() => setShowGrid((g) => !g)}>
+          </HapticPressable>
+          <HapticPressable
+            accessibilityLabel="Toggle grid overlay"
+            feedbackType="light"
+            style={styles.sideBtn}
+            onPress={() => setShowGrid((g) => !g)}
+          >
             <Grid3X3
               color={showGrid ? COLORS.brand.gold : COLORS.text.muted}
               size={22}
               strokeWidth={1.5}
             />
             <Text style={styles.sideBtnLabel}>Grid</Text>
-          </TouchableOpacity>
+          </HapticPressable>
         </View>
 
-        {/* BOTTOM BAR */}
         <View style={styles.bottomBar}>
-          {/* Camera meta labels */}
           <View style={styles.cameraMetaRow}>
-            <Text style={[styles.cameraMetaText, styles.cameraMetaGold]}>ISO 400</Text>
-            <Text style={styles.cameraMetaText}>1/125</Text>
-            <Text style={styles.cameraMetaText}>f 2.8</Text>
-            <Text style={styles.cameraMetaText}>4K 60</Text>
+            <Text style={[styles.cameraMetaText, styles.cameraMetaGold]}>PROOF</Text>
+            <Text style={styles.cameraMetaText}>STILL</Text>
+            <Text style={styles.cameraMetaText}>GEOFENCED</Text>
           </View>
 
-          {/* Shutter button */}
           <ShutterButton
             isReady={isSessionReady}
-            isRecording={isRecording}
+            isRecording={false}
             remainingReadySeconds={remainingReadySeconds}
-            onPress={startRecording}
+            onPress={captureAnytimePhoto}
           />
 
-          {/* Spacer for symmetry */}
           <View style={styles.bottomSpacer} />
         </View>
       </View>
 
-      {/* Grid overlay */}
       {showGrid && <GridOverlay />}
+
+      {capturedPhotoUri ? (
+        <View style={styles.reviewOverlay}>
+          <Image
+            source={{ uri: capturedPhotoUri }}
+            style={styles.reviewImage}
+            contentFit="cover"
+            placeholder={{ blurhash: LOCAL_PREVIEW_BLURHASH }}
+          />
+          <View style={styles.reviewPanel}>
+            <Text style={styles.reviewTitle}>Use this shot?</Text>
+            <View style={styles.reviewRow}>
+              <HapticPressable
+                accessibilityLabel="Retake photo"
+                feedbackType="light"
+                style={[styles.reviewBtn, styles.retakeBtn]}
+                onPress={() => setCapturedPhotoUri(null)}
+                disabled={isSubmitting}
+              >
+                <Text style={styles.retakeText}>Retake</Text>
+              </HapticPressable>
+              <HapticPressable
+                accessibilityLabel="Add photo to workout session"
+                feedbackType="medium"
+                style={[styles.reviewBtn, styles.addBtn]}
+                onPress={addCurrentToSession}
+                disabled={isSubmitting}
+              >
+                <Text style={styles.addText}>Add to session</Text>
+              </HapticPressable>
+            </View>
+            {isSessionReady ? (
+              <HapticPressable
+                accessibilityLabel="Finish workout and save all photos"
+                feedbackType="heavy"
+                style={[styles.reviewBtn, styles.finishBtn]}
+                onPress={finishWithCurrent}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <ActivityIndicator color={COLORS.text.inverse} />
+                ) : (
+                  <Text style={styles.finishText}>Finish workout with this photo</Text>
+                )}
+              </HapticPressable>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -238,7 +327,7 @@ function GridOverlay() {
 }
 
 const gridStyles = StyleSheet.create({
-  line: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.15)' },
+  line: { position: 'absolute', backgroundColor: COLORS.ui.overlayWhite15 },
   h1: { left: 0, right: 0, top: '33.3%', height: 1 },
   h2: { left: 0, right: 0, top: '66.6%', height: 1 },
   v1: { top: 0, bottom: 0, left: '33.3%', width: 1 },
@@ -248,7 +337,7 @@ const gridStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: COLORS.ui.black,
   },
   center: {
     alignItems: 'center',
@@ -277,8 +366,7 @@ const styles = StyleSheet.create({
     height: 100,
     top: 0,
     zIndex: 1,
-    backgroundColor: 'transparent',
-    // Gradient effect simulated via opacity — actual gradient needs LinearGradient
+    backgroundColor: COLORS.ui.transparent,
   },
   uiOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -317,11 +405,11 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   infoPill: {
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: COLORS.ui.overlayBlack45,
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(22,27,34,0.8)',
+    borderColor: COLORS.ui.overlayBorderDark80,
     alignSelf: 'flex-start',
   },
   infoText: {
@@ -334,19 +422,50 @@ const styles = StyleSheet.create({
   },
   topRight: {
     alignItems: 'flex-end',
-    gap: SPACING.sm,
+    gap: SPACING.xs,
+  },
+  timerChip: {
+    backgroundColor: COLORS.ui.overlayBlack45,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.ui.overlayWhite10,
+    alignItems: 'flex-end',
+  },
+  timerChipLabel: {
+    fontSize: 9,
+    color: COLORS.text.muted,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   sessionTimer: {
     fontFamily: TYPOGRAPHY.fonts.mono,
     fontSize: TYPOGRAPHY.sizes.small,
-    color: COLORS.text.secondary,
+    color: COLORS.brand.gold,
     letterSpacing: 1,
+    fontWeight: '800',
+  },
+  queueChip: {
+    backgroundColor: COLORS.ui.overlayBlack45,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.brand.green,
+  },
+  queueChipText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: COLORS.brand.green,
+    letterSpacing: 0.5,
   },
   closeBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: COLORS.ui.overlayBlack45,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -371,20 +490,34 @@ const styles = StyleSheet.create({
   cornerTR: { top: 0, right: 0, borderTopWidth: 2, borderRightWidth: 2 },
   cornerBL: { bottom: 0, left: 0, borderBottomWidth: 2, borderLeftWidth: 2 },
   cornerBR: { bottom: 0, right: 0, borderBottomWidth: 2, borderRightWidth: 2 },
-  heroTextContainer: {
-    transform: [{ rotate: '-5deg' }],
+  hintCard: {
+    width: '88%',
+    maxWidth: 340,
+    marginTop: 200,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.ui.overlayWhite10,
+    backgroundColor: COLORS.ui.overlayBlack45,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.lg,
+    gap: SPACING.sm,
   },
-  heroText: {
-    fontSize: 52,
-    fontWeight: '900',
-    color: COLORS.brand.red,
-    letterSpacing: -2,
-    lineHeight: 48,
-    textAlign: 'center',
-    textShadowColor: 'rgba(255,77,77,0.4)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 15,
+  hintTitle: {
+    fontSize: TYPOGRAPHY.sizes.micro,
+    color: COLORS.brand.gold,
     textTransform: 'uppercase',
+    letterSpacing: 2,
+    fontWeight: '800',
+  },
+  hintBody: {
+    fontSize: TYPOGRAPHY.sizes.small,
+    color: COLORS.text.secondary,
+    lineHeight: 20,
+  },
+  hintSub: {
+    fontSize: TYPOGRAPHY.sizes.micro,
+    color: COLORS.text.muted,
+    lineHeight: 16,
   },
   sideControls: {
     position: 'absolute',
@@ -398,17 +531,17 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 8,
-    backgroundColor: 'rgba(22,27,34,0.8)',
+    backgroundColor: COLORS.ui.overlayBorderDark80,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: COLORS.ui.overlayWhite10,
     gap: 2,
   },
   sideBtnLabel: {
     fontSize: 8,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.4)',
+    color: COLORS.ui.overlayWhite40,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -426,7 +559,7 @@ const styles = StyleSheet.create({
     fontFamily: TYPOGRAPHY.fonts.mono,
     fontSize: 10,
     fontWeight: '700',
-    color: '#555',
+    color: COLORS.ui.neutralMid,
     letterSpacing: 2,
     textTransform: 'uppercase',
   },
@@ -435,5 +568,69 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: SPACING.lg,
+  },
+  reviewOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: COLORS.bg.primary,
+    zIndex: 20,
+  },
+  reviewImage: {
+    flex: 1,
+    width: '100%',
+  },
+  reviewPanel: {
+    padding: SPACING.md,
+    gap: SPACING.md,
+    backgroundColor: COLORS.ui.overlayBlack45,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border.default,
+  },
+  reviewTitle: {
+    color: COLORS.text.primary,
+    fontWeight: '800',
+    fontSize: TYPOGRAPHY.sizes.body,
+    textAlign: 'center',
+    letterSpacing: 0.5,
+  },
+  reviewRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  reviewBtn: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+  },
+  retakeBtn: {
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.bg.secondary,
+  },
+  addBtn: {
+    backgroundColor: COLORS.brand.gold,
+  },
+  finishBtn: {
+    backgroundColor: COLORS.brand.green,
+    flex: undefined,
+    width: '100%',
+  },
+  retakeText: {
+    color: COLORS.text.primary,
+    fontWeight: '800',
+    fontSize: TYPOGRAPHY.sizes.small,
+  },
+  addText: {
+    color: COLORS.text.inverse,
+    fontWeight: '900',
+    fontSize: TYPOGRAPHY.sizes.small,
+  },
+  finishText: {
+    color: COLORS.text.inverse,
+    fontWeight: '900',
+    fontSize: TYPOGRAPHY.sizes.small,
+    textAlign: 'center',
   },
 });

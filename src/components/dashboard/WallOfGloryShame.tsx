@@ -19,42 +19,34 @@ interface WallOfGloryShameProps {
 
 function getStatus(member: ChallengeMember, proofs: ProofSubmission[]): MemberStatus {
   const todayProof = proofs.find((p) => p.user_id === member.user_id && p.status === 'approved');
-  if (todayProof && member.current_streak >= 3) return 'streak';
+  if (todayProof && (member.current_streak ?? 0) >= 3) return 'streak';
   if (todayProof) return 'verified';
-  if (member.fraud_count > 0) return 'fraud';
+  if (member.fraud_status && member.fraud_status !== 'clean') return 'fraud';
   return 'incomplete';
 }
 
-const BORDER_COLOR: Record<MemberStatus, string> = {
-  verified: COLORS.brand.green,
-  fraud: COLORS.brand.red,
-  streak: COLORS.brand.gold,
-  incomplete: COLORS.border.default,
-};
+function getRingStyle(status: MemberStatus) {
+  if (status === 'verified') return avatarStyles.avatarRingVerified;
+  if (status === 'fraud') return avatarStyles.avatarRingFraud;
+  if (status === 'streak') return avatarStyles.avatarRingStreak;
+  return avatarStyles.avatarRingIncomplete;
+}
 
-const GLOW_COLOR: Record<MemberStatus, string | null> = {
-  verified: 'rgba(61,214,140,0.3)',
-  fraud: 'rgba(255,77,77,0.25)',
-  streak: 'rgba(230,168,23,0.3)',
-  incomplete: null,
-};
+function getNameStyle(status: MemberStatus) {
+  if (status === 'verified') return avatarStyles.nameVerified;
+  if (status === 'fraud') return avatarStyles.nameFraud;
+  if (status === 'streak') return avatarStyles.nameStreak;
+  return avatarStyles.nameIncomplete;
+}
 
 function WallAvatar({ item }: { item: WallItem }) {
   const { member, status } = item;
-  const borderColor = BORDER_COLOR[status];
-  const glowColor = GLOW_COLOR[status];
   const displayName = member.users?.display_name ?? member.users?.username ?? 'Unknown';
   const avatarUri = member.users?.avatar_url;
 
   return (
     <View style={avatarStyles.wrapper}>
-      <View
-        style={[
-          avatarStyles.avatarRing,
-          { borderColor },
-          glowColor ? { shadowColor: glowColor, shadowRadius: 8, shadowOpacity: 1 } : null,
-        ]}
-      >
+      <View style={[avatarStyles.avatarRing, getRingStyle(status)]}>
         {avatarUri ? (
           <Image source={{ uri: avatarUri }} style={avatarStyles.image} />
         ) : (
@@ -77,16 +69,7 @@ function WallAvatar({ item }: { item: WallItem }) {
           </View>
         )}
       </View>
-      <ThemedText
-        variant="micro"
-        style={[
-          avatarStyles.name,
-          status === 'fraud' && { color: COLORS.brand.red },
-          status === 'streak' && { color: COLORS.brand.gold },
-          status === 'incomplete' && { color: COLORS.text.muted },
-        ]}
-        caps
-      >
+      <ThemedText variant="micro" style={[avatarStyles.name, getNameStyle(status)]} caps>
         {status === 'fraud' ? 'Fraud?' : displayName.split(' ')[0]}
       </ThemedText>
     </View>
@@ -117,7 +100,6 @@ export function WallOfGloryShame({ members, proofs }: WallOfGloryShameProps) {
       </ThemedText>
       <FlashList
         data={sorted}
-        estimatedItemSize={80}
         horizontal
         showsHorizontalScrollIndicator={false}
         renderItem={({ item }) => <WallAvatar item={item} />}
@@ -131,6 +113,7 @@ export function WallOfGloryShame({ members, proofs }: WallOfGloryShameProps) {
 const styles = StyleSheet.create({
   container: {
     gap: SPACING.sm,
+    paddingBottom: SPACING.xs,
   },
   sectionTitle: {
     color: COLORS.text.primary,
@@ -140,6 +123,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingRight: SPACING.md,
+    paddingLeft: SPACING.xs,
   },
 });
 
@@ -147,21 +131,42 @@ const avatarStyles = StyleSheet.create({
   wrapper: {
     alignItems: 'center',
     gap: 6,
-    marginRight: SPACING.md,
-    width: 64,
+    marginRight: SPACING.md + 2,
+    width: 72,
   },
   avatarRing: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     borderWidth: 3,
     overflow: 'hidden',
     shadowOffset: { width: 0, height: 0 },
   },
+  avatarRingVerified: {
+    borderColor: COLORS.brand.green,
+    shadowColor: COLORS.brand.greenGlow,
+    shadowRadius: 8,
+    shadowOpacity: 1,
+  },
+  avatarRingFraud: {
+    borderColor: COLORS.brand.red,
+    shadowColor: COLORS.brand.redGlow,
+    shadowRadius: 8,
+    shadowOpacity: 1,
+  },
+  avatarRingStreak: {
+    borderColor: COLORS.brand.gold,
+    shadowColor: COLORS.brand.goldGlow,
+    shadowRadius: 8,
+    shadowOpacity: 1,
+  },
+  avatarRingIncomplete: {
+    borderColor: COLORS.border.default,
+  },
   image: {
     width: '100%',
     height: '100%',
-    borderRadius: 26,
+    borderRadius: 30,
   },
   placeholder: {
     backgroundColor: COLORS.bg.elevated,
@@ -178,7 +183,7 @@ const avatarStyles = StyleSheet.create({
     inset: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: COLORS.ui.overlayBlack50,
   },
   fraudStampText: {
     fontSize: 9,
@@ -187,7 +192,7 @@ const avatarStyles = StyleSheet.create({
     letterSpacing: 1,
     transform: [{ rotate: '-6deg' }],
     textTransform: 'uppercase',
-    textShadowColor: 'rgba(255,77,77,0.5)',
+    textShadowColor: COLORS.ui.overlayRed50,
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 4,
   },
@@ -207,7 +212,17 @@ const avatarStyles = StyleSheet.create({
   },
   name: {
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
     textAlign: 'center',
+  },
+  nameVerified: {},
+  nameFraud: {
+    color: COLORS.brand.red,
+  },
+  nameStreak: {
+    color: COLORS.brand.gold,
+  },
+  nameIncomplete: {
+    color: COLORS.text.muted,
   },
 });

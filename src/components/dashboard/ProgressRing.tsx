@@ -1,16 +1,13 @@
-import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import Animated, { useSharedValue, useAnimatedProps, withSpring } from 'react-native-reanimated';
 import { ThemedText } from '@/components/ui/ThemedText';
 import { COLORS, SPACING } from '@/constants/tokens';
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
 const RING_SIZE = 280;
 const STROKE_WIDTH = 14;
+const LOOP_COLORS = [COLORS.brand.gold, COLORS.brand.green, COLORS.brand.red] as const;
+const TRACK_COLOR = COLORS.border.default;
 const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 interface ProgressRingProps {
   sessionsCompleted: number;
@@ -18,64 +15,91 @@ interface ProgressRingProps {
   fraudCount: number;
 }
 
+function ProgressArc({
+  cx,
+  cy,
+  circumference,
+  fraction,
+  stroke,
+}: {
+  cx: number;
+  cy: number;
+  circumference: number;
+  fraction: number;
+  stroke: string;
+}) {
+  if (fraction <= 0) return null;
+  const f = Math.min(1, fraction);
+  const strokeDashoffset = circumference * (1 - f);
+  return (
+    <Circle
+      cx={cx}
+      cy={cy}
+      r={RADIUS}
+      fill="transparent"
+      stroke={stroke}
+      strokeWidth={STROKE_WIDTH}
+      strokeDasharray={circumference}
+      strokeDashoffset={strokeDashoffset}
+      strokeLinecap="round"
+      transform={`rotate(-90 ${cx} ${cy})`}
+    />
+  );
+}
+
 export function ProgressRing({ sessionsCompleted, sessionsTotal, fraudCount }: ProgressRingProps) {
-  const progress = sessionsTotal > 0 ? sessionsCompleted / sessionsTotal : 0;
-  const animatedOffset = useSharedValue(CIRCUMFERENCE);
-
-  useEffect(() => {
-    const targetOffset = CIRCUMFERENCE * (1 - progress);
-    animatedOffset.value = withSpring(targetOffset, { damping: 20, stiffness: 120 });
-  }, [progress]);
-
-  const animatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: animatedOffset.value,
-  }));
-
+  const safeTotal = Math.max(1, sessionsTotal);
+  const r = sessionsCompleted;
+  const T = safeTotal;
+  const progress = r / T;
   const percentage = Math.round(progress * 100);
+  const overflow = Math.max(0, r - T);
+  const lapIndex = Math.floor(progress);
+  const currentLoopColor = LOOP_COLORS[Math.min(lapIndex, LOOP_COLORS.length - 1)];
+
+  const goldFraction = r <= 0 ? 0 : Math.min(1, r / T);
+  const greenFraction = r <= T ? 0 : Math.min(1, (r - T) / T);
+  const redFraction = r <= 2 * T ? 0 : Math.min(1, (r - 2 * T) / T);
+
   const cx = RING_SIZE / 2;
   const cy = RING_SIZE / 2;
+  const circumference = 2 * Math.PI * RADIUS;
 
   return (
     <View style={styles.container}>
       <Svg width={RING_SIZE} height={RING_SIZE} style={styles.svg}>
-        {/* Track (gray background) */}
         <Circle
           cx={cx}
           cy={cy}
           r={RADIUS}
           fill="transparent"
-          stroke="#30363D"
+          stroke={TRACK_COLOR}
           strokeWidth={STROKE_WIDTH}
+          opacity={0.35}
         />
-        {/* Red arc (incomplete — full circle behind gold) */}
-        <Circle
+        <ProgressArc
           cx={cx}
           cy={cy}
-          r={RADIUS}
-          fill="transparent"
-          stroke={COLORS.brand.red}
-          strokeWidth={STROKE_WIDTH}
-          strokeDasharray={CIRCUMFERENCE}
-          strokeDashoffset={0}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${cx} ${cy})`}
+          circumference={circumference}
+          fraction={goldFraction}
+          stroke={LOOP_COLORS[0]}
         />
-        {/* Gold arc (completed sessions) */}
-        <AnimatedCircle
+        <ProgressArc
           cx={cx}
           cy={cy}
-          r={RADIUS}
-          fill="transparent"
-          stroke={COLORS.brand.gold}
-          strokeWidth={STROKE_WIDTH}
-          strokeDasharray={CIRCUMFERENCE}
-          animatedProps={animatedProps}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${cx} ${cy})`}
+          circumference={circumference}
+          fraction={greenFraction}
+          stroke={LOOP_COLORS[1]}
+        />
+        <ProgressArc
+          cx={cx}
+          cy={cy}
+          circumference={circumference}
+          fraction={redFraction}
+          stroke={LOOP_COLORS[2]}
         />
       </Svg>
 
-      {/* Center text */}
       <View style={styles.centerContent}>
         <ThemedText variant="h1" style={styles.percentageText}>
           {percentage}%
@@ -91,6 +115,16 @@ export function ProgressRing({ sessionsCompleted, sessionsTotal, fraudCount }: P
         >
           {fraudCount === 0 ? '0 Frauds' : `${fraudCount} Fraud${fraudCount > 1 ? 's' : ''}`}
         </ThemedText>
+        {overflow > 0 ? (
+          <ThemedText variant="micro" color={COLORS.brand.gold} caps style={styles.overflowLabel}>
+            +{overflow} Over Goal
+          </ThemedText>
+        ) : null}
+        {lapIndex > 0 ? (
+          <ThemedText variant="micro" color={currentLoopColor} caps style={styles.loopLabel}>
+            Loop {lapIndex + 1}
+          </ThemedText>
+        ) : null}
       </View>
     </View>
   );
@@ -124,5 +158,15 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     opacity: 0.8,
     marginTop: 2,
+  },
+  overflowLabel: {
+    letterSpacing: 1.4,
+    marginTop: 2,
+    fontWeight: '800',
+  },
+  loopLabel: {
+    letterSpacing: 1.1,
+    marginTop: 2,
+    fontWeight: '800',
   },
 });

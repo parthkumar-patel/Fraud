@@ -7,6 +7,8 @@ import { MapPin, GraduationCap } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
 import { supabase } from '@/lib/supabase';
+import { useAuthStore } from '@/store/authStore';
+import { AuthEvents, track } from '@/lib/analytics';
 
 function GoogleIcon() {
   return (
@@ -34,26 +36,27 @@ const ssoStyles = StyleSheet.create({
   googleIconBg: {
     width: 36,
     height: 36,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.ui.white,
     borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  googleLetter: { fontSize: 18, fontWeight: '700', color: '#4285F4' },
+  googleLetter: { fontSize: 18, fontWeight: '700', color: COLORS.ui.googleBlue },
   appleIconBg: {
     width: 36,
     height: 36,
-    backgroundColor: '#000',
+    backgroundColor: COLORS.ui.black,
     borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  appleLetter: { fontSize: 20, color: '#fff' },
+  appleLetter: { fontSize: 20, color: COLORS.ui.white },
 });
 
 export default function SignUpScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { pendingAuthActionPath, setPendingAuthActionPath } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
 
   // Google sign-in uses OAuth — async is needed for supabase call
@@ -63,12 +66,17 @@ export default function SignUpScreen() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: 'fraud:///(tabs)',
+          redirectTo: 'fraud:///(onboarding)/intro',
           queryParams: { prompt: 'select_account' },
         },
       });
       if (error) throw error;
+      track(AuthEvents.signInSuccess, { method: 'google' });
     } catch (err) {
+      track(AuthEvents.signInFailed, {
+        method: 'google',
+        details: err instanceof Error ? err.message : 'unknown',
+      });
       Alert.alert('Sign in failed', err instanceof Error ? err.message : 'Please try again.');
     } finally {
       setIsLoading(false);
@@ -80,18 +88,32 @@ export default function SignUpScreen() {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
-        options: { redirectTo: 'fraud:///(tabs)' },
+        options: { redirectTo: 'fraud:///(onboarding)/intro' },
       });
       if (error) throw error;
+      track(AuthEvents.signInSuccess, { method: 'apple' });
     } catch (err) {
+      track(AuthEvents.signInFailed, {
+        method: 'apple',
+        details: err instanceof Error ? err.message : 'unknown',
+      });
       Alert.alert('Sign in failed', err instanceof Error ? err.message : 'Please try again.');
     } finally {
       setIsLoading(false);
     }
   }
 
-  function handleUBCEmail() {
+  function handleEmailSignUp() {
     router.push('/(auth)/email-sign-up');
+  }
+
+  function handleEmailSignIn() {
+    router.push('/(auth)/email-sign-in');
+  }
+
+  function handleAuthChoice() {
+    setPendingAuthActionPath(null);
+    router.push('/(auth)/auth-choice');
   }
 
   return (
@@ -107,8 +129,13 @@ export default function SignUpScreen() {
       <View style={styles.inner}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Join Rec North Rivals</Text>
-          <Text style={styles.headerSub}>{"Vancouver's Elite Fitness Underground"}</Text>
+          <View style={styles.authPill}>
+            <Text style={styles.authPillText}>AUTH ACCESS</Text>
+          </View>
+          <Text style={styles.headerTitle}>Sign In or Create Account</Text>
+          <Text style={styles.headerSub}>
+            {"Rec North Rivals • Vancouver's Elite Fitness Underground"}
+          </Text>
         </View>
 
         {/* Avatar ring illustration */}
@@ -136,7 +163,7 @@ export default function SignUpScreen() {
             disabled={isLoading}
           >
             <GoogleIcon />
-            <Text style={styles.ssoText}>CONTINUE WITH GOOGLE</Text>
+            <Text style={styles.ssoText}>SIGN IN WITH GOOGLE</Text>
           </HapticPressable>
 
           {Platform.OS === 'ios' && (
@@ -147,26 +174,40 @@ export default function SignUpScreen() {
               disabled={isLoading}
             >
               <AppleIcon />
-              <Text style={styles.ssoText}>CONTINUE WITH APPLE</Text>
+              <Text style={styles.ssoText}>SIGN IN WITH APPLE</Text>
             </HapticPressable>
           )}
 
           <HapticPressable
             feedbackType="light"
             style={[styles.ubcButton, isLoading && styles.disabled]}
-            onPress={handleUBCEmail}
+            onPress={handleEmailSignUp}
             disabled={isLoading}
           >
             <View style={styles.ubcIconBg}>
               <GraduationCap color={COLORS.brand.gold} size={20} strokeWidth={2} />
             </View>
-            <Text style={styles.ubcText}>USE UBC EMAIL</Text>
+            <Text style={styles.ubcText}>CREATE ACCOUNT WITH EMAIL</Text>
           </HapticPressable>
+
+          <HapticPressable style={styles.signInBtn} onPress={handleEmailSignIn}>
+            <Text style={styles.signInText}>Already have an account? Sign in with email</Text>
+          </HapticPressable>
+
+          {pendingAuthActionPath ? (
+            <Text style={styles.returnLabel}>
+              After auth, we will return you to your previous action.
+            </Text>
+          ) : (
+            <HapticPressable style={styles.signInBtn} onPress={handleAuthChoice}>
+              <Text style={styles.signInText}>Back to all auth options</Text>
+            </HapticPressable>
+          )}
         </View>
 
         {/* Footer notice */}
         <View style={[styles.footerNotice, { paddingBottom: insets.bottom + SPACING.lg }]}>
-          <MapPin color="#22c55e" size={14} />
+          <MapPin color={COLORS.brand.green} size={14} />
           <Text style={styles.footerText}>Auto-detects Rec North geofence • 4,209 members</Text>
         </View>
       </View>
@@ -196,6 +237,20 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     width: '100%',
   },
+  authPill: {
+    borderWidth: 1,
+    borderColor: COLORS.border.highlight,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    backgroundColor: COLORS.bg.secondary,
+  },
+  authPillText: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+  },
   headerTitle: {
     fontSize: TYPOGRAPHY.sizes.h1,
     fontWeight: '900',
@@ -204,15 +259,12 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: -0.5,
     textAlign: 'center',
-    textShadowColor: 'rgba(230,168,23,0.4)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 12,
   },
   headerSub: {
-    fontSize: TYPOGRAPHY.sizes.small,
+    fontSize: TYPOGRAPHY.sizes.micro,
     fontWeight: '700',
     color: COLORS.text.secondary,
-    letterSpacing: 2,
+    letterSpacing: 1.1,
     textTransform: 'uppercase',
     textAlign: 'center',
   },
@@ -227,7 +279,7 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: 'rgba(0,33,69,0.3)',
+    backgroundColor: COLORS.ui.overlayBlue30,
   },
   ringOuter: {
     width: 192,
@@ -251,13 +303,9 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     borderRadius: 80,
-    backgroundColor: 'rgba(61,214,140,0.1)',
+    backgroundColor: COLORS.ui.overlayGreen10,
     borderWidth: 2,
-    borderColor: 'rgba(61,214,140,0.5)',
-    shadowColor: '#22c55e',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
+    borderColor: COLORS.ui.overlayGreen50,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -281,20 +329,12 @@ const styles = StyleSheet.create({
     height: 48,
     top: 8,
     right: 8,
-    shadowColor: COLORS.brand.gold,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
   },
   floatingBottomLeft: {
     width: 56,
     height: 56,
     bottom: 8,
     left: 8,
-    shadowColor: COLORS.brand.blue,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
   },
   floatingMidLeft: {
     width: 40,
@@ -331,9 +371,9 @@ const styles = StyleSheet.create({
   },
   ubcButton: {
     height: 60,
-    backgroundColor: 'rgba(0,33,69,0.4)',
+    backgroundColor: COLORS.ui.overlayBlue40,
     borderWidth: 1,
-    borderColor: 'rgba(174,200,244,0.2)',
+    borderColor: COLORS.border.highlight,
     borderRadius: RADIUS.xl,
     flexDirection: 'row',
     alignItems: 'center',
@@ -370,5 +410,22 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
+  },
+  signInBtn: {
+    alignSelf: 'center',
+    paddingVertical: SPACING.sm,
+  },
+  signInText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  returnLabel: {
+    color: COLORS.brand.green,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '700',
+    textAlign: 'center',
+    letterSpacing: 0.4,
   },
 });

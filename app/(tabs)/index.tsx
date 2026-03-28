@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   ScrollView,
   View,
@@ -24,7 +23,10 @@ import { ProofFeedCard } from '@/components/dashboard/ProofFeedCard';
 import { ProofCTABar } from '@/components/dashboard/ProofCTABar';
 import { GeofenceEntryBanner } from '@/components/geofence/GeofenceEntryBanner';
 import { ThemedText } from '@/components/ui/ThemedText';
+import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, TYPOGRAPHY, RADIUS } from '@/constants/tokens';
+import { useAuthGate } from '@/hooks/useAuthGate';
+import type { ProofFeedItem } from '@/hooks/useProofFeed';
 
 // Hardcoded active challenge for Sprint S1
 // In S2, this will come from the user's active challenge query
@@ -43,39 +45,66 @@ const ACTIVE_CHALLENGE: {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user } = useAuthStore();
+  const { user, isGuest } = useAuthStore();
   const proofStore = useProofStore();
+  const { ensureAuthenticated } = useAuthGate();
 
-  const [bannerVisible, setBannerVisible] = useState(false);
+  const activeChallengeId = isGuest ? null : ACTIVE_CHALLENGE_ID;
 
-  // Geofence watcher
-  useGeofence(ACTIVE_CHALLENGE as never);
+  // Geofence watcher (authenticated users only)
+  useGeofence(isGuest ? null : (ACTIVE_CHALLENGE as never));
 
-  // Show banner when inside geofence
   const isInsideGeofence = proofStore.isInsideGeofence;
-  if (isInsideGeofence && !bannerVisible) {
-    setBannerVisible(true);
-  }
+  const workoutLogs = proofStore.workoutLogs;
 
   // Data queries
-  const { data: dashData, isLoading: dashLoading, refetch } = useDashboard(ACTIVE_CHALLENGE_ID);
-  const { data: memberData } = useChallengeMember(ACTIVE_CHALLENGE_ID);
-  const { data: proofFeed = [] } = useProofFeed(ACTIVE_CHALLENGE_ID);
-  const { data: activeSessions = [] } = useActiveSessions(ACTIVE_CHALLENGE_ID);
+  const { data: dashData, isLoading: dashLoading, refetch } = useDashboard(activeChallengeId);
+  const { data: memberData } = useChallengeMember(activeChallengeId);
+  const { data: proofFeed = [] } = useProofFeed(activeChallengeId);
+  const { data: activeSessions = [] } = useActiveSessions(activeChallengeId);
 
-  const sessionsCompleted = memberData?.sessions_completed ?? 0;
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const localTodayWorkouts = workoutLogs.filter(
+    (log) => log.challengeId === ACTIVE_CHALLENGE_ID && log.endedAt.slice(0, 10) === todayIso,
+  ).length;
+  const sessionsCompleted = Math.max(memberData?.sessions_completed ?? 0, localTodayWorkouts);
   const sessionsTotal = 4; // Sprint S1: 4 sessions per week
-  const fraudCount = memberData?.fraud_count ?? 0;
+  const fraudCount = memberData?.fraud_status && memberData.fraud_status !== 'clean' ? 1 : 0;
 
   const avatarUrl = user?.user_metadata?.['avatar_url'];
+  const localFeedItems: ProofFeedItem[] = workoutLogs
+    .filter((log) => log.challengeId === ACTIVE_CHALLENGE_ID)
+    .map((log) => {
+      const photos = log.photos.length > 0 ? log.photos : [];
+      const firstUri = photos[0]?.uri ?? null;
+      return {
+        id: `local-${log.id}`,
+        user_id: user?.id ?? 'local-user',
+        status: 'approved' as const,
+        session_date: log.endedAt.slice(0, 10),
+        media_duration_sec: log.durationMinutes * 60,
+        media_url: firstUri,
+        media_thumbnail_url: firstUri,
+        created_at: log.endedAt,
+        localPhotos: photos.length > 0 ? photos : null,
+        users: {
+          username: user?.user_metadata?.['username'] ?? user?.email ?? 'You',
+          display_name: user?.user_metadata?.['display_name'] ?? 'You',
+          avatar_url: avatarUrl ?? null,
+        },
+      };
+    });
+  const combinedFeed: ProofFeedItem[] = [...localFeedItems, ...proofFeed]
+    .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())
+    .filter((item, index, arr) => arr.findIndex((x) => x.id === item.id) === index);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* Geofence entry banner (absolute, slides from top) */}
       <GeofenceEntryBanner
         challengeName={ACTIVE_CHALLENGE.name}
-        visible={bannerVisible}
-        onDismiss={() => setBannerVisible(false)}
+        visible={isInsideGeofence}
+        onDismiss={() => {}}
       />
 
       {/* App Bar */}
@@ -106,6 +135,24 @@ export default function HomeScreen() {
           </View>
         </View>
       </View>
+
+      {isGuest ? (
+        <View style={styles.guestBanner}>
+          <ThemedText variant="micro" color={COLORS.brand.gold} caps>
+            Guest preview mode
+          </ThemedText>
+          <ThemedText variant="small" color={COLORS.text.secondary}>
+            Browse dashboards now. Sign in when you want to post proof, join challenges, or
+            personalize profile.
+          </ThemedText>
+          <HapticPressable
+            style={styles.guestBannerBtn}
+            onPress={() => ensureAuthenticated('/(tabs)/challenges')}
+          >
+            <Text style={styles.guestBannerBtnText}>Sign in to unlock full access</Text>
+          </HapticPressable>
+        </View>
+      ) : null}
 
       {/* Scrollable body */}
       <ScrollView
@@ -157,7 +204,7 @@ export default function HomeScreen() {
           <ThemedText variant="small" caps style={styles.sectionTitle}>
             Daily Proof Feed
           </ThemedText>
-          {proofFeed.length === 0 ? (
+          {combinedFeed.length === 0 ? (
             <View style={styles.emptyFeed}>
               <ThemedText variant="small" color={COLORS.text.muted}>
                 No proofs yet today. Be the first.
@@ -165,7 +212,7 @@ export default function HomeScreen() {
             </View>
           ) : (
             <View style={styles.feedList}>
-              {proofFeed.map((item) => (
+              {combinedFeed.map((item) => (
                 <ProofFeedCard key={item.id} item={item} />
               ))}
             </View>
@@ -209,7 +256,7 @@ const styles = StyleSheet.create({
     color: COLORS.brand.gold,
     letterSpacing: -0.5,
     textTransform: 'uppercase',
-    textShadowColor: 'rgba(230,168,23,0.5)',
+    textShadowColor: COLORS.ui.overlayGold50,
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 8,
   },
@@ -227,7 +274,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.bg.elevated,
     borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: 'rgba(230,168,23,0.2)',
+    borderColor: COLORS.ui.overlayGold20,
   },
   streakEmoji: {
     fontSize: 14,
@@ -288,6 +335,29 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: SPACING.sm,
+  },
+  guestBanner: {
+    marginHorizontal: SPACING.md,
+    marginTop: SPACING.md,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border.highlight,
+    borderRadius: RADIUS.card,
+    backgroundColor: COLORS.bg.secondary,
+    gap: SPACING.xs,
+  },
+  guestBannerBtn: {
+    marginTop: SPACING.xs,
+    height: 38,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.bg.elevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guestBannerBtnText: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '800',
   },
   sectionTitle: {
     color: COLORS.text.primary,

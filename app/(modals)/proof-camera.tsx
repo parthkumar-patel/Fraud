@@ -15,14 +15,14 @@ import { ProofCamera } from '@/components/camera/ProofCamera';
  */
 export default function ProofCameraModal() {
   const router = useRouter();
-  const { cameraSessionToken, isInsideGeofence } = useProofStore();
+  const { isInsideGeofence } = useProofStore();
 
-  // Security guard — must have a valid camera session token
+  // Guard — user must still be in-zone.
   useEffect(() => {
-    if (!cameraSessionToken || !isInsideGeofence) {
+    if (!isInsideGeofence) {
       router.back();
     }
-  }, [cameraSessionToken, isInsideGeofence, router]);
+  }, [isInsideGeofence, router]);
 
   // Block screen capture for the lifetime of this modal
   useEffect(() => {
@@ -32,7 +32,7 @@ export default function ProofCameraModal() {
     };
   }, []);
 
-  if (!cameraSessionToken || !isInsideGeofence) {
+  if (!isInsideGeofence) {
     return <View style={styles.blank} />;
   }
 
