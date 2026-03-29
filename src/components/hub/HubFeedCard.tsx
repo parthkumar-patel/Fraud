@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Camera, Clock3, Sparkles, Video } from 'lucide-react-native';
+import { Camera, Clock3, ShieldAlert, Sparkles, Video } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import type { HubFeedItem } from '@/hooks/useHubFeed';
+import { useFlagFraudVote } from '@/hooks/useFlagFraudVote';
 
 const HERO_BLURHASH = 'L23I?w00~qRjM{IUWBj[00%M{';
 const REACTION_OPTIONS = [
@@ -75,6 +76,7 @@ function getFallbackCaption(item: HubFeedItem) {
 
 export function HubFeedCard({ item }: { item: HubFeedItem }) {
   const [selectedReaction, setSelectedReaction] = useState<string | null>(null);
+  const flagFraudVote = useFlagFraudVote();
 
   const displayName = item.users?.display_name ?? item.users?.username ?? 'Pack member';
   const durationLabel = formatDuration(item.media_duration_sec);
@@ -90,6 +92,51 @@ export function HubFeedCard({ item }: { item: HubFeedItem }) {
   }, [item.badgeLabel]);
 
   const MediaIcon = mediaIcon;
+  const fraudActionLabel =
+    item.badgeLabel === 'FRAUD'
+      ? 'Fraud confirmed'
+      : item.flaggedByMe
+        ? `Flagged by you${item.fraudVoteCount > 1 ? ` · ${item.fraudVoteCount} votes` : ''}`
+        : item.fraudVoteCount > 0
+          ? `Flag as Fraud · ${item.fraudVoteCount} votes`
+          : 'Flag as Fraud';
+
+  function confirmFraudFlag() {
+    if (item.badgeLabel === 'FRAUD' || item.flaggedByMe) {
+      return;
+    }
+
+    Alert.alert(
+      'Flag this proof as fraud?',
+      'This records one fraud vote for the current proof. You can only cast this vote once.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Flag proof',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const result = await flagFraudVote.mutateAsync({
+                challengeId: item.challenge_id,
+                proofId: item.id,
+              });
+
+              if (result.alreadyFlagged) {
+                Alert.alert('Already flagged', 'You have already flagged this proof.');
+              }
+            } catch (error) {
+              Alert.alert(
+                'Flag failed',
+                error instanceof Error
+                  ? error.message
+                  : 'The proof could not be flagged right now.',
+              );
+            }
+          },
+        },
+      ],
+    );
+  }
 
   return (
     <View style={[styles.card, { borderColor: badge.border, shadowColor: badge.glow }]}>
@@ -174,6 +221,22 @@ export function HubFeedCard({ item }: { item: HubFeedItem }) {
             );
           })}
         </View>
+
+        <HapticPressable
+          accessibilityLabel={fraudActionLabel}
+          feedbackType={item.flaggedByMe || item.badgeLabel === 'FRAUD' ? 'light' : 'warning'}
+          style={[
+            styles.fraudAction,
+            (item.flaggedByMe || item.badgeLabel === 'FRAUD') && styles.fraudActionActive,
+          ]}
+          disabled={flagFraudVote.isPending || item.flaggedByMe || item.badgeLabel === 'FRAUD'}
+          onPress={confirmFraudFlag}
+        >
+          <ShieldAlert color={COLORS.brand.red} size={14} strokeWidth={2} />
+          <Text style={styles.fraudActionText}>
+            {flagFraudVote.isPending ? 'Flagging…' : fraudActionLabel}
+          </Text>
+        </HapticPressable>
       </View>
     </View>
   );
@@ -366,6 +429,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: SPACING.sm,
+  },
+  fraudAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border.fraud,
+    backgroundColor: COLORS.ui.transparent,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  fraudActionActive: {
+    backgroundColor: COLORS.ui.overlayRed40,
+  },
+  fraudActionText: {
+    color: COLORS.brand.red,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '900',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
   },
   reactionChip: {
     flexDirection: 'row',
