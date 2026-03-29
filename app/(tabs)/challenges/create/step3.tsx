@@ -29,6 +29,7 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import {
   CHALLENGE_STAKE_PRESETS,
+  buildChallengeInviteDeepLink,
   buildChallengeInviteLink,
   createChallengeInviteCode,
   getStakeDescription,
@@ -149,9 +150,10 @@ export default function CreateChallengeStep3Screen() {
   }
 
   async function shareInviteLink() {
+    const appLink = buildChallengeInviteDeepLink(inviteCode);
     try {
       await Share.share({
-        message: `Join my FRAUD pack: ${inviteLink}`,
+        message: `Join my FRAUD pack: ${inviteLink}\nIf you already have the app, open: ${appLink}`,
         url: inviteLink,
       });
     } catch {

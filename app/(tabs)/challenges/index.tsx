@@ -148,11 +148,8 @@ export default function ChallengesScreen() {
   }
 
   function handleJoinPress() {
-    if (!ensureAuthenticated('/(tabs)/challenges')) return;
-    Alert.alert(
-      'Join by code',
-      'Invite-link and join-by-code support is the next connection point after this shell.',
-    );
+    if (!ensureAuthenticated('/(tabs)/challenges/join')) return;
+    router.push('/(tabs)/challenges/join');
   }
 
   function handleOpenPack(packId: string) {

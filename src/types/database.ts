@@ -1033,7 +1033,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      join_challenge_invite: {
+        Args: {
+          invite_code_input: string
+        }
+        Returns: {
+          challenge_id: string
+          joined: boolean
+          already_member: boolean
+          invite_code: string
+        }[]
+      }
+      preview_challenge_invite: {
+        Args: {
+          invite_code_input: string
+        }
+        Returns: {
+          challenge_id: string
+          name: string
+          description: string | null
+          geofence_name: string | null
+          sessions_per_week: number
+          min_session_minutes: number
+          duration_type: string
+          strict_mode: boolean | null
+          member_count: number
+          invite_code: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

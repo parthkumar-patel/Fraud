@@ -44,10 +44,11 @@ export function useAuthGuard() {
     const inTabsGroup = segments[0] === '(tabs)';
     const inOnboardingGroup = segments[0] === '(onboarding)';
     const inModalGroup = segments[0] === '(modals)';
-    const isAllowedForGuest = inTabsGroup || inModalGroup;
+    const inJoinRoute = segments[0] === 'join';
+    const isAllowedForGuest = inTabsGroup || inModalGroup || inJoinRoute;
 
     if (!session && !isGuest) {
-      if (!inAuthGroup) {
+      if (!inAuthGroup && !inJoinRoute) {
         router.replace('/(auth)');
       }
       return;

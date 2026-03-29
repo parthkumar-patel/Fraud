@@ -28,6 +28,7 @@ export const CHALLENGE_STAKE_PRESETS: ChallengeStakePreset[] = [
 
 const INVITE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DEFAULT_JOIN_HOST = 'https://fraud.app/join';
+const DEFAULT_APP_JOIN_SCHEME = 'fraud://join';
 
 export function createChallengeInviteCode(length = 8) {
   let code = '';
@@ -40,6 +41,10 @@ export function createChallengeInviteCode(length = 8) {
 
 export function buildChallengeInviteLink(inviteCode: string) {
   return `${DEFAULT_JOIN_HOST}/${inviteCode}`;
+}
+
+export function buildChallengeInviteDeepLink(inviteCode: string) {
+  return `${DEFAULT_APP_JOIN_SCHEME}/${inviteCode}`;
 }
 
 export function getChallengeEndDate(durationType: ChallengeDurationType, from = new Date()) {
