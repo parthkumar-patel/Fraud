@@ -104,6 +104,8 @@ export function useHubChat(challengeId: string | null) {
     queryKey: queryKeys.hubChat(challengeId),
     enabled: !!challengeId,
     staleTime: 0,
+    refetchOnReconnect: true,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       if (!challengeId) return [];
 

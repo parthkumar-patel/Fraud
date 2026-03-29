@@ -4,6 +4,7 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -84,6 +85,7 @@ export default function JoinChallengeScreen() {
     <KeyboardAvoidingView
       style={[styles.root, { paddingTop: insets.top }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={insets.top + 48}
     >
       <View style={styles.appBar}>
         <HapticPressable accessibilityLabel="Back to challenges" onPress={goBack}>
@@ -101,7 +103,13 @@ export default function JoinChallengeScreen() {
         </View>
       </View>
 
-      <View style={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.hero}>
           <Text style={styles.stepLabel}>Invite Entry</Text>
           <Text style={styles.title}>Join a Pack</Text>
@@ -212,13 +220,13 @@ export default function JoinChallengeScreen() {
             </Text>
           </View>
         ) : null}
-      </View>
+      </ScrollView>
 
       <View
         style={[
           styles.footer,
           {
-            paddingBottom: tabBarHeight + insets.bottom + 10,
+            paddingBottom: tabBarHeight + 10,
           },
         ]}
       >
@@ -286,10 +294,13 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   content: {
-    flex: 1,
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.xl,
+    paddingBottom: SPACING.xl,
     gap: SPACING.lg,
+  },
+  scroll: {
+    flex: 1,
   },
   hero: {
     gap: 8,

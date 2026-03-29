@@ -93,6 +93,8 @@ export function useMyPacks() {
     queryKey: queryKeys.challengesList(user?.id),
     enabled: !!user?.id && !isGuest,
     staleTime: 60_000,
+    refetchOnReconnect: true,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       if (!user?.id) return [];
 

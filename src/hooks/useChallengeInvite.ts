@@ -40,6 +40,8 @@ export function useChallengeInvitePreview(inviteCode: string, enabled = true) {
     queryKey: ['challengeInvitePreview', normalizedCode],
     enabled: enabled && normalizedCode.length >= 6,
     staleTime: 30_000,
+    refetchOnReconnect: true,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('preview_challenge_invite', {
         invite_code_input: normalizedCode,

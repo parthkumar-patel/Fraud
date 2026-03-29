@@ -1,4 +1,13 @@
-import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useMemo, type PropsWithChildren, type ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -117,7 +126,11 @@ export function HubPackScaffold({
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <KeyboardAvoidingView
+      style={[styles.root, { paddingTop: insets.top }]}
+      behavior={Platform.OS === 'ios' && footer ? 'padding' : undefined}
+      keyboardVerticalOffset={footer ? insets.top + 64 : 0}
+    >
       <View style={styles.appBar}>
         <View style={styles.appBarLeft}>
           <HapticPressable style={styles.iconBtn} onPress={openQuickMenu}>
@@ -147,10 +160,11 @@ export function HubPackScaffold({
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={{
-          paddingBottom: tabBarHeight + insets.bottom + 28 + footerInset,
+          paddingBottom: tabBarHeight + 28 + footerInset,
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       >
         <View style={styles.packHeader}>
           <View style={styles.packHeaderCard}>
@@ -280,14 +294,14 @@ export function HubPackScaffold({
             {
               left: SPACING.lg,
               right: SPACING.lg,
-              bottom: tabBarHeight + insets.bottom + SPACING.sm,
+              bottom: tabBarHeight + SPACING.sm,
             },
           ]}
         >
           {footer}
         </View>
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

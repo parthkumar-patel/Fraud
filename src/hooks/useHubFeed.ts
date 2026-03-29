@@ -83,6 +83,8 @@ export function useHubFeed(challengeId: string | null) {
     queryKey: queryKeys.hubFeed(challengeId),
     enabled: !!challengeId,
     staleTime: 0,
+    refetchOnReconnect: true,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       if (!challengeId) return [];
 
