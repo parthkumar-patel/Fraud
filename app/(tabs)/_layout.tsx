@@ -61,6 +61,20 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="hub/[id]"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="hub/[id]/[tab]"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
         name="ranks"
         options={{
           title: 'Ranks',
