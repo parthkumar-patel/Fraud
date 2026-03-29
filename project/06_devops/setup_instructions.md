@@ -125,6 +125,7 @@ eas build:configure
 
 # FRAUD uses these EAS profiles:
 # development            -> shared dev-client base profile
+#                        -> standard physical iPhone dev-client build
 # development-simulator  -> iOS Simulator dev-client build
 # development-android    -> Android dev build as apk
 # preview                -> shared internal preview base profile
@@ -141,6 +142,7 @@ eas build:configure
 Build commands used in this repo:
 
 ```bash
+eas build --platform ios --profile development
 eas build --platform ios --profile development-simulator
 eas build --platform android --profile development-android
 eas build --platform ios --profile preview-simulator
@@ -160,8 +162,25 @@ npm install --legacy-peer-deps
 
 iOS dev-client reminder:
 
-- `npm run ios:device` only works after a dev client build with bundle ID `com.fraudapp.fraud` is installed on the simulator or device
+- `npm run ios:device` is the default physical iPhone dev-client command in this repo
+- it runs Expo in `--dev-client --lan` mode
+- use `eas build --platform ios --profile development` for the real device build
 - Adding `expo-dev-client` to dependencies does not install the app by itself
+- if LAN is blocked, use `npm run ios:tunnel` as a fallback
+
+Recommended QA loop on physical iPhone:
+
+```bash
+eas build --platform ios --profile development
+npm run ios:device
+```
+
+Device checklist:
+
+- iPhone and Mac on the same Wi-Fi
+- open the installed `FRAUD` dev client, not Expo Go
+- enable Local Network permission for the app if prompted
+- disable VPN if Metro discovery fails on LAN
 
 ---
 

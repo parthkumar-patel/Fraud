@@ -22,6 +22,7 @@ npm install --legacy-peer-deps
 Use these profiles for the current dev and preview setups:
 
 ```bash
+eas build --platform ios --profile development
 eas build --platform ios --profile development-simulator
 eas build --platform android --profile development-android
 eas build --platform ios --profile preview-simulator
@@ -31,6 +32,7 @@ eas build --platform android --profile preview-android
 Notes:
 
 - `development` is the shared base dev-client profile
+- `development` is the standard profile for a physical iPhone dev client
 - `development-simulator` is for iOS Simulator builds
 - `development-android` produces an Android `apk`
 - `preview` is the shared internal preview profile
@@ -39,6 +41,19 @@ Notes:
 
 ### iOS Dev Client Reminder
 
-`npm run ios:device` expects a development build with bundle identifier `com.fraudapp.fraud` to already be installed on the simulator or device.
+`npm run ios:device` is the canonical command for a physical iPhone dev-client session. It starts Expo in `--dev-client --lan` mode and expects a development build with bundle identifier `com.fraudapp.fraud` to already be installed on the device.
 
 Installing `expo-dev-client` in `package.json` is not enough by itself. You still need to build and install the dev client app.
+
+Typical device loop:
+
+```bash
+eas build --platform ios --profile development
+npm run ios:device
+```
+
+If LAN is blocked by VPN, firewall, or network policy, use the fallback:
+
+```bash
+npm run ios:tunnel
+```
