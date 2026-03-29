@@ -349,6 +349,45 @@ export type Database = {
           },
         ]
       }
+      message_reactions: {
+        Row: {
+          created_at: string | null
+          emoji: string
+          id: string
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          emoji: string
+          id?: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          emoji?: string
+          id?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "pack_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pack_messages: {
         Row: {
           challenge_id: string
@@ -358,6 +397,8 @@ export type Database = {
           is_system_message: boolean | null
           media_type: string | null
           media_url: string | null
+          message_type: string
+          metadata: Json
           reactions: Json | null
           reply_to_id: string | null
           system_event_type: string | null
@@ -371,6 +412,8 @@ export type Database = {
           is_system_message?: boolean | null
           media_type?: string | null
           media_url?: string | null
+          message_type?: string
+          metadata?: Json
           reactions?: Json | null
           reply_to_id?: string | null
           system_event_type?: string | null
@@ -384,6 +427,8 @@ export type Database = {
           is_system_message?: boolean | null
           media_type?: string | null
           media_url?: string | null
+          message_type?: string
+          metadata?: Json
           reactions?: Json | null
           reply_to_id?: string | null
           system_event_type?: string | null
@@ -558,6 +603,7 @@ export type Database = {
       }
       proof_submissions: {
         Row: {
+          caption: string | null
           challenge_id: string
           client_timestamp: string | null
           created_at: string | null
@@ -592,6 +638,7 @@ export type Database = {
           xp_awarded: number | null
         }
         Insert: {
+          caption?: string | null
           challenge_id: string
           client_timestamp?: string | null
           created_at?: string | null
@@ -626,6 +673,7 @@ export type Database = {
           xp_awarded?: number | null
         }
         Update: {
+          caption?: string | null
           challenge_id?: string
           client_timestamp?: string | null
           created_at?: string | null

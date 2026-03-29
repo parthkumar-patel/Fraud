@@ -75,18 +75,22 @@ export default function HomeScreen() {
       const firstUri = photos[0]?.uri ?? null;
       return {
         id: `local-${log.id}`,
+        challenge_id: ACTIVE_CHALLENGE_ID,
         user_id: user?.id ?? 'local-user',
+        member_id: null,
         status: 'approved' as const,
         session_date: log.endedAt.slice(0, 10),
         media_duration_sec: log.durationMinutes * 60,
         media_url: firstUri,
         media_thumbnail_url: firstUri,
+        media_type: 'photo',
         created_at: log.endedAt,
         caption: log.caption ?? null,
         localPhotos: photos.length > 0 ? photos : null,
         localLogId: log.id,
         isLocal: true,
         users: {
+          id: user?.id ?? 'local-user',
           username: user?.user_metadata?.['username'] ?? user?.email ?? 'You',
           display_name: user?.user_metadata?.['display_name'] ?? 'You',
           avatar_url: avatarUrl ?? null,

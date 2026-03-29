@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useProofStore } from '@/store/proofStore';
 import { useAuthStore } from '@/store/authStore';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface SubmitProofParams {
   videoUri: string;
@@ -82,9 +83,11 @@ export function useSubmitProof() {
 
       // Invalidate dashboard + proof feed queries
       if (activeSessionChallengeId) {
-        queryClient.invalidateQueries({ queryKey: ['dashboard', activeSessionChallengeId] });
-        queryClient.invalidateQueries({ queryKey: ['proofFeed', activeSessionChallengeId] });
-        queryClient.invalidateQueries({ queryKey: ['challengeMember', activeSessionChallengeId] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard(activeSessionChallengeId) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.proofFeed(activeSessionChallengeId) });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.challengeMember(activeSessionChallengeId, session?.user.id),
+        });
       }
     },
 
