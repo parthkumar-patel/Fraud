@@ -100,6 +100,7 @@ export function useSendHubMessage() {
         authorLabel,
         isOwn: true,
         normalizedType: messageType,
+        reactionChips: [],
       };
 
       queryClient.setQueryData<HubChatMessage[]>(queryKeys.hubChat(challengeId), [

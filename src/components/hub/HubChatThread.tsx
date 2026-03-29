@@ -1,8 +1,9 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { ShieldAlert, Sparkles, Upload, Users } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
+import { HubMessageReactions } from '@/components/hub/HubMessageReactions';
 import { HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import { useHubPackContext } from '@/components/hub/HubPackContext';
 import { type HubChatMessage, useHubChat } from '@/hooks/useHubChat';
@@ -133,6 +134,7 @@ export function HubChatThread({
     errorMessage,
   } = useHubPackContext();
   const chatQuery = useHubChat(packId);
+  const [pickerMessageId, setPickerMessageId] = useState<string | null>(null);
 
   const timeline = useMemo(() => buildTimeline(chatQuery.data ?? []), [chatQuery.data]);
   const replyLookup = useMemo(
@@ -184,7 +186,7 @@ export function HubChatThread({
         icon="panel"
         title="No messages yet"
         body="This pack is live, but the channel is still quiet. Launch, join, and proof-share events will start the thread."
-        cta="Composer lands in the next slice"
+        cta="Send the first message to wake the pack"
       />
     );
   }
@@ -257,6 +259,7 @@ export function HubChatThread({
           ? (replyLookup.get(message.reply_to_id) ?? null)
           : null;
         const isReplySelected = replyTargetId === message.id;
+        const isPickerOpen = pickerMessageId === message.id;
 
         return (
           <Fragment key={entry.key}>
@@ -337,6 +340,16 @@ export function HubChatThread({
                     </Text>
                   </HapticPressable>
                 </View>
+                <HubMessageReactions
+                  challengeId={packId}
+                  isOwn={message.isOwn}
+                  isPickerOpen={isPickerOpen}
+                  messageId={message.id}
+                  onTogglePicker={() =>
+                    setPickerMessageId((current) => (current === message.id ? null : message.id))
+                  }
+                  reactionChips={message.reactionChips}
+                />
               </View>
 
               {message.isOwn ? (
