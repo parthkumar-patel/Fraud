@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { HubPackProvider } from '@/components/hub/HubPackContext';
+import { HubChatThread } from '@/components/hub/HubChatThread';
 import { HubPackScaffold, HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import type { HubTabSlug } from '@/store/challengeHubStore';
 
@@ -26,11 +27,10 @@ export default function HubPackTabScreen() {
       case 'chat':
         return {
           title: 'Pack Chat',
-          subtitle: 'Realtime member chat is the next slice landing on top of this shell.',
-          cardTitle: 'Chat channel is ready for message wiring',
-          cardBody:
-            'The pack container, pack identity, and chat route are now stable. Message history, pinned rules, and reactions land in the next tasks.',
-          cardCta: 'Next task: live message stream',
+          subtitle: 'Realtime member chat, system calls, and proof-share events live here.',
+          cardTitle: '',
+          cardBody: '',
+          cardCta: '',
           icon: 'panel' as const,
         };
       case 'feed':
@@ -83,13 +83,18 @@ export default function HubPackTabScreen() {
         activeTab={activeTab}
         title={screenCopy.title}
         subtitle={screenCopy.subtitle}
+        hideSectionHead={activeTab === 'chat'}
       >
-        <HubPlaceholderCard
-          icon={screenCopy.icon}
-          title={screenCopy.cardTitle}
-          body={screenCopy.cardBody}
-          cta={screenCopy.cardCta}
-        />
+        {activeTab === 'chat' ? (
+          <HubChatThread />
+        ) : (
+          <HubPlaceholderCard
+            icon={screenCopy.icon}
+            title={screenCopy.cardTitle}
+            body={screenCopy.cardBody}
+            cta={screenCopy.cardCta}
+          />
+        )}
       </HubPackScaffold>
     </HubPackProvider>
   );

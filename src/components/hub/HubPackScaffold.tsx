@@ -67,12 +67,14 @@ export function HubPackScaffold({
   children,
   pinnedRuleLabel,
   tabBadges,
+  hideSectionHead,
 }: PropsWithChildren<{
   activeTab: HubTabSlug;
   title: string;
   subtitle: string;
   pinnedRuleLabel?: string;
   tabBadges?: Partial<Record<HubTabSlug, HubTabBadge>>;
+  hideSectionHead?: boolean;
 }>) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -263,12 +265,16 @@ export function HubPackScaffold({
           </View>
         </View>
 
-        <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>{title}</Text>
-          <Text style={styles.sectionSub}>{subtitle}</Text>
-        </View>
+        {!hideSectionHead ? (
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>{title}</Text>
+            <Text style={styles.sectionSub}>{subtitle}</Text>
+          </View>
+        ) : null}
 
-        <View style={styles.contentWrap}>{children}</View>
+        <View style={[styles.contentWrap, hideSectionHead && styles.contentWrapCompact]}>
+          {children}
+        </View>
       </ScrollView>
     </View>
   );
@@ -654,6 +660,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.lg,
     gap: SPACING.md,
+  },
+  contentWrapCompact: {
+    paddingTop: SPACING.md,
   },
   placeholderCard: {
     borderRadius: RADIUS.card,
