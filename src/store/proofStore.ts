@@ -16,6 +16,7 @@ export interface WorkoutLogEntry {
   endedAt: string;
   durationMinutes: number;
   photos: WorkoutPhoto[];
+  caption?: string | null;
   /** @deprecated Use photos[] — kept for AsyncStorage migration */
   photoUri?: string;
 }
@@ -45,6 +46,7 @@ function migrateWorkoutLogs(raw: unknown): WorkoutLogEntry[] {
           endedAt,
           durationMinutes: Number(e.durationMinutes) || 0,
           photos,
+          caption: typeof e.caption === 'string' ? e.caption : null,
         },
       ];
     }
@@ -57,6 +59,7 @@ function migrateWorkoutLogs(raw: unknown): WorkoutLogEntry[] {
         endedAt,
         durationMinutes: Number(e.durationMinutes) || 0,
         photos: legacyUri ? [{ uri: legacyUri, takenAt: endedAt }] : [],
+        caption: typeof e.caption === 'string' ? e.caption : null,
       },
     ];
   });
@@ -86,6 +89,9 @@ interface ProofStore {
   addPendingWorkoutPhoto: (photo: WorkoutPhoto) => void;
   clearPendingWorkoutPhotos: () => void;
   finishWorkoutSession: (photos: WorkoutPhoto[]) => void;
+  discardWorkoutSession: () => void;
+  removeWorkoutLog: (logId: string) => void;
+  updateWorkoutLogCaption: (logId: string, caption: string) => void;
   setInsideGeofence: (inside: boolean) => void;
 }
 
@@ -183,11 +189,40 @@ export const useProofStore = create<ProofStore>()(
                 endedAt: endedAt.toISOString(),
                 durationMinutes,
                 photos,
+                caption: null,
               },
               ...state.workoutLogs,
             ].slice(0, 10),
           };
         }),
+
+      discardWorkoutSession: () =>
+        set({
+          cameraSessionToken: null,
+          sessionId: null,
+          activeSessionChallengeId: null,
+          sessionStartedAt: null,
+          workoutPausedAt: null,
+          workoutPausedTotalMs: 0,
+          pendingWorkoutPhotos: [],
+        }),
+
+      removeWorkoutLog: (logId) =>
+        set((state) => ({
+          workoutLogs: state.workoutLogs.filter((log) => log.id !== logId),
+        })),
+
+      updateWorkoutLogCaption: (logId, caption) =>
+        set((state) => ({
+          workoutLogs: state.workoutLogs.map((log) =>
+            log.id === logId
+              ? {
+                  ...log,
+                  caption: caption.trim() ? caption.trim() : null,
+                }
+              : log,
+          ),
+        })),
 
       setInsideGeofence: (inside) => set({ isInsideGeofence: inside }),
     }),

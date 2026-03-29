@@ -123,16 +123,64 @@ npx supabase gen types typescript --linked > src/types/database.ts
 eas login
 eas build:configure
 
-# This creates eas.json with 3 profiles:
-# development → for testing on device
-# preview → for TestFlight / internal track
-# production → for App Store / Play Store
+# FRAUD uses these EAS profiles:
+# development            -> shared dev-client base profile
+#                        -> standard physical iPhone dev-client build
+# development-simulator  -> iOS Simulator dev-client build
+# development-android    -> Android dev build as apk
+# preview                -> shared internal preview base profile
+# preview-simulator      -> iOS Simulator preview build
+# preview-android        -> Android preview build as apk
+# production             -> production store build
 ```
 
 1. Go to [expo.dev](https://expo.dev) → Create a new project
 2. Note your **Expo Project ID** (slug)
 3. iOS: Set bundle ID `com.fraudapp.fraud` (or your choice)
 4. Android: Set package `com.fraudapp.fraud`
+
+Build commands used in this repo:
+
+```bash
+eas build --platform ios --profile development
+eas build --platform ios --profile development-simulator
+eas build --platform android --profile development-android
+eas build --platform ios --profile preview-simulator
+eas build --platform android --profile preview-android
+```
+
+Important package-manager note:
+
+- This repo uses `npm`
+- Keep `package-lock.json`
+- Remove `yarn.lock` if it appears
+- If `npm install` fails on the current RNMapbox peer conflict, use:
+
+```bash
+npm install --legacy-peer-deps
+```
+
+iOS dev-client reminder:
+
+- `npm run ios:device` is the default physical iPhone dev-client command in this repo
+- it runs Expo in `--dev-client --lan` mode
+- use `eas build --platform ios --profile development` for the real device build
+- Adding `expo-dev-client` to dependencies does not install the app by itself
+- if LAN is blocked, use `npm run ios:tunnel` as a fallback
+
+Recommended QA loop on physical iPhone:
+
+```bash
+eas build --platform ios --profile development
+npm run ios:device
+```
+
+Device checklist:
+
+- iPhone and Mac on the same Wi-Fi
+- open the installed `FRAUD` dev client, not Expo Go
+- enable Local Network permission for the app if prompted
+- disable VPN if Metro discovery fails on LAN
 
 ---
 
