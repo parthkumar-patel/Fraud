@@ -1,10 +1,15 @@
 import { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { HubFeedPanel } from '@/components/hub/HubFeedPanel';
 import { HubPackProvider } from '@/components/hub/HubPackContext';
 import { useHubChatPanel } from '@/components/hub/HubChatPanel';
 import { HubPackScaffold, HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import { normalizeHubTab, type HubTabSlug } from '@/lib/hubTabs';
+import { HapticPressable } from '@/components/ui/HapticPressable';
+import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
+import { useAuthStore } from '@/store/authStore';
+import { useAuthGate } from '@/hooks/useAuthGate';
 
 function HubPackTabContent({
   activeTab,
@@ -49,6 +54,8 @@ function HubPackTabContent({
 
 export default function HubPackTabScreen() {
   const params = useLocalSearchParams<{ id?: string | string[]; tab?: string | string[] }>();
+  const { session, isGuest } = useAuthStore();
+  const { ensureAuthenticated } = useAuthGate();
   const packId =
     typeof params.id === 'string'
       ? params.id
@@ -56,6 +63,7 @@ export default function HubPackTabScreen() {
         ? (params.id[0] ?? '')
         : '';
   const activeTab = normalizeHubTab(params.tab);
+  const redirectPath = packId ? `/(tabs)/hub/${packId}/${activeTab}` : '/(tabs)/hub';
 
   const screenCopy = useMemo(() => {
     switch (activeTab) {
@@ -111,9 +119,99 @@ export default function HubPackTabScreen() {
     }
   }, [activeTab]);
 
+  if (!session || isGuest) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.title}>Sign in to open this pack</Text>
+        <Text style={styles.body}>
+          Pack chat, proof feed, and protocol controls require a real membership. You can still
+          preview and join packs from Challenges first.
+        </Text>
+        <HapticPressable
+          style={styles.primaryBtn}
+          onPress={() => ensureAuthenticated(redirectPath)}
+        >
+          <Text style={styles.primaryBtnText}>Sign in to continue</Text>
+        </HapticPressable>
+      </View>
+    );
+  }
+
+  if (!packId) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.title}>Pack not found</Text>
+        <Text style={styles.body}>
+          This Hub link is missing a valid pack ID. Open Challenges to pick an active pack.
+        </Text>
+        <HapticPressable
+          style={styles.secondaryBtn}
+          onPress={() => ensureAuthenticated('/(tabs)/hub')}
+        >
+          <Text style={styles.secondaryBtnText}>Back to Hub</Text>
+        </HapticPressable>
+      </View>
+    );
+  }
+
   return (
     <HubPackProvider packId={packId}>
       <HubPackTabContent activeTab={activeTab} screenCopy={screenCopy} />
     </HubPackProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    backgroundColor: COLORS.bg.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.xl,
+    gap: SPACING.md,
+  },
+  title: {
+    color: COLORS.text.primary,
+    fontSize: TYPOGRAPHY.sizes.h2,
+    fontWeight: '900',
+    textAlign: 'center',
+    textTransform: 'uppercase',
+  },
+  body: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    lineHeight: 22,
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  primaryBtn: {
+    minHeight: 50,
+    borderRadius: RADIUS.xl,
+    backgroundColor: COLORS.brand.gold,
+    paddingHorizontal: SPACING.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnText: {
+    color: COLORS.text.inverse,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  secondaryBtn: {
+    minHeight: 46,
+    borderRadius: RADIUS.xl,
+    backgroundColor: COLORS.bg.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    paddingHorizontal: SPACING.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryBtnText: {
+    color: COLORS.text.primary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+});

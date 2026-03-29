@@ -60,7 +60,7 @@ export default function JoinChallengeScreen() {
     setInviteCode(initialCode);
   }, [initialCode]);
 
-  const previewQuery = useChallengeInvitePreview(inviteCode, !!user?.id && !isGuest);
+  const previewQuery = useChallengeInvitePreview(inviteCode, true);
   const joinChallenge = useJoinChallengeInvite(user?.id);
 
   const avatarUrl = user?.user_metadata?.['avatar_url'];

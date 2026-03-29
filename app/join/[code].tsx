@@ -2,12 +2,10 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { COLORS, TYPOGRAPHY } from '@/constants/tokens';
-import { useAuthStore } from '@/store/authStore';
 
 export default function JoinInviteRedirectScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ code?: string | string[] }>();
-  const { session, isGuest, setPendingAuthActionPath } = useAuthStore();
 
   useEffect(() => {
     const rawCode =
@@ -27,19 +25,11 @@ export default function JoinInviteRedirectScreen() {
       return;
     }
 
-    const targetPath = `/(tabs)/challenges/join?code=${normalizedCode}`;
-
-    if (session && !isGuest) {
-      router.replace({
-        pathname: '/(tabs)/challenges/join',
-        params: { code: normalizedCode },
-      });
-      return;
-    }
-
-    setPendingAuthActionPath(targetPath);
-    router.replace('/(auth)');
-  }, [isGuest, params.code, router, session, setPendingAuthActionPath]);
+    router.replace({
+      pathname: '/(tabs)/challenges/join',
+      params: { code: normalizedCode },
+    });
+  }, [params.code, router]);
 
   return (
     <View style={styles.root}>
