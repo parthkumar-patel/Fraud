@@ -1,6 +1,7 @@
 import { Fragment, useMemo } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { ShieldAlert, Sparkles, Upload, Users } from 'lucide-react-native';
+import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import { useHubPackContext } from '@/components/hub/HubPackContext';
@@ -117,7 +118,13 @@ function getSystemVariant(message: HubChatMessage) {
   }
 }
 
-export function HubChatThread() {
+export function HubChatThread({
+  onReplyToMessage,
+  replyTargetId,
+}: {
+  onReplyToMessage?: (message: HubChatMessage) => void;
+  replyTargetId?: string | null;
+}) {
   const {
     pack,
     packId,
@@ -128,6 +135,10 @@ export function HubChatThread() {
   const chatQuery = useHubChat(packId);
 
   const timeline = useMemo(() => buildTimeline(chatQuery.data ?? []), [chatQuery.data]);
+  const replyLookup = useMemo(
+    () => new Map((chatQuery.data ?? []).map((message) => [message.id, message])),
+    [chatQuery.data],
+  );
 
   if (isPackLoading || chatQuery.isLoading) {
     return (
@@ -242,6 +253,10 @@ export function HubChatThread() {
         const avatarUrl = message.users?.avatar_url;
         const initial = message.authorLabel.charAt(0).toUpperCase();
         const timeLabel = formatTimeLabel(message.created_at);
+        const replyTarget = message.reply_to_id
+          ? (replyLookup.get(message.reply_to_id) ?? null)
+          : null;
+        const isReplySelected = replyTargetId === message.id;
 
         return (
           <Fragment key={entry.key}>
@@ -288,6 +303,16 @@ export function HubChatThread() {
                       </Text>
                     </View>
                   ) : null}
+                  {replyTarget ? (
+                    <View style={styles.replySnippet}>
+                      <Text style={styles.replySnippetAuthor}>
+                        {replyTarget.isOwn ? 'You' : replyTarget.authorLabel}
+                      </Text>
+                      <Text style={styles.replySnippetBody} numberOfLines={2}>
+                        {getMessageBody(replyTarget)}
+                      </Text>
+                    </View>
+                  ) : null}
                   <Text
                     style={[
                       styles.messageBody,
@@ -297,6 +322,20 @@ export function HubChatThread() {
                   >
                     {getMessageBody(message)}
                   </Text>
+                </View>
+                <View
+                  style={[styles.messageActionsRow, message.isOwn && styles.messageActionsRowOwn]}
+                >
+                  <HapticPressable
+                    style={[styles.replyBtn, isReplySelected && styles.replyBtnSelected]}
+                    onPress={() => onReplyToMessage?.(message)}
+                  >
+                    <Text
+                      style={[styles.replyBtnText, isReplySelected && styles.replyBtnTextSelected]}
+                    >
+                      {isReplySelected ? 'Replying' : 'Reply'}
+                    </Text>
+                  </HapticPressable>
                 </View>
               </View>
 
@@ -315,13 +354,6 @@ export function HubChatThread() {
           </Fragment>
         );
       })}
-
-      <View style={styles.readOnlyHint}>
-        <Users color={COLORS.text.muted} size={14} strokeWidth={2} />
-        <Text style={styles.readOnlyHintText}>
-          Live read-only channel is active. Message compose lands in the next task.
-        </Text>
-      </View>
     </View>
   );
 }
@@ -529,6 +561,27 @@ const styles = StyleSheet.create({
   messageTypeTextRoast: {
     color: COLORS.text.primary,
   },
+  replySnippet: {
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.bg.primary,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    gap: 2,
+  },
+  replySnippetAuthor: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  replySnippetBody: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    lineHeight: 18,
+  },
   messageBody: {
     color: COLORS.text.primary,
     fontSize: TYPOGRAPHY.sizes.body,
@@ -540,22 +593,34 @@ const styles = StyleSheet.create({
   messageBodyProof: {
     color: COLORS.text.primary,
   },
-  readOnlyHint: {
-    marginTop: SPACING.xs,
-    borderRadius: RADIUS.xl,
+  messageActionsRow: {
+    flexDirection: 'row',
+  },
+  messageActionsRowOwn: {
+    justifyContent: 'flex-end',
+  },
+  replyBtn: {
+    minHeight: 24,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.bg.secondary,
     borderWidth: 1,
     borderColor: COLORS.border.default,
-    backgroundColor: COLORS.bg.elevated,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
-  readOnlyHintText: {
-    flex: 1,
-    color: COLORS.text.secondary,
-    fontSize: TYPOGRAPHY.sizes.small,
-    lineHeight: 20,
+  replyBtnSelected: {
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.ui.overlayBlue30,
+  },
+  replyBtnText: {
+    color: COLORS.text.muted,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  replyBtnTextSelected: {
+    color: COLORS.brand.gold,
   },
 });

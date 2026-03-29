@@ -1,5 +1,5 @@
 import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useMemo, type PropsWithChildren } from 'react';
+import { useMemo, type PropsWithChildren, type ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,6 +68,8 @@ export function HubPackScaffold({
   pinnedRuleLabel,
   tabBadges,
   hideSectionHead,
+  footer,
+  footerInset = 0,
 }: PropsWithChildren<{
   activeTab: HubTabSlug;
   title: string;
@@ -75,6 +77,8 @@ export function HubPackScaffold({
   pinnedRuleLabel?: string;
   tabBadges?: Partial<Record<HubTabSlug, HubTabBadge>>;
   hideSectionHead?: boolean;
+  footer?: ReactNode;
+  footerInset?: number;
 }>) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -154,8 +158,11 @@ export function HubPackScaffold({
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={{ paddingBottom: tabBarHeight + insets.bottom + 28 }}
+        contentContainerStyle={{
+          paddingBottom: tabBarHeight + insets.bottom + 28 + footerInset,
+        }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.packHeader}>
           <View style={styles.packHeaderCard}>
@@ -276,6 +283,22 @@ export function HubPackScaffold({
           {children}
         </View>
       </ScrollView>
+
+      {footer ? (
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.footerWrap,
+            {
+              left: SPACING.lg,
+              right: SPACING.lg,
+              bottom: tabBarHeight + insets.bottom + SPACING.sm,
+            },
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -663,6 +686,9 @@ const styles = StyleSheet.create({
   },
   contentWrapCompact: {
     paddingTop: SPACING.md,
+  },
+  footerWrap: {
+    position: 'absolute',
   },
   placeholderCard: {
     borderRadius: RADIUS.card,

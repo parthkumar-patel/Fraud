@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { HubPackProvider } from '@/components/hub/HubPackContext';
-import { HubChatThread } from '@/components/hub/HubChatThread';
+import { useHubChatPanel } from '@/components/hub/HubChatPanel';
 import { HubPackScaffold, HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import type { HubTabSlug } from '@/store/challengeHubStore';
 
@@ -10,6 +10,45 @@ const VALID_TABS: HubTabSlug[] = ['chat', 'stats', 'vault', 'rules', 'feed'];
 function normalizeHubTab(value: string | string[] | undefined): HubTabSlug {
   const candidate = typeof value === 'string' ? value : Array.isArray(value) ? value[0] : 'chat';
   return VALID_TABS.includes(candidate as HubTabSlug) ? (candidate as HubTabSlug) : 'chat';
+}
+
+function HubPackTabContent({
+  activeTab,
+  screenCopy,
+}: {
+  activeTab: HubTabSlug;
+  screenCopy: {
+    title: string;
+    subtitle: string;
+    cardTitle: string;
+    cardBody: string;
+    cardCta: string;
+    icon: 'panel' | 'trophy' | 'shield';
+  };
+}) {
+  const chatPanel = useHubChatPanel();
+
+  return (
+    <HubPackScaffold
+      activeTab={activeTab}
+      title={screenCopy.title}
+      subtitle={screenCopy.subtitle}
+      hideSectionHead={activeTab === 'chat'}
+      footer={chatPanel?.footer ?? null}
+      footerInset={chatPanel?.footerInset ?? 0}
+    >
+      {activeTab === 'chat' ? (
+        (chatPanel?.body ?? null)
+      ) : (
+        <HubPlaceholderCard
+          icon={screenCopy.icon}
+          title={screenCopy.cardTitle}
+          body={screenCopy.cardBody}
+          cta={screenCopy.cardCta}
+        />
+      )}
+    </HubPackScaffold>
+  );
 }
 
 export default function HubPackTabScreen() {
@@ -79,23 +118,7 @@ export default function HubPackTabScreen() {
 
   return (
     <HubPackProvider packId={packId}>
-      <HubPackScaffold
-        activeTab={activeTab}
-        title={screenCopy.title}
-        subtitle={screenCopy.subtitle}
-        hideSectionHead={activeTab === 'chat'}
-      >
-        {activeTab === 'chat' ? (
-          <HubChatThread />
-        ) : (
-          <HubPlaceholderCard
-            icon={screenCopy.icon}
-            title={screenCopy.cardTitle}
-            body={screenCopy.cardBody}
-            cta={screenCopy.cardCta}
-          />
-        )}
-      </HubPackScaffold>
+      <HubPackTabContent activeTab={activeTab} screenCopy={screenCopy} />
     </HubPackProvider>
   );
 }
