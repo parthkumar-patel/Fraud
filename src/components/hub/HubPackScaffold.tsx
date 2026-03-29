@@ -1,5 +1,5 @@
 import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { PropsWithChildren } from 'react';
+import { useMemo, type PropsWithChildren } from 'react';
 import { useRouter } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import {
   ChevronRight,
   LayoutPanelTop,
   Menu,
+  Pin,
   Settings2,
   ShieldAlert,
   Trophy,
@@ -26,15 +27,52 @@ const HUB_TABS: { key: HubTabSlug; label: string }[] = [
   { key: 'feed', label: 'Feed' },
 ];
 
+type HubTabBadge = {
+  count?: number;
+  dot?: boolean;
+};
+
+function buildPinnedRuleSummary(
+  pack: ReturnType<typeof useHubPackContext>['pack'],
+  isAdmin: boolean,
+) {
+  if (!pack) {
+    return 'Current rule: waiting for pack details to sync.';
+  }
+
+  const targetSessions = Math.max(pack.sessions_per_week ?? 0, 1);
+  const cadence = `${targetSessions} verified ${
+    targetSessions === 1 ? 'session' : 'sessions'
+  } each week`;
+  const minimum = `${pack.min_session_minutes} min minimum`;
+  const location = pack.geofence_name?.trim()
+    ? `inside ${pack.geofence_name.trim()}`
+    : 'inside the assigned zone';
+  const strict = pack.strict_mode ? 'Strict mode is live.' : 'Standard protocol is live.';
+  const ownership = isAdmin
+    ? 'You can tune enforcement in Rules next.'
+    : 'Rules edits stay admin only.';
+
+  return `Current rule: ${cadence}. Every check-in must be ${minimum} ${location}. ${strict} ${ownership}`;
+}
+
+function formatTabBadgeValue(count: number) {
+  return count > 99 ? '99+' : String(count);
+}
+
 export function HubPackScaffold({
   activeTab,
   title,
   subtitle,
   children,
+  pinnedRuleLabel,
+  tabBadges,
 }: PropsWithChildren<{
   activeTab: HubTabSlug;
   title: string;
   subtitle: string;
+  pinnedRuleLabel?: string;
+  tabBadges?: Partial<Record<HubTabSlug, HubTabBadge>>;
 }>) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -44,6 +82,21 @@ export function HubPackScaffold({
   const userInitial = (user?.email ?? 'U').charAt(0).toUpperCase();
 
   const { pack, packId, isAdmin, setLastHubTab } = useHubPackContext();
+
+  const resolvedPinnedRule = useMemo(
+    () => pinnedRuleLabel ?? buildPinnedRuleSummary(pack, isAdmin),
+    [isAdmin, pack, pinnedRuleLabel],
+  );
+
+  const resolvedTabBadges = useMemo<Partial<Record<HubTabSlug, HubTabBadge>>>(() => {
+    const baseBadges: Partial<Record<HubTabSlug, HubTabBadge>> = {};
+
+    if ((pack?.unreadCount ?? 0) > 0) {
+      baseBadges.chat = { count: pack?.unreadCount ?? 0 };
+    }
+
+    return { ...baseBadges, ...tabBadges };
+  }, [pack?.unreadCount, tabBadges]);
 
   function openQuickMenu() {
     Alert.alert('Hub quick actions', 'Jump between the main pack surfaces.', [
@@ -103,51 +156,111 @@ export function HubPackScaffold({
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.packHeader}>
-          <View style={styles.packHeaderTop}>
-            <View style={styles.packIconWrap}>
-              <Users color={COLORS.brand.gold} size={28} strokeWidth={1.8} />
+          <View style={styles.packHeaderCard}>
+            <View style={styles.packHeaderTop}>
+              <View style={styles.packIconWrap}>
+                <Users color={COLORS.brand.gold} size={28} strokeWidth={1.8} />
+              </View>
+              <View style={styles.packCopy}>
+                <Text style={styles.packEyebrow}>{pack?.categoryLabel ?? 'Active pack'}</Text>
+                <Text style={styles.packName}>{pack?.name ?? 'Unknown Pack'}</Text>
+                <View style={styles.packMetaRow}>
+                  <View style={styles.liveDot} />
+                  <Text style={styles.packMetaText}>
+                    {pack?.activeNowCount ?? 0} active now · {pack?.memberCount ?? 0} members
+                  </Text>
+                </View>
+              </View>
+              <HapticPressable style={styles.settingsBtn} onPress={openSettings}>
+                <Settings2 color={COLORS.text.muted} size={18} strokeWidth={1.8} />
+              </HapticPressable>
             </View>
-            <View style={styles.packCopy}>
-              <Text style={styles.packName}>{pack?.name ?? 'Unknown Pack'}</Text>
-              <View style={styles.packMetaRow}>
-                <View style={styles.liveDot} />
-                <Text style={styles.packMetaText}>
-                  {pack?.activeNowCount ?? 0} active now · {pack?.memberCount ?? 0} members
+
+            <View style={styles.packSignalRow}>
+              <View style={styles.packSignalChip}>
+                <Users color={COLORS.text.secondary} size={12} strokeWidth={2} />
+                <Text style={styles.packSignalText}>{pack?.memberHint ?? 'Pack syncing'}</Text>
+              </View>
+              <View
+                style={[
+                  styles.packSignalChip,
+                  pack?.strict_mode ? styles.packSignalChipGold : styles.packSignalChipMuted,
+                ]}
+              >
+                <ShieldAlert
+                  color={pack?.strict_mode ? COLORS.brand.gold : COLORS.text.muted}
+                  size={12}
+                  strokeWidth={2}
+                />
+                <Text
+                  style={[
+                    styles.packSignalText,
+                    pack?.strict_mode ? styles.packSignalTextGold : styles.packSignalTextMuted,
+                  ]}
+                >
+                  {pack?.strict_mode ? 'Strict mode' : 'Standard mode'}
                 </Text>
               </View>
+              {isAdmin ? (
+                <View style={styles.adminChipMuted}>
+                  <Text style={styles.adminChipMutedText}>Protocol owner</Text>
+                </View>
+              ) : null}
             </View>
-            <HapticPressable style={styles.settingsBtn} onPress={openSettings}>
-              <Settings2 color={COLORS.text.muted} size={18} strokeWidth={1.8} />
-            </HapticPressable>
-          </View>
-          <View style={styles.packSummaryRow}>
+
             <Text style={styles.packSummary}>
               {pack?.cadenceSummary ?? 'No cadence summary yet'}
             </Text>
-            {isAdmin ? (
-              <View style={styles.adminChip}>
-                <ShieldAlert color={COLORS.text.inverse} size={12} strokeWidth={2} />
-                <Text style={styles.adminChipText}>Admin</Text>
-              </View>
-            ) : null}
           </View>
         </View>
 
         <View style={styles.segmentedWrap}>
           {HUB_TABS.map((tab) => {
             const selected = tab.key === activeTab;
+            const badge = resolvedTabBadges[tab.key];
             return (
               <HapticPressable
                 key={tab.key}
                 style={[styles.segmentedBtn, selected && styles.segmentedBtnSelected]}
                 onPress={() => openTab(tab.key)}
               >
-                <Text style={[styles.segmentedText, selected && styles.segmentedTextSelected]}>
-                  {tab.label}
-                </Text>
+                <View style={styles.segmentedInner}>
+                  <Text style={[styles.segmentedText, selected && styles.segmentedTextSelected]}>
+                    {tab.label}
+                  </Text>
+                  {badge?.dot || (badge?.count ?? 0) > 0 ? (
+                    <View style={styles.segmentedBadge}>
+                      {badge?.dot && !(badge?.count ?? 0) ? (
+                        <View style={styles.segmentedBadgeDot} />
+                      ) : null}
+                      {(badge?.count ?? 0) > 0 ? (
+                        <Text style={styles.segmentedBadgeText}>
+                          {formatTabBadgeValue(badge?.count ?? 0)}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </View>
               </HapticPressable>
             );
           })}
+        </View>
+
+        <View style={styles.pinnedRuleCard}>
+          <View style={styles.pinnedRuleAccent} />
+          <View style={styles.pinnedRuleContent}>
+            <View style={styles.pinnedRuleLabelRow}>
+              <Pin color={COLORS.brand.gold} size={12} strokeWidth={2.2} />
+              <Text style={styles.pinnedRuleLabel}>Current Rule</Text>
+            </View>
+            <Text style={styles.pinnedRuleText}>{resolvedPinnedRule}</Text>
+            {isAdmin ? (
+              <HapticPressable style={styles.adminActionBtn} onPress={() => openTab('rules')}>
+                <Settings2 color={COLORS.brand.gold} size={14} strokeWidth={1.8} />
+                <Text style={styles.adminActionText}>Rule controls next</Text>
+              </HapticPressable>
+            ) : null}
+          </View>
         </View>
 
         <View style={styles.sectionHead}>
@@ -275,8 +388,15 @@ const styles = StyleSheet.create({
   packHeader: {
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.lg,
-    paddingBottom: SPACING.md,
     backgroundColor: COLORS.bg.secondary,
+  },
+  packHeaderCard: {
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.bg.elevated,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.lg,
     gap: SPACING.md,
   },
   packHeaderTop: {
@@ -298,9 +418,16 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
+  packEyebrow: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 1.4,
+  },
   packName: {
     color: COLORS.text.primary,
-    fontSize: TYPOGRAPHY.sizes.h2,
+    fontSize: TYPOGRAPHY.sizes.h3,
     fontWeight: '900',
     textTransform: 'uppercase',
     letterSpacing: -0.6,
@@ -333,33 +460,61 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  packSummaryRow: {
+  packSignalRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
     flexWrap: 'wrap',
   },
+  packSignalChip: {
+    minHeight: 28,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.bg.primary,
+    paddingHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  packSignalChipGold: {
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.ui.overlayBlue30,
+  },
+  packSignalChipMuted: {
+    backgroundColor: COLORS.bg.primary,
+  },
+  packSignalText: {
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  packSignalTextGold: {
+    color: COLORS.brand.gold,
+  },
+  packSignalTextMuted: {
+    color: COLORS.text.muted,
+  },
   packSummary: {
-    flex: 1,
     color: COLORS.text.secondary,
     fontSize: TYPOGRAPHY.sizes.small,
     lineHeight: 20,
   },
-  adminChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  adminChipMuted: {
     borderRadius: RADIUS.full,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    backgroundColor: COLORS.brand.gold,
+    backgroundColor: COLORS.bg.primary,
+    borderWidth: 1,
+    borderColor: COLORS.border.highlight,
   },
-  adminChipText: {
-    color: COLORS.text.inverse,
+  adminChipMutedText: {
+    color: COLORS.brand.gold,
     fontSize: TYPOGRAPHY.sizes.micro,
     fontWeight: '900',
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   segmentedWrap: {
     flexDirection: 'row',
@@ -380,6 +535,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
+  segmentedInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   segmentedBtnSelected: {
     backgroundColor: COLORS.ui.overlayBlue30,
   },
@@ -392,6 +552,86 @@ const styles = StyleSheet.create({
   },
   segmentedTextSelected: {
     color: COLORS.brand.gold,
+  },
+  segmentedBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 5,
+    backgroundColor: COLORS.brand.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentedBadgeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.text.inverse,
+  },
+  segmentedBadgeText: {
+    color: COLORS.text.inverse,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 0.2,
+  },
+  pinnedRuleCard: {
+    marginHorizontal: SPACING.md,
+    marginTop: SPACING.md,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.bg.elevated,
+    overflow: 'hidden',
+    flexDirection: 'row',
+  },
+  pinnedRuleAccent: {
+    width: 4,
+    backgroundColor: COLORS.brand.gold,
+  },
+  pinnedRuleContent: {
+    flex: 1,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    gap: 8,
+  },
+  pinnedRuleLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  pinnedRuleLabel: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 1.2,
+  },
+  pinnedRuleText: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.small,
+    lineHeight: 20,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+  },
+  adminActionBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 2,
+    minHeight: 32,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.bg.primary,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  adminActionText: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
   },
   sectionHead: {
     paddingHorizontal: SPACING.lg,
