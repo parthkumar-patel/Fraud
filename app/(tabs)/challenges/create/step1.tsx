@@ -1,5 +1,4 @@
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -55,10 +54,7 @@ export default function CreateChallengeStep1Screen() {
 
   function goNext() {
     if (!isValid) return;
-    Alert.alert(
-      'Draft saved',
-      'Step 1 is live and your draft is preserved. The geofence map step is the next sprint slice in this sequence.',
-    );
+    router.push('/(tabs)/challenges/create/step2');
   }
 
   return (
