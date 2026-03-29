@@ -1,12 +1,6 @@
-import {
-  ScrollView,
-  View,
-  Text,
-  StyleSheet,
-  RefreshControl,
-  TouchableOpacity,
-  Image,
-} from 'react-native';
+import { Alert, ScrollView, View, Text, StyleSheet, RefreshControl, Image } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Menu } from 'lucide-react-native';
 import { useGeofence } from '@/hooks/useGeofence';
@@ -44,7 +38,9 @@ const ACTIVE_CHALLENGE: {
 };
 
 export default function HomeScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
+  const tabBarHeight = useBottomTabBarHeight();
   const { user, isGuest } = useAuthStore();
   const proofStore = useProofStore();
   const { ensureAuthenticated } = useAuthGate();
@@ -86,7 +82,10 @@ export default function HomeScreen() {
         media_url: firstUri,
         media_thumbnail_url: firstUri,
         created_at: log.endedAt,
+        caption: log.caption ?? null,
         localPhotos: photos.length > 0 ? photos : null,
+        localLogId: log.id,
+        isLocal: true,
         users: {
           username: user?.user_metadata?.['username'] ?? user?.email ?? 'You',
           display_name: user?.user_metadata?.['display_name'] ?? 'You',
@@ -97,6 +96,15 @@ export default function HomeScreen() {
   const combinedFeed: ProofFeedItem[] = [...localFeedItems, ...proofFeed]
     .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())
     .filter((item, index, arr) => arr.findIndex((x) => x.id === item.id) === index);
+
+  function openQuickMenu() {
+    Alert.alert('Quick actions', 'Jump to a key surface.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Profile', onPress: () => router.push('/(tabs)/me') },
+      { text: 'Challenges', onPress: () => router.push('/(tabs)/challenges') },
+      { text: 'Hub', onPress: () => router.push('/(tabs)/hub') },
+    ]);
+  }
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -110,19 +118,32 @@ export default function HomeScreen() {
       {/* App Bar */}
       <View style={styles.appBar}>
         <View style={styles.appBarLeft}>
-          <TouchableOpacity style={styles.menuBtn}>
+          <HapticPressable
+            accessibilityLabel="Open quick menu"
+            feedbackType="light"
+            style={styles.menuBtn}
+            onPress={openQuickMenu}
+          >
             <Menu color={COLORS.brand.gold} size={24} strokeWidth={1.5} />
-          </TouchableOpacity>
+          </HapticPressable>
           <Text style={styles.wordmark}>FRAUD</Text>
         </View>
         <View style={styles.appBarRight}>
-          {/* Streak chip */}
-          <View style={styles.streakChip}>
+          <HapticPressable
+            accessibilityLabel="Open ranks"
+            feedbackType="light"
+            style={styles.streakChip}
+            onPress={() => router.push('/(tabs)/ranks')}
+          >
             <Text style={styles.streakEmoji}>🔥</Text>
             <Text style={styles.streakCount}>14</Text>
-          </View>
-          {/* Avatar */}
-          <View style={styles.avatarContainer}>
+          </HapticPressable>
+          <HapticPressable
+            accessibilityLabel="Open profile"
+            feedbackType="light"
+            style={styles.avatarContainer}
+            onPress={() => router.push('/(tabs)/me')}
+          >
             {avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             ) : (
@@ -132,7 +153,7 @@ export default function HomeScreen() {
                 </Text>
               </View>
             )}
-          </View>
+          </HapticPressable>
         </View>
       </View>
 
@@ -157,10 +178,7 @@ export default function HomeScreen() {
       {/* Scrollable body */}
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: 56 + insets.bottom + SPACING.xl + 56 },
-        ]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: tabBarHeight + 8 }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -213,14 +231,40 @@ export default function HomeScreen() {
           ) : (
             <View style={styles.feedList}>
               {combinedFeed.map((item) => (
-                <ProofFeedCard key={item.id} item={item} />
+                <ProofFeedCard
+                  key={item.id}
+                  item={item}
+                  onDelete={
+                    item.localLogId
+                      ? () => {
+                          Alert.alert(
+                            'Remove proof?',
+                            'This will remove the local proof card from your feed history.',
+                            [
+                              { text: 'Cancel', style: 'cancel' },
+                              {
+                                text: 'Remove',
+                                style: 'destructive',
+                                onPress: () => proofStore.removeWorkoutLog(item.localLogId ?? ''),
+                              },
+                            ],
+                          );
+                        }
+                      : undefined
+                  }
+                  onUpdateCaption={
+                    item.localLogId
+                      ? (caption) =>
+                          proofStore.updateWorkoutLogCaption(item.localLogId ?? '', caption)
+                      : undefined
+                  }
+                />
               ))}
             </View>
           )}
         </View>
       </ScrollView>
 
-      {/* Persistent CTA Bar */}
       <ProofCTABar />
     </View>
   );
@@ -248,7 +292,11 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   menuBtn: {
-    padding: 4,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   wordmark: {
     fontSize: 22,
@@ -269,8 +317,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    minWidth: 92,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     backgroundColor: COLORS.bg.elevated,
     borderRadius: RADIUS.full,
     borderWidth: 1,
@@ -285,12 +335,14 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
   },
   avatarContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 2,
     borderColor: COLORS.brand.gold,
     overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: COLORS.brand.gold,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.4,
@@ -306,7 +358,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarInitial: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     color: COLORS.text.primary,
   },

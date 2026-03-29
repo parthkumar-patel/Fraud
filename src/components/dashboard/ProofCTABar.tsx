@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -8,27 +9,23 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Timer as TimerIcon } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { ThemedText } from '@/components/ui/ThemedText';
-import { COLORS, SPACING, RADIUS, ANIMATION } from '@/constants/tokens';
+import { COLORS, SPACING, ANIMATION } from '@/constants/tokens';
 import { useProofStore } from '@/store/proofStore';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthGate } from '@/hooks/useAuthGate';
 
 const DEFAULT_MIN_SESSION_MINUTES = 45;
 const TEST_MIN_SESSION_MINUTES = 1;
-const BOTTOM_NAV_HEIGHT = 56;
-/** Tighter gap above tab bar for the idle CTA bar */
-const BAR_ABOVE_TAB = 6;
+const CTA_TAB_OVERLAP = 72;
 const FAB_SIZE = 56;
 
 export function ProofCTABar() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const tabBarHeight = useBottomTabBarHeight();
   const {
     isInsideGeofence,
     sessionStartedAt,
@@ -90,14 +87,6 @@ export function ProofCTABar() {
       -1,
       false,
     );
-
-    const hapticInterval = setInterval(() => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    }, ANIMATION.pulse.duration);
-
-    return () => {
-      clearInterval(hapticInterval);
-    };
   }, [isReadyToFinish, isVisible, isWorkoutStarted, workoutPausedAt, pulseOpacity, pulseScale]);
 
   useEffect(() => {
@@ -168,8 +157,8 @@ export function ProofCTABar() {
 
   if (!isVisible) return null;
 
-  const bottomFab = BOTTOM_NAV_HEIGHT + insets.bottom + SPACING.sm;
-  const bottomBar = BOTTOM_NAV_HEIGHT + insets.bottom + BAR_ABOVE_TAB;
+  const bottomFab = Math.max(0, tabBarHeight - CTA_TAB_OVERLAP);
+  const bottomBar = Math.max(0, tabBarHeight - CTA_TAB_OVERLAP);
 
   if (isWorkoutStarted) {
     return (
@@ -196,10 +185,17 @@ export function ProofCTABar() {
         style={styles.bar}
         onPress={handleStartWorkout}
       >
-        <TimerIcon color={COLORS.text.inverse} size={22} strokeWidth={2} />
-        <ThemedText variant="small" caps style={styles.ctaText}>
-          START WORKOUT TIMER
-        </ThemedText>
+        <View style={styles.ctaIconWrap}>
+          <TimerIcon color={COLORS.text.inverse} size={20} strokeWidth={2} />
+        </View>
+        <View style={styles.ctaCopy}>
+          <ThemedText variant="small" caps style={styles.ctaText}>
+            START WORKOUT TIMER
+          </ThemedText>
+          <ThemedText variant="micro" style={styles.ctaSubtext}>
+            Rec North is live. Tap in and capture proof.
+          </ThemedText>
+        </View>
       </HapticPressable>
     </View>
   );
@@ -232,11 +228,11 @@ const styles = StyleSheet.create({
     zIndex: 40,
   },
   bar: {
-    height: 52,
-    borderRadius: RADIUS.xl,
+    height: 58,
+    borderRadius: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     gap: SPACING.sm,
     backgroundColor: COLORS.brand.gold,
     shadowColor: COLORS.brand.gold,
@@ -244,10 +240,27 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 14,
     elevation: 8,
+    paddingHorizontal: SPACING.md,
+  },
+  ctaIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.ui.overlayBlack45,
+  },
+  ctaCopy: {
+    flex: 1,
+    gap: 2,
   },
   ctaText: {
     color: COLORS.text.inverse,
     fontWeight: '900',
-    letterSpacing: 2,
+    letterSpacing: 1.8,
+  },
+  ctaSubtext: {
+    color: COLORS.ui.overlayBlack65,
+    fontWeight: '700',
   },
 });

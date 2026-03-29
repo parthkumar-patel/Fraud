@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, useWindowDimensions } from 'react-native';
 import type { NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
 import { Image } from 'expo-image';
+import { Heart, MessageCircleMore, PencilLine, SendHorizontal, Trash2 } from 'lucide-react-native';
+import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
 import type { ProofFeedItem } from '@/hooks/useProofFeed';
 
@@ -9,6 +11,8 @@ const HERO_BLURHASH = 'L23I?w00~qRjM{IUWBj[00%M{';
 
 interface ProofFeedCardProps {
   item: ProofFeedItem;
+  onDelete?: () => void;
+  onUpdateCaption?: (caption: string) => void;
 }
 
 type BadgeStatus = 'approved' | 'rejected' | 'pending';
@@ -42,14 +46,14 @@ function formatPhotoDate(iso: string): string {
   }
 }
 
-export function ProofFeedCard({ item }: ProofFeedCardProps) {
+export function ProofFeedCard({ item, onDelete, onUpdateCaption }: ProofFeedCardProps) {
   const { width: windowWidth } = useWindowDimensions();
   const carouselWidth = Math.min(windowWidth - SPACING.md * 2, windowWidth - 32);
   const badge = BADGE_CONFIG[item.status] ?? BADGE_CONFIG.pending;
   const displayName = item.users?.display_name ?? item.users?.username ?? 'Unknown';
   const durationMinutes =
     item.media_duration_sec !== null ? Math.max(1, Math.round(item.media_duration_sec / 60)) : null;
-  const caption = durationMinutes
+  const fallbackCaption = durationMinutes
     ? `${durationMinutes} MIN SESSION. NO EXCUSES.`
     : 'LOCKED IN. DAILY PROOF SUBMITTED.';
 
@@ -67,8 +71,17 @@ export function ProofFeedCard({ item }: ProofFeedCardProps) {
 
   const primaryDateIso = slides[0]?.takenAt ?? item.created_at ?? item.session_date;
   const dateLabel = formatPhotoDate(primaryDateIso);
+  const commentSeed = item.isLocal
+    ? ['Keep this one or add context before sharing it around.']
+    : [];
 
   const [page, setPage] = useState(0);
+  const [liked, setLiked] = useState(false);
+  const [comments, setComments] = useState<string[]>(commentSeed);
+  const [draftComment, setDraftComment] = useState('');
+  const [isCommenting, setIsCommenting] = useState(false);
+  const [isEditingCaption, setIsEditingCaption] = useState(false);
+  const [draftCaption, setDraftCaption] = useState(item.caption ?? '');
   const scrollRef = useRef<ScrollView>(null);
 
   function onScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
@@ -78,6 +91,20 @@ export function ProofFeedCard({ item }: ProofFeedCardProps) {
       setPage(next);
     }
   }
+
+  function submitComment() {
+    const next = draftComment.trim();
+    if (!next) return;
+    setComments((curr) => [next, ...curr].slice(0, 4));
+    setDraftComment('');
+  }
+
+  function saveCaption() {
+    onUpdateCaption?.(draftCaption);
+    setIsEditingCaption(false);
+  }
+
+  const visibleCaption = item.caption?.trim() ? item.caption.trim() : fallbackCaption;
 
   return (
     <View style={styles.card}>
@@ -103,6 +130,25 @@ export function ProofFeedCard({ item }: ProofFeedCardProps) {
               />
             ))}
           </ScrollView>
+          <View style={styles.topOverlay}>
+            <View style={styles.userChip}>
+              <View style={styles.userDot} />
+              <Text style={styles.userChipText}>
+                {displayName.toUpperCase()} •{' '}
+                {timeAgo(item.created_at ?? new Date().toISOString()).toUpperCase()}
+              </Text>
+            </View>
+            {onDelete ? (
+              <HapticPressable
+                accessibilityLabel="Remove proof entry"
+                feedbackType="warning"
+                style={styles.overlayAction}
+                onPress={onDelete}
+              >
+                <Trash2 color={COLORS.brand.red} size={16} strokeWidth={2} />
+              </HapticPressable>
+            ) : null}
+          </View>
           {slides.length > 1 ? (
             <View style={styles.dots}>
               {slides.map((_, i) => (
@@ -120,33 +166,128 @@ export function ProofFeedCard({ item }: ProofFeedCardProps) {
         </View>
       )}
 
-      <View style={styles.topOverlay}>
-        <View style={styles.userChip}>
-          <View style={styles.userDot} />
-          <Text style={styles.userChipText}>
-            {displayName.toUpperCase()} •{' '}
-            {timeAgo(item.created_at ?? new Date().toISOString()).toUpperCase()}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.dateRibbon}>
-        <Text style={styles.dateRibbonText}>Taken {dateLabel}</Text>
-      </View>
-
-      <View style={styles.bottomOverlay}>
-        <Text style={styles.caption} numberOfLines={2}>
-          {`"${caption}"`}
-        </Text>
-        <View style={styles.bottomRight}>
+      <View style={styles.content}>
+        <View style={styles.metaRow}>
+          <View style={styles.dateRibbon}>
+            <Text style={styles.dateRibbonText}>Taken {dateLabel}</Text>
+          </View>
           <View style={[styles.badge, { backgroundColor: badge.bg }]}>
             <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
           </View>
-          <View style={styles.reactions}>
-            <Text style={styles.reaction}>♡</Text>
-            <Text style={styles.reaction}>💬</Text>
-          </View>
         </View>
+
+        <Text style={styles.caption} numberOfLines={isEditingCaption ? undefined : 3}>
+          {`"${visibleCaption}"`}
+        </Text>
+
+        <View style={styles.actionsRow}>
+          <HapticPressable
+            accessibilityLabel={liked ? 'Unlike proof' : 'Like proof'}
+            feedbackType="light"
+            style={[styles.actionBtn, liked && styles.actionBtnActive]}
+            onPress={() => setLiked((curr) => !curr)}
+          >
+            <Heart
+              color={liked ? COLORS.brand.gold : COLORS.text.secondary}
+              size={16}
+              strokeWidth={2}
+              fill={liked ? COLORS.brand.gold : 'transparent'}
+            />
+            <Text style={[styles.actionText, liked && styles.actionTextActive]}>
+              {liked ? '1 like' : 'Like'}
+            </Text>
+          </HapticPressable>
+
+          <HapticPressable
+            accessibilityLabel="Open comments"
+            feedbackType="light"
+            style={[styles.actionBtn, isCommenting && styles.actionBtnActive]}
+            onPress={() => setIsCommenting((curr) => !curr)}
+          >
+            <MessageCircleMore color={COLORS.text.secondary} size={16} strokeWidth={2} />
+            <Text style={styles.actionText}>
+              {comments.length > 0 ? `${comments.length} chat` : 'Chat'}
+            </Text>
+          </HapticPressable>
+
+          {onUpdateCaption ? (
+            <HapticPressable
+              accessibilityLabel="Edit caption"
+              feedbackType="light"
+              style={[styles.actionBtn, isEditingCaption && styles.actionBtnActive]}
+              onPress={() => {
+                setDraftCaption(item.caption ?? '');
+                setIsEditingCaption((curr) => !curr);
+              }}
+            >
+              <PencilLine color={COLORS.text.secondary} size={16} strokeWidth={2} />
+              <Text style={styles.actionText}>Caption</Text>
+            </HapticPressable>
+          ) : null}
+        </View>
+
+        {isEditingCaption ? (
+          <View style={styles.editorCard}>
+            <Text style={styles.editorLabel}>Personal caption</Text>
+            <TextInput
+              value={draftCaption}
+              onChangeText={setDraftCaption}
+              placeholder="Add your own context for this proof"
+              placeholderTextColor={COLORS.text.muted}
+              style={styles.input}
+              multiline
+              maxLength={120}
+            />
+            <View style={styles.editorActions}>
+              <HapticPressable
+                accessibilityLabel="Cancel caption edit"
+                feedbackType="light"
+                style={styles.ghostBtn}
+                onPress={() => {
+                  setDraftCaption(item.caption ?? '');
+                  setIsEditingCaption(false);
+                }}
+              >
+                <Text style={styles.ghostBtnText}>Cancel</Text>
+              </HapticPressable>
+              <HapticPressable
+                accessibilityLabel="Save caption"
+                feedbackType="success"
+                style={styles.primaryBtn}
+                onPress={saveCaption}
+              >
+                <Text style={styles.primaryBtnText}>Save caption</Text>
+              </HapticPressable>
+            </View>
+          </View>
+        ) : null}
+
+        {isCommenting ? (
+          <View style={styles.commentCard}>
+            {comments.map((comment, index) => (
+              <View key={`${comment}-${index}`} style={styles.commentBubble}>
+                <Text style={styles.commentText}>{comment}</Text>
+              </View>
+            ))}
+            <View style={styles.commentComposer}>
+              <TextInput
+                value={draftComment}
+                onChangeText={setDraftComment}
+                placeholder="Drop a note or accountability ping"
+                placeholderTextColor={COLORS.text.muted}
+                style={styles.commentInput}
+              />
+              <HapticPressable
+                accessibilityLabel="Send comment"
+                feedbackType="medium"
+                style={styles.sendBtn}
+                onPress={submitComment}
+              >
+                <SendHorizontal color={COLORS.text.inverse} size={15} strokeWidth={2} />
+              </HapticPressable>
+            </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -159,10 +300,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border.default,
     overflow: 'hidden',
-    height: 380,
+    gap: SPACING.md,
+    paddingBottom: SPACING.md,
   },
   carouselWrap: {
-    height: '100%',
+    height: 286,
     alignSelf: 'center',
   },
   heroImage: {
@@ -173,13 +315,61 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
+    height: 286,
   },
   thumbnailIcon: {
     fontSize: 36,
   },
+  topOverlay: {
+    position: 'absolute',
+    top: SPACING.md,
+    left: SPACING.md,
+    right: SPACING.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  overlayAction: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.ui.overlayBlack45,
+    borderWidth: 1,
+    borderColor: COLORS.ui.overlayWhite10,
+  },
+  userChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.ui.overlayBlack45,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.ui.overlayWhite10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    flexShrink: 1,
+  },
+  userDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: COLORS.brand.gold,
+    backgroundColor: COLORS.bg.secondary,
+  },
+  userChipText: {
+    color: COLORS.text.primary,
+    fontWeight: '900',
+    fontSize: TYPOGRAPHY.sizes.micro,
+    letterSpacing: 0.5,
+    flexShrink: 1,
+  },
   dots: {
     position: 'absolute',
-    bottom: 88,
+    bottom: SPACING.md,
     left: 0,
     right: 0,
     flexDirection: 'row',
@@ -197,49 +387,24 @@ const styles = StyleSheet.create({
   dotInactive: {
     backgroundColor: COLORS.ui.overlayWhite40,
   },
-  topOverlay: {
-    position: 'absolute',
-    top: SPACING.md,
-    left: SPACING.md,
-    right: SPACING.md,
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
+  content: {
+    paddingHorizontal: SPACING.md,
+    gap: SPACING.md,
   },
-  userChip: {
+  metaRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.ui.overlayBlack45,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.ui.overlayWhite10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  userDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: COLORS.brand.gold,
-    backgroundColor: COLORS.bg.secondary,
-  },
-  userChipText: {
-    color: COLORS.text.primary,
-    fontWeight: '900',
-    fontSize: TYPOGRAPHY.sizes.micro,
-    letterSpacing: 0.5,
+    gap: SPACING.sm,
   },
   dateRibbon: {
-    position: 'absolute',
-    top: 56,
-    left: SPACING.md,
-    backgroundColor: COLORS.ui.overlayBlack45,
+    backgroundColor: COLORS.bg.secondary,
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: RADIUS.full,
     borderWidth: 1,
     borderColor: COLORS.ui.overlayWhite10,
+    flexShrink: 1,
   },
   dateRibbonText: {
     color: COLORS.brand.gold,
@@ -248,25 +413,12 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
-  bottomOverlay: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    padding: SPACING.md,
-    backgroundColor: COLORS.ui.overlayBlack45,
-  },
-  bottomRight: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: SPACING.sm,
-  },
   caption: {
     color: COLORS.text.primary,
-    fontSize: TYPOGRAPHY.sizes.small,
+    fontSize: TYPOGRAPHY.sizes.body,
     fontWeight: '800',
-    letterSpacing: 0.3,
+    lineHeight: 24,
+    letterSpacing: 0.2,
   },
   badge: {
     paddingHorizontal: 14,
@@ -279,12 +431,135 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
-  reactions: {
+  actionsRow: {
     flexDirection: 'row',
-    gap: SPACING.md,
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
   },
-  reaction: {
-    fontSize: 24,
+  actionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.bg.secondary,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+  },
+  actionBtnActive: {
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.ui.overlayGold20,
+  },
+  actionText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '700',
+  },
+  actionTextActive: {
     color: COLORS.brand.gold,
+  },
+  editorCard: {
+    gap: SPACING.sm,
+    backgroundColor: COLORS.bg.secondary,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    padding: SPACING.md,
+  },
+  editorLabel: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  input: {
+    minHeight: 74,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.ui.overlayWhite10,
+    backgroundColor: COLORS.bg.primary,
+    color: COLORS.text.primary,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 12,
+    fontSize: TYPOGRAPHY.sizes.small,
+    textAlignVertical: 'top',
+  },
+  editorActions: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  ghostBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+  },
+  ghostBtnText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '700',
+  },
+  primaryBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.brand.gold,
+  },
+  primaryBtnText: {
+    color: COLORS.text.inverse,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '900',
+  },
+  commentCard: {
+    gap: SPACING.sm,
+    backgroundColor: COLORS.bg.secondary,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    padding: SPACING.md,
+  },
+  commentBubble: {
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.bg.primary,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: COLORS.ui.overlayWhite05,
+  },
+  commentText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    lineHeight: 20,
+  },
+  commentComposer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  commentInput: {
+    flex: 1,
+    height: 42,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.ui.overlayWhite10,
+    backgroundColor: COLORS.bg.primary,
+    color: COLORS.text.primary,
+    paddingHorizontal: SPACING.md,
+    fontSize: TYPOGRAPHY.sizes.small,
+  },
+  sendBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: COLORS.brand.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

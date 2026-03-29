@@ -78,16 +78,14 @@ export default function TabsLayout() {
         name="verify-email"
         options={{
           href: null,
-          headerShown: true,
-          title: 'Verify Email',
+          headerShown: false,
         }}
       />
       <Tabs.Screen
         name="security"
         options={{
           href: null,
-          headerShown: true,
-          title: 'Security',
+          headerShown: false,
         }}
       />
     </Tabs>

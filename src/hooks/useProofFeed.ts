@@ -11,8 +11,11 @@ export interface ProofFeedItem {
   media_url: string | null;
   media_thumbnail_url: string | null;
   created_at: string | null;
+  caption?: string | null;
   /** Device-local workout proofs only (multi-photo carousel). */
   localPhotos?: { uri: string; takenAt: string }[] | null;
+  localLogId?: string | null;
+  isLocal?: boolean;
   users?: {
     username: string | null;
     display_name: string | null;

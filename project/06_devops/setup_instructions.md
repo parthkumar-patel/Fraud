@@ -123,16 +123,45 @@ npx supabase gen types typescript --linked > src/types/database.ts
 eas login
 eas build:configure
 
-# This creates eas.json with 3 profiles:
-# development → for testing on device
-# preview → for TestFlight / internal track
-# production → for App Store / Play Store
+# FRAUD uses these EAS profiles:
+# development            -> shared dev-client base profile
+# development-simulator  -> iOS Simulator dev-client build
+# development-android    -> Android dev build as apk
+# preview                -> shared internal preview base profile
+# preview-simulator      -> iOS Simulator preview build
+# preview-android        -> Android preview build as apk
+# production             -> production store build
 ```
 
 1. Go to [expo.dev](https://expo.dev) → Create a new project
 2. Note your **Expo Project ID** (slug)
 3. iOS: Set bundle ID `com.fraudapp.fraud` (or your choice)
 4. Android: Set package `com.fraudapp.fraud`
+
+Build commands used in this repo:
+
+```bash
+eas build --platform ios --profile development-simulator
+eas build --platform android --profile development-android
+eas build --platform ios --profile preview-simulator
+eas build --platform android --profile preview-android
+```
+
+Important package-manager note:
+
+- This repo uses `npm`
+- Keep `package-lock.json`
+- Remove `yarn.lock` if it appears
+- If `npm install` fails on the current RNMapbox peer conflict, use:
+
+```bash
+npm install --legacy-peer-deps
+```
+
+iOS dev-client reminder:
+
+- `npm run ios:device` only works after a dev client build with bundle ID `com.fraudapp.fraud` is installed on the simulator or device
+- Adding `expo-dev-client` to dependencies does not install the app by itself
 
 ---
 

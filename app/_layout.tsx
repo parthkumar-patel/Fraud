@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { useWorkoutSessionNotifier } from '@/hooks/useWorkoutSessionNotifier';
 
 SplashScreen.preventAutoHideAsync();
 Notifications.setNotificationHandler({
@@ -32,6 +33,7 @@ const queryClient = new QueryClient({
 
 function RootNavigator() {
   useAuthGuard();
+  useWorkoutSessionNotifier();
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

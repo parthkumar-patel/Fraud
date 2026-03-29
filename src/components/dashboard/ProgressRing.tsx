@@ -1,7 +1,19 @@
+import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useAnimatedProps,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { ThemedText } from '@/components/ui/ThemedText';
 import { COLORS, SPACING } from '@/constants/tokens';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const RING_SIZE = 280;
 const STROKE_WIDTH = 14;
@@ -21,18 +33,32 @@ function ProgressArc({
   circumference,
   fraction,
   stroke,
+  opacity = 1,
 }: {
   cx: number;
   cy: number;
   circumference: number;
   fraction: number;
   stroke: string;
+  opacity?: number;
 }) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(Math.max(0, Math.min(1, fraction)), {
+      duration: 950,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [fraction, progress]);
+
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference * (1 - progress.value),
+  }));
+
   if (fraction <= 0) return null;
-  const f = Math.min(1, fraction);
-  const strokeDashoffset = circumference * (1 - f);
+
   return (
-    <Circle
+    <AnimatedCircle
       cx={cx}
       cy={cy}
       r={RADIUS}
@@ -40,8 +66,9 @@ function ProgressArc({
       stroke={stroke}
       strokeWidth={STROKE_WIDTH}
       strokeDasharray={circumference}
-      strokeDashoffset={strokeDashoffset}
       strokeLinecap="round"
+      animatedProps={animatedProps}
+      opacity={opacity}
       transform={`rotate(-90 ${cx} ${cy})`}
     />
   );
@@ -61,12 +88,37 @@ export function ProgressRing({ sessionsCompleted, sessionsTotal, fraudCount }: P
   const greenFraction = r <= T ? 0 : Math.min(1, (r - T) / T);
   const redFraction = r <= 2 * T ? 0 : Math.min(1, (r - 2 * T) / T);
 
+  const glowScale = useSharedValue(1);
+  useEffect(() => {
+    glowScale.value = withRepeat(
+      withSequence(withTiming(1.02, { duration: 1500 }), withTiming(1, { duration: 1500 })),
+      -1,
+      true,
+    );
+  }, [glowScale]);
+
+  const glowStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: glowScale.value }],
+  }));
+
   const cx = RING_SIZE / 2;
   const cy = RING_SIZE / 2;
   const circumference = 2 * Math.PI * RADIUS;
+  const goldOpacity = redFraction > 0 ? 0.24 : greenFraction > 0 ? 0.42 : 1;
+  const greenOpacity = redFraction > 0 ? 0.48 : 1;
 
   return (
     <View style={styles.container}>
+      <Animated.View
+        style={[
+          styles.glow,
+          glowStyle,
+          {
+            shadowColor: currentLoopColor,
+          },
+        ]}
+      />
+
       <Svg width={RING_SIZE} height={RING_SIZE} style={styles.svg}>
         <Circle
           cx={cx}
@@ -83,6 +135,7 @@ export function ProgressRing({ sessionsCompleted, sessionsTotal, fraudCount }: P
           circumference={circumference}
           fraction={goldFraction}
           stroke={LOOP_COLORS[0]}
+          opacity={goldOpacity}
         />
         <ProgressArc
           cx={cx}
@@ -90,6 +143,7 @@ export function ProgressRing({ sessionsCompleted, sessionsTotal, fraudCount }: P
           circumference={circumference}
           fraction={greenFraction}
           stroke={LOOP_COLORS[1]}
+          opacity={greenOpacity}
         />
         <ProgressArc
           cx={cx}
@@ -136,6 +190,17 @@ const styles = StyleSheet.create({
     height: RING_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  glow: {
+    position: 'absolute',
+    width: 206,
+    height: 206,
+    borderRadius: 103,
+    backgroundColor: COLORS.ui.overlayGold20,
+    opacity: 0.35,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.28,
+    shadowRadius: 24,
   },
   svg: {
     position: 'absolute',

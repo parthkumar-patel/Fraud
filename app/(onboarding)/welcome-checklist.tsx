@@ -1,11 +1,20 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CheckCircle2 } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { useAuthStore } from '@/store/authStore';
 
+const CHECKLIST = [
+  'Join or create your first challenge pack.',
+  'Complete your first verified session.',
+  'Verify your email to unlock bonus XP.',
+];
+
 export default function WelcomeChecklistScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { completeOnboarding } = useAuthStore();
 
   function handleFinish() {
@@ -14,25 +23,38 @@ export default function WelcomeChecklistScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Your first-week checklist</Text>
-
-      <View style={styles.item}>
-        <Text style={styles.itemBullet}>1.</Text>
-        <Text style={styles.itemText}>Join or create your first challenge pack.</Text>
-      </View>
-      <View style={styles.item}>
-        <Text style={styles.itemBullet}>2.</Text>
-        <Text style={styles.itemText}>Complete your first verified session.</Text>
-      </View>
-      <View style={styles.item}>
-        <Text style={styles.itemBullet}>3.</Text>
-        <Text style={styles.itemText}>Verify email in Profile to unlock bonus XP.</Text>
+    <View style={[styles.container, { paddingTop: insets.top + SPACING.lg }]}>
+      <View style={styles.hero}>
+        <Text style={styles.kicker}>Ready to land</Text>
+        <Text style={styles.title}>Your first-week checklist</Text>
+        <Text style={styles.sub}>
+          These three moves get the app feeling real fast and set up the rest of your accountability
+          loop.
+        </Text>
       </View>
 
-      <HapticPressable style={styles.primaryBtn} onPress={handleFinish}>
-        <Text style={styles.primaryText}>Enter dashboard</Text>
-      </HapticPressable>
+      <View style={styles.stack}>
+        {CHECKLIST.map((item, index) => (
+          <View key={item} style={styles.item}>
+            <View style={styles.itemIcon}>
+              <CheckCircle2 color={COLORS.brand.gold} size={18} strokeWidth={2} />
+            </View>
+            <View style={styles.itemCopy}>
+              <Text style={styles.itemStep}>Step {index + 1}</Text>
+              <Text style={styles.itemText}>{item}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.actions}>
+        <HapticPressable style={styles.ghostBtn} onPress={() => router.push('/(tabs)/me')}>
+          <Text style={styles.ghostText}>Open profile first</Text>
+        </HapticPressable>
+        <HapticPressable style={styles.primaryBtn} onPress={handleFinish}>
+          <Text style={styles.primaryText}>Enter dashboard</Text>
+        </HapticPressable>
+      </View>
     </View>
   );
 }
@@ -42,26 +64,87 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg.primary,
     paddingHorizontal: SPACING.xl,
-    justifyContent: 'center',
-    gap: SPACING.md,
+    paddingBottom: SPACING.xl,
+    justifyContent: 'space-between',
+    gap: SPACING.lg,
+  },
+  hero: {
+    gap: SPACING.sm,
+  },
+  kicker: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
   },
   title: {
     color: COLORS.text.primary,
-    fontSize: TYPOGRAPHY.sizes.h2,
+    fontSize: 40,
     fontWeight: '900',
-    marginBottom: SPACING.md,
+    letterSpacing: -1,
   },
-  item: { flexDirection: 'row', gap: SPACING.sm, alignItems: 'flex-start' },
-  itemBullet: { color: COLORS.brand.gold, fontSize: TYPOGRAPHY.sizes.body, fontWeight: '900' },
-  itemText: {
-    flex: 1,
+  sub: {
     color: COLORS.text.secondary,
-    fontSize: TYPOGRAPHY.sizes.small,
-    lineHeight: 22,
+    fontSize: TYPOGRAPHY.sizes.body,
+    lineHeight: 26,
+  },
+  stack: {
+    gap: SPACING.md,
+  },
+  item: {
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    borderRadius: RADIUS.card,
+    backgroundColor: COLORS.bg.secondary,
+    padding: SPACING.md,
+    flexDirection: 'row',
+    gap: SPACING.md,
+  },
+  itemIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: COLORS.ui.overlayGold20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemCopy: {
+    flex: 1,
+    gap: SPACING.xs,
+  },
+  itemStep: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  itemText: {
+    color: COLORS.text.primary,
+    fontSize: TYPOGRAPHY.sizes.body,
+    fontWeight: '700',
+    lineHeight: 24,
+  },
+  actions: {
+    gap: SPACING.md,
+  },
+  ghostBtn: {
+    height: 54,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.bg.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ghostText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.body,
+    fontWeight: '700',
   },
   primaryBtn: {
-    marginTop: SPACING.lg,
-    height: 54,
+    height: 56,
     borderRadius: RADIUS.xl,
     backgroundColor: COLORS.brand.gold,
     alignItems: 'center',
