@@ -27,6 +27,7 @@ export const PACK_SUMMARY_SELECT = [
   'min_session_minutes',
   'duration_type',
   'strict_mode',
+  'category',
   'status',
   'created_at',
   'updated_at',
@@ -45,6 +46,21 @@ export const CHALLENGE_MEMBER_WITH_USER_SELECT = [
   'fraud_status',
   'joined_at',
   `users(${USER_BRIEF_SELECT})`,
+].join(', ');
+
+export const CHALLENGE_MEMBER_WITH_PACK_SELECT = [
+  'id',
+  'challenge_id',
+  'user_id',
+  'role',
+  'sessions_completed',
+  'current_streak',
+  'longest_streak',
+  'total_penalties',
+  'total_penalties_paid',
+  'fraud_status',
+  'joined_at',
+  `challenges(${PACK_SUMMARY_SELECT})`,
 ].join(', ');
 
 export const PROOF_FEED_WITH_USER_SELECT = [
@@ -96,6 +112,7 @@ export type PackSummary = Pick<
   | 'min_session_minutes'
   | 'duration_type'
   | 'strict_mode'
+  | 'category'
   | 'status'
   | 'created_at'
   | 'updated_at'
@@ -116,6 +133,23 @@ export type ChallengeMemberWithUser = Pick<
   | 'joined_at'
 > & {
   users: UserBrief | null;
+};
+
+export type ChallengeMembershipWithPack = Pick<
+  ChallengeMemberRow,
+  | 'id'
+  | 'challenge_id'
+  | 'user_id'
+  | 'role'
+  | 'sessions_completed'
+  | 'current_streak'
+  | 'longest_streak'
+  | 'total_penalties'
+  | 'total_penalties_paid'
+  | 'fraud_status'
+  | 'joined_at'
+> & {
+  challenges: PackSummary | null;
 };
 
 export type FeedProofWithUser = Pick<

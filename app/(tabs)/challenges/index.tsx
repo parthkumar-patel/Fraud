@@ -16,6 +16,7 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { ThemedText } from '@/components/ui/ThemedText';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { useAuthGate } from '@/hooks/useAuthGate';
+import { type MyPackSummary, useMyPacks } from '@/hooks/useMyPacks';
 import { useAuthStore } from '@/store/authStore';
 
 type PreviewPack = {
@@ -27,6 +28,8 @@ type PreviewPack = {
   accent: string;
   friendCount: number;
 };
+
+type PackRailCard = PreviewPack | MyPackSummary;
 
 type ChallengeSpotlight = {
   id: string;
@@ -118,6 +121,14 @@ export default function ChallengesScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   const { user, isGuest } = useAuthStore();
   const { ensureAuthenticated } = useAuthGate();
+  const {
+    packs,
+    currentPackId,
+    isLoading: packsLoading,
+    isError: packsError,
+    refetch: refetchPacks,
+    setCurrentPack,
+  } = useMyPacks();
 
   const avatarUrl = user?.user_metadata?.['avatar_url'];
   const userInitial = (user?.email ?? 'U').charAt(0).toUpperCase();
@@ -145,6 +156,11 @@ export default function ChallengesScreen() {
       'Join by code',
       'Invite-link and join-by-code support is the next connection point after this shell.',
     );
+  }
+
+  function handleOpenPack(packId: string) {
+    setCurrentPack(packId);
+    router.push('/(tabs)/hub');
   }
 
   return (
@@ -211,6 +227,63 @@ export default function ChallengesScreen() {
                 onPress={() => ensureAuthenticated('/(tabs)/challenges')}
               >
                 <Text style={styles.secondaryActionText}>Use a code after sign-in</Text>
+              </HapticPressable>
+            </View>
+          </>
+        ) : packsLoading ? (
+          <View style={styles.loadingState}>
+            <View style={styles.loadingRail}>
+              {Array.from({ length: 2 }).map((_, index) => (
+                <View key={index} style={styles.loadingCard} />
+              ))}
+            </View>
+            <Text style={styles.loadingCopy}>Pulling your pack roster and recent activity...</Text>
+          </View>
+        ) : packsError ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyStateHeader}>
+              <View style={[styles.emptyStateIcon, styles.errorStateIcon]}>
+                <ShieldAlert color={COLORS.brand.red} size={22} strokeWidth={1.8} />
+              </View>
+              <View style={styles.emptyStateCopy}>
+                <Text style={styles.emptyStateTitle}>Could not load packs</Text>
+                <Text style={styles.emptyStateBody}>
+                  The screen shell is live, but the pack roster request failed. Retry without losing
+                  your place.
+                </Text>
+              </View>
+            </View>
+            <View style={styles.emptyStateButtons}>
+              <HapticPressable style={styles.primaryAction} onPress={() => refetchPacks()}>
+                <Text style={styles.primaryActionText}>Retry pack load</Text>
+              </HapticPressable>
+              <HapticPressable style={styles.secondaryAction} onPress={handleCreatePress}>
+                <Text style={styles.secondaryActionText}>Create a pack instead</Text>
+              </HapticPressable>
+            </View>
+          </View>
+        ) : packs.length > 0 ? (
+          <>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.packRail}
+            >
+              {packs.map((pack) => (
+                <PreviewPackCard
+                  key={pack.id}
+                  pack={pack}
+                  selected={pack.id === currentPackId}
+                  onPress={() => handleOpenPack(pack.id)}
+                />
+              ))}
+            </ScrollView>
+            <View style={styles.authActionsRow}>
+              <HapticPressable style={styles.inlineAction} onPress={handleJoinPress}>
+                <Text style={styles.inlineActionText}>Join with code</Text>
+              </HapticPressable>
+              <HapticPressable style={styles.inlineAction} onPress={handleCreatePress}>
+                <Text style={styles.inlineActionText}>New pack</Text>
               </HapticPressable>
             </View>
           </>
@@ -282,15 +355,41 @@ function SectionHeading({ title, accentColor }: { title: string; accentColor: st
   );
 }
 
-function PreviewPackCard({ pack }: { pack: PreviewPack }) {
+function getPackAccent(pack: PackRailCard) {
+  if ('accent' in pack) return pack.accent;
+  if (pack.atRiskCount > 0) return COLORS.brand.red;
+  if (pack.categoryLabel === 'University Pack') return COLORS.brand.blue;
+  return COLORS.brand.gold;
+}
+
+function PreviewPackCard({
+  pack,
+  selected = false,
+  onPress,
+}: {
+  pack: PackRailCard;
+  selected?: boolean;
+  onPress?: () => void;
+}) {
+  const accent = getPackAccent(pack);
   const ringAngle = `${pack.progress * 360}deg`;
-  return (
-    <View style={styles.packCard}>
-      <View style={[styles.packTopGlow, { backgroundColor: pack.accent }]} />
+  const categoryLabel = 'categoryLabel' in pack ? pack.categoryLabel : pack.category;
+  const metaChips =
+    'memberRecordId' in pack
+      ? [
+          pack.role === 'admin' ? 'Admin' : 'Member',
+          pack.activeNowCount > 0 ? `${pack.activeNowCount} active now` : null,
+          pack.atRiskCount > 0 ? `${pack.atRiskCount} at risk` : null,
+        ].filter(Boolean)
+      : null;
+
+  const cardContent = (
+    <View style={[styles.packCard, selected && styles.packCardSelected]}>
+      <View style={[styles.packTopGlow, { backgroundColor: accent }]} />
       <View style={styles.packCardHeader}>
         <View style={styles.packTitleBlock}>
           <Text style={styles.packName}>{pack.name}</Text>
-          <Text style={styles.packCategory}>{pack.category}</Text>
+          <Text style={styles.packCategory}>{categoryLabel}</Text>
         </View>
         <View style={styles.packProgressWrap}>
           <View style={styles.packProgressTrack}>
@@ -298,18 +397,24 @@ function PreviewPackCard({ pack }: { pack: PreviewPack }) {
               style={[
                 styles.packProgressFill,
                 {
-                  borderTopColor: pack.accent,
-                  borderRightColor: pack.accent,
+                  borderTopColor: accent,
+                  borderRightColor: accent,
                   transform: [{ rotate: ringAngle }],
                 },
               ]}
             />
           </View>
-          <Text style={[styles.packProgressLabel, { color: pack.accent }]}>
+          <Text style={[styles.packProgressLabel, { color: accent }]}>
             {Math.round(pack.progress * 100)}%
           </Text>
         </View>
       </View>
+      {'memberRecordId' in pack ? (
+        <View style={styles.packCardDetails}>
+          <Text style={styles.packCadence}>{pack.cadenceSummary}</Text>
+          <Text style={styles.packLatestActivity}>{pack.latestActivityHint}</Text>
+        </View>
+      ) : null}
       <View style={styles.packMetaRow}>
         <View style={styles.memberAvatarStack}>
           {Array.from({ length: pack.friendCount }).map((_, index) => (
@@ -321,7 +426,24 @@ function PreviewPackCard({ pack }: { pack: PreviewPack }) {
         </View>
         <Text style={styles.memberHint}>{pack.memberHint}</Text>
       </View>
+      {metaChips?.length ? (
+        <View style={styles.packStatusRow}>
+          {metaChips.map((chip) => (
+            <View key={chip} style={styles.packStatusChip}>
+              <Text style={styles.packStatusChipText}>{chip}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
+  );
+
+  if (!onPress) return cardContent;
+
+  return (
+    <HapticPressable feedbackType="light" onPress={onPress}>
+      {cardContent}
+    </HapticPressable>
   );
 }
 
@@ -458,6 +580,26 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: SPACING.sm,
   },
+  loadingState: {
+    gap: SPACING.sm,
+  },
+  loadingRail: {
+    flexDirection: 'row',
+    gap: SPACING.lg,
+  },
+  loadingCard: {
+    width: 280,
+    height: 184,
+    borderRadius: RADIUS.card,
+    backgroundColor: COLORS.bg.secondary,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    opacity: 0.55,
+  },
+  loadingCopy: {
+    color: COLORS.text.muted,
+    fontSize: TYPOGRAPHY.sizes.small,
+  },
   packRail: {
     gap: SPACING.lg,
     paddingRight: SPACING.lg,
@@ -473,6 +615,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: SPACING.md,
     position: 'relative',
+  },
+  packCardSelected: {
+    borderColor: COLORS.border.highlight,
+    shadowColor: COLORS.brand.gold,
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
   },
   packTopGlow: {
     position: 'absolute',
@@ -532,6 +682,22 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.sizes.micro,
     fontWeight: '900',
   },
+  packCardDetails: {
+    gap: 4,
+  },
+  packCadence: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '700',
+    lineHeight: 18,
+  },
+  packLatestActivity: {
+    color: COLORS.text.muted,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
   packMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -560,6 +726,26 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     backgroundColor: COLORS.ui.overlayGold20,
     overflow: 'hidden',
+  },
+  packStatusRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+  },
+  packStatusChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.bg.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+  },
+  packStatusChipText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   previewCtas: {
     gap: SPACING.sm,
@@ -616,6 +802,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.ui.overlayGold20,
   },
+  errorStateIcon: {
+    backgroundColor: COLORS.brand.redGlow,
+  },
   emptyStateCopy: {
     flex: 1,
     gap: 6,
@@ -632,6 +821,27 @@ const styles = StyleSheet.create({
   },
   emptyStateButtons: {
     gap: SPACING.sm,
+  },
+  authActionsRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  inlineAction: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.bg.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineActionText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   chipRow: {
     flexDirection: 'row',
