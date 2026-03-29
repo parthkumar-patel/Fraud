@@ -11,6 +11,7 @@ export interface ChallengeCreationDraft {
   durationType: ChallengeDurationType;
   sessionsPerWeek: number;
   minSessionMinutes: number;
+  inviteCode: string | null;
   geofenceName: string | null;
   geofencePolygon: unknown | null;
   geofenceRadiusM: number;
@@ -26,6 +27,7 @@ export const DEFAULT_CHALLENGE_CREATION_DRAFT: ChallengeCreationDraft = {
   durationType: 'weekly',
   sessionsPerWeek: 4,
   minSessionMinutes: 45,
+  inviteCode: null,
   geofenceName: null,
   geofencePolygon: null,
   geofenceRadiusM: 100,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ComponentType } from 'react';
-import { Alert, Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -224,10 +224,7 @@ export default function CreateChallengeStep2Screen() {
 
   function continueToNext() {
     if (!canContinue) return;
-    Alert.alert(
-      'Geofence saved',
-      'Step 2 is live and your polygon draft is preserved. Tax presets and launch are the next sprint slice in this sequence.',
-    );
+    router.push('/(tabs)/challenges/create/step3');
   }
 
   return (
