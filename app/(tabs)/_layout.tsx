@@ -82,6 +82,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="challenges/create/step1"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
         name="security"
         options={{
           href: null,

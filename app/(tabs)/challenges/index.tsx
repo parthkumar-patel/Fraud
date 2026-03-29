@@ -144,10 +144,7 @@ export default function ChallengesScreen() {
 
   function handleCreatePress() {
     if (!ensureAuthenticated('/(tabs)/challenges')) return;
-    Alert.alert(
-      'Create pack',
-      'The real 3-step pack creation flow lands in the next sprint task. The shell is live now so we can wire it cleanly.',
-    );
+    router.push('/(tabs)/challenges/create/step1');
   }
 
   function handleJoinPress() {
