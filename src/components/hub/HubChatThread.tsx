@@ -1,6 +1,6 @@
 import { Fragment, useMemo } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { Sparkles, Upload, Users } from 'lucide-react-native';
+import { ShieldAlert, Sparkles, Upload, Users } from 'lucide-react-native';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import { useHubPackContext } from '@/components/hub/HubPackContext';
@@ -94,10 +94,27 @@ function getProofCaption(message: HubChatMessage) {
 
 function getSystemLabel(message: HubChatMessage) {
   if (message.system_event_type === 'fraud_alert') return 'Fraud Alert';
+  if (message.system_event_type === 'fraud_declared') return 'Fraud Declared';
   if (message.system_event_type === 'member_joined') return 'Member Joined';
   if (message.system_event_type === 'challenge_launched') return 'Pack Launched';
   if (message.system_event_type === 'proof_shared') return 'Proof Shared';
   return 'System';
+}
+
+function getSystemVariant(message: HubChatMessage) {
+  switch (message.system_event_type) {
+    case 'fraud_alert':
+    case 'fraud_declared':
+      return 'alert' as const;
+    case 'member_joined':
+      return 'member' as const;
+    case 'challenge_launched':
+      return 'launch' as const;
+    case 'proof_shared':
+      return 'proof' as const;
+    default:
+      return 'default' as const;
+  }
 }
 
 export function HubChatThread() {
@@ -178,23 +195,44 @@ export function HubChatThread() {
 
         const { message } = entry;
         if (message.normalizedType === 'system') {
+          const systemVariant = getSystemVariant(message);
           return (
             <View key={entry.key} style={styles.systemRow}>
               <View style={styles.systemLine} />
               <View
                 style={[
                   styles.systemPill,
-                  message.system_event_type === 'fraud_alert' && styles.systemPillAlert,
+                  systemVariant === 'alert' && styles.systemPillAlert,
+                  systemVariant === 'member' && styles.systemPillMember,
+                  systemVariant === 'launch' && styles.systemPillLaunch,
+                  systemVariant === 'proof' && styles.systemPillProof,
                 ]}
               >
-                <Text
-                  style={[
-                    styles.systemPillText,
-                    message.system_event_type === 'fraud_alert' && styles.systemPillTextAlert,
-                  ]}
-                >
-                  {getSystemLabel(message)}: {getMessageBody(message)}
-                </Text>
+                <View style={styles.systemPillInner}>
+                  {systemVariant === 'alert' ? (
+                    <ShieldAlert color={COLORS.brand.red} size={14} strokeWidth={2} />
+                  ) : null}
+                  {systemVariant === 'member' ? (
+                    <Users color={COLORS.brand.green} size={14} strokeWidth={2} />
+                  ) : null}
+                  {systemVariant === 'launch' ? (
+                    <Sparkles color={COLORS.brand.gold} size={14} strokeWidth={2} />
+                  ) : null}
+                  {systemVariant === 'proof' ? (
+                    <Upload color={COLORS.brand.gold} size={14} strokeWidth={2} />
+                  ) : null}
+                  <Text
+                    style={[
+                      styles.systemPillText,
+                      systemVariant === 'alert' && styles.systemPillTextAlert,
+                      systemVariant === 'member' && styles.systemPillTextMember,
+                      systemVariant === 'launch' && styles.systemPillTextLaunch,
+                      systemVariant === 'proof' && styles.systemPillTextProof,
+                    ]}
+                  >
+                    {getSystemLabel(message)}: {getMessageBody(message)}
+                  </Text>
+                </View>
               </View>
               <View style={styles.systemLine} />
             </View>
@@ -329,16 +367,34 @@ const styles = StyleSheet.create({
   },
   systemPill: {
     maxWidth: '78%',
-    borderRadius: RADIUS.full,
+    borderRadius: RADIUS.xl,
     borderWidth: 1,
     borderColor: COLORS.border.default,
     backgroundColor: COLORS.bg.secondary,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   systemPillAlert: {
     borderColor: COLORS.border.fraud,
     backgroundColor: COLORS.ui.overlayRed40,
+  },
+  systemPillMember: {
+    borderColor: COLORS.border.verified,
+    backgroundColor: COLORS.ui.overlayGreen10,
+  },
+  systemPillLaunch: {
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.ui.overlayBlue30,
+  },
+  systemPillProof: {
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.bg.elevated,
+  },
+  systemPillInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   systemPillText: {
     color: COLORS.text.muted,
@@ -346,10 +402,20 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
-    textAlign: 'center',
+    textAlign: 'left',
+    flexShrink: 1,
   },
   systemPillTextAlert: {
     color: COLORS.brand.red,
+  },
+  systemPillTextMember: {
+    color: COLORS.brand.green,
+  },
+  systemPillTextLaunch: {
+    color: COLORS.brand.gold,
+  },
+  systemPillTextProof: {
+    color: COLORS.brand.gold,
   },
   messageRow: {
     flexDirection: 'row',
