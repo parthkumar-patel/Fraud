@@ -1,12 +1,17 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { ShieldAlert, Sparkles, Upload, Users } from 'lucide-react-native';
+import { Camera, Clock3, ShieldAlert, Sparkles, Upload, Users, Video } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { HubMessageReactions } from '@/components/hub/HubMessageReactions';
 import { HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import { useHubPackContext } from '@/components/hub/HubPackContext';
 import { type HubChatMessage, useHubChat } from '@/hooks/useHubChat';
+import {
+  getProofMediaLabel,
+  normalizeProofMediaKind,
+  readProofShareMediaMetadata,
+} from '@/lib/media';
 
 type TimelineEntry =
   | { type: 'date'; key: string; label: string }
@@ -85,13 +90,25 @@ function getMessageBody(message: HubChatMessage) {
 }
 
 function getProofCaption(message: HubChatMessage) {
-  const metadata = message.metadata;
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
-    return '';
-  }
-
-  const caption = metadata['caption'];
+  const caption = readProofShareMediaMetadata(message.metadata).caption;
   return typeof caption === 'string' ? caption.trim() : '';
+}
+
+function getProofMediaDetails(message: HubChatMessage) {
+  const metadata = readProofShareMediaMetadata(message.metadata);
+  const mediaType =
+    typeof metadata.media_type === 'string' && metadata.media_type
+      ? metadata.media_type
+      : message.media_type;
+  const mediaLabel = getProofMediaLabel(normalizeProofMediaKind(mediaType));
+  const durationSec =
+    typeof metadata.media_duration_sec === 'number' ? metadata.media_duration_sec : null;
+
+  return {
+    icon: mediaLabel === 'Live proof' ? Video : Camera,
+    label: mediaLabel,
+    durationLabel: durationSec ? `${Math.max(1, Math.round(durationSec / 60))} min` : null,
+  };
 }
 
 function getSystemLabel(message: HubChatMessage) {
@@ -260,6 +277,9 @@ export function HubChatThread({
           : null;
         const isReplySelected = replyTargetId === message.id;
         const isPickerOpen = pickerMessageId === message.id;
+        const proofMedia =
+          message.normalizedType === 'proof_share' ? getProofMediaDetails(message) : null;
+        const ProofMediaIcon = proofMedia?.icon ?? Camera;
 
         return (
           <Fragment key={entry.key}>
@@ -325,6 +345,20 @@ export function HubChatThread({
                   >
                     {getMessageBody(message)}
                   </Text>
+                  {proofMedia ? (
+                    <View style={styles.proofMetaRow}>
+                      <View style={styles.proofMetaChip}>
+                        <ProofMediaIcon color={COLORS.brand.gold} size={12} strokeWidth={2} />
+                        <Text style={styles.proofMetaChipText}>{proofMedia.label}</Text>
+                      </View>
+                      {proofMedia.durationLabel ? (
+                        <View style={styles.proofMetaChip}>
+                          <Clock3 color={COLORS.text.secondary} size={12} strokeWidth={2} />
+                          <Text style={styles.proofMetaChipText}>{proofMedia.durationLabel}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
                 <View
                   style={[styles.messageActionsRow, message.isOwn && styles.messageActionsRowOwn]}
@@ -605,6 +639,30 @@ const styles = StyleSheet.create({
   },
   messageBodyProof: {
     color: COLORS.text.primary,
+  },
+  proofMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  proofMetaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.bg.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  proofMetaChipText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
   },
   messageActionsRow: {
     flexDirection: 'row',

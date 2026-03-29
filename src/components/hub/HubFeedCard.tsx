@@ -6,6 +6,7 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import type { HubFeedItem } from '@/hooks/useHubFeed';
 import { useFlagFraudVote } from '@/hooks/useFlagFraudVote';
+import { getProofMediaLabel } from '@/lib/media';
 
 const HERO_BLURHASH = 'L23I?w00~qRjM{IUWBj[00%M{';
 const REACTION_OPTIONS = [
@@ -71,7 +72,11 @@ function getFallbackCaption(item: HubFeedItem) {
     return 'Live proof shared with the pack.';
   }
 
-  return 'Proof locked in and pushed to the pack feed.';
+  if (item.mediaKind === 'photo') {
+    return 'Photo proof shared with the pack.';
+  }
+
+  return 'Proof media shared with the pack feed.';
 }
 
 export function HubFeedCard({ item }: { item: HubFeedItem }) {
@@ -82,7 +87,7 @@ export function HubFeedCard({ item }: { item: HubFeedItem }) {
   const durationLabel = formatDuration(item.media_duration_sec);
   const badge = BADGE_STYLES[item.badgeTone];
   const caption = getFallbackCaption(item);
-  const sublabel = item.mediaKind === 'video' ? 'Live proof' : 'Photo proof';
+  const sublabel = getProofMediaLabel(item.mediaKind);
   const mediaIcon = item.mediaKind === 'video' ? Video : Camera;
 
   const statusCopy = useMemo(() => {
@@ -155,7 +160,11 @@ export function HubFeedCard({ item }: { item: HubFeedItem }) {
             </View>
             <Text style={styles.mediaPlaceholderTitle}>{sublabel}</Text>
             <Text style={styles.mediaPlaceholderBody}>
-              Media is still syncing for this proof entry.
+              {item.mediaKind === 'video'
+                ? 'Video preview is still syncing for this proof entry.'
+                : item.mediaKind === 'photo'
+                  ? 'Photo preview is still syncing for this proof entry.'
+                  : 'Media is still syncing for this proof entry.'}
             </Text>
           </View>
         )}

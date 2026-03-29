@@ -9,6 +9,7 @@ import {
   type ProofCardStatus,
   type ProofDisplayStatus,
 } from '@/lib/challengeData';
+import { buildProofMediaDescriptor, type ProofMediaKind, type RenderMediaKind } from '@/lib/media';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/authStore';
 
@@ -25,16 +26,10 @@ export interface HubFeedItem extends FeedProofWithUser {
   displayMediaUrl: string | null;
   displayThumbnailUrl: string | null;
   hasMedia: boolean;
-  mediaKind: 'image' | 'video' | 'unknown';
+  mediaKind: ProofMediaKind;
+  renderMediaKind: RenderMediaKind;
   flaggedByMe: boolean;
   fraudVoteCount: number;
-}
-
-function normalizeMediaKind(mediaType: string | null): HubFeedItem['mediaKind'] {
-  if (!mediaType) return 'unknown';
-  if (mediaType.startsWith('image')) return 'image';
-  if (mediaType.startsWith('video')) return 'video';
-  return 'unknown';
 }
 
 function buildFraudVoteLookup(votes: FraudVoteRow[], currentUserId: string | null | undefined) {
@@ -60,15 +55,21 @@ function normalizeFeedItem(
   fraudCounts: Map<string, number>,
   flaggedByMe: Set<string>,
 ): HubFeedItem {
-  const mediaKind = normalizeMediaKind(item.media_type);
+  const media = buildProofMediaDescriptor({
+    mediaType: item.media_type,
+    mediaUrl: item.media_url,
+    thumbnailUrl: item.media_thumbnail_url,
+    durationSec: item.media_duration_sec,
+  });
   return {
     ...item,
     badgeLabel: mapProofStatusToDisplay(item.status),
     badgeTone: mapProofStatusToCard(item.status),
-    displayMediaUrl: item.media_url,
-    displayThumbnailUrl: item.media_thumbnail_url ?? item.media_url,
-    hasMedia: !!(item.media_thumbnail_url ?? item.media_url),
-    mediaKind,
+    displayMediaUrl: media.mediaUrl,
+    displayThumbnailUrl: media.thumbnailUrl,
+    hasMedia: media.hasMedia,
+    mediaKind: media.proofKind,
+    renderMediaKind: media.renderKind,
     flaggedByMe: flaggedByMe.has(item.id),
     fraudVoteCount: fraudCounts.get(item.id) ?? 0,
   };

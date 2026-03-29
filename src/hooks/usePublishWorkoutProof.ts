@@ -5,6 +5,7 @@ import type { Database } from '@/types/database';
 import type { WorkoutLogEntry } from '@/store/proofStore';
 import { useProofStore } from '@/store/proofStore';
 import { useAuthStore } from '@/store/authStore';
+import { buildProofMediaDescriptor } from '@/lib/media';
 
 type ChallengeMemberRow = Database['public']['Tables']['challenge_members']['Row'];
 type ProofInsert = Database['public']['Tables']['proof_submissions']['Insert'];
@@ -44,6 +45,10 @@ export function usePublishWorkoutProof() {
     mutationFn: async ({ log, userId }) => {
       const resolvedCaption = resolveProofCaption(log);
       const sessionToken = buildSessionToken(log);
+      const media = buildProofMediaDescriptor({
+        mediaType: 'photo',
+        durationSec: log.durationMinutes * 60,
+      });
 
       const { data: memberData, error: memberError } = await supabase
         .from('challenge_members')
@@ -80,8 +85,8 @@ export function usePublishWorkoutProof() {
           session_token: sessionToken,
           session_date: log.endedAt.slice(0, 10),
           client_timestamp: log.endedAt,
-          media_duration_sec: log.durationMinutes * 60,
-          media_type: 'image/jpeg',
+          media_duration_sec: media.durationSec,
+          media_type: media.proofKind === 'unknown' ? 'photo' : media.proofKind,
           caption: resolvedCaption,
           status: 'approved',
           is_inside_geofence: isInsideGeofence,
@@ -121,13 +126,17 @@ export function usePublishWorkoutProof() {
           user_id: userId,
           content: resolvedCaption,
           message_type: 'proof_share',
-          media_type: 'image/jpeg',
+          media_type: media.renderKind === 'unknown' ? 'image' : media.renderKind,
           metadata: {
             proof_id: submissionId,
             caption: resolvedCaption,
             local_log_id: log.id,
-            media_type: 'image/jpeg',
-            media_duration_sec: log.durationMinutes * 60,
+            media_kind: media.proofKind,
+            media_type: media.proofKind === 'unknown' ? 'photo' : media.proofKind,
+            render_media_kind: media.renderKind === 'unknown' ? 'image' : media.renderKind,
+            media_duration_sec: media.durationSec,
+            media_url: media.mediaUrl,
+            thumbnail_url: media.thumbnailUrl,
             session_date: log.endedAt.slice(0, 10),
           },
         };
