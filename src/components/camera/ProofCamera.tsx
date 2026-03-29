@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/authStore';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { ShutterButton } from './ShutterButton';
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '@/constants/tokens';
+import { usePublishWorkoutProof } from '@/hooks/usePublishWorkoutProof';
 
 const DEFAULT_MIN_SESSION_MINUTES = 45;
 const TEST_MIN_SESSION_MINUTES = 1;
@@ -51,6 +52,7 @@ export function ProofCamera() {
     addPendingWorkoutPhoto,
     finishWorkoutSession,
   } = useProofStore();
+  const { publishWorkoutProof } = usePublishWorkoutProof();
   const minSessionMinutes =
     user?.email?.toLowerCase() === 'test@ubc.ca'
       ? TEST_MIN_SESSION_MINUTES
@@ -120,7 +122,17 @@ export function ProofCamera() {
     const all = [...useProofStore.getState().pendingWorkoutPhotos, current];
     setIsSubmitting(true);
     setIsLeavingFlow(true);
-    finishWorkoutSession(all);
+    const completedLog = finishWorkoutSession(all);
+    publishWorkoutProof(completedLog, {
+      onError: (error) => {
+        setTimeout(() => {
+          Alert.alert(
+            'Workout saved locally',
+            `${error.message} Your local proof card is still saved on this device.`,
+          );
+        }, 0);
+      },
+    });
     router.replace('/(tabs)');
     setTimeout(() => {
       Alert.alert('Workout logged', 'Your session and proof photos are saved.');
@@ -130,6 +142,7 @@ export function ProofCamera() {
     finishWorkoutSession,
     isSessionReady,
     isSubmitting,
+    publishWorkoutProof,
     router,
     sessionStartedAt,
   ]);

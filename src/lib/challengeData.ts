@@ -22,6 +22,7 @@ export const PACK_SUMMARY_SELECT = [
   'created_by',
   'invite_code',
   'invite_link',
+  'geofence_polygon',
   'geofence_name',
   'sessions_per_week',
   'min_session_minutes',
@@ -107,6 +108,7 @@ export type PackSummary = Pick<
   | 'created_by'
   | 'invite_code'
   | 'invite_link'
+  | 'geofence_polygon'
   | 'geofence_name'
   | 'sessions_per_week'
   | 'min_session_minutes'

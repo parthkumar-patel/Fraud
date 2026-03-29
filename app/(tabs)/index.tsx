@@ -21,21 +21,8 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, TYPOGRAPHY, RADIUS } from '@/constants/tokens';
 import { useAuthGate } from '@/hooks/useAuthGate';
 import type { ProofFeedItem } from '@/hooks/useProofFeed';
-
-// Hardcoded active challenge for Sprint S1
-// In S2, this will come from the user's active challenge query
-const ACTIVE_CHALLENGE_ID = 'rec-north-rivals-s1';
-const ACTIVE_CHALLENGE: {
-  id: string;
-  name: string;
-  geofence_polygon: null;
-  min_session_minutes: number;
-} = {
-  id: ACTIVE_CHALLENGE_ID,
-  name: 'Rec North',
-  geofence_polygon: null,
-  min_session_minutes: 45,
-};
+import { useMyPacks } from '@/hooks/useMyPacks';
+import { normalizeGeofencePolygon } from '@/lib/geofence';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -44,11 +31,25 @@ export default function HomeScreen() {
   const { user, isGuest } = useAuthStore();
   const proofStore = useProofStore();
   const { ensureAuthenticated } = useAuthGate();
+  const { packs, currentPack, isLoading: isPacksLoading } = useMyPacks();
 
-  const activeChallengeId = isGuest ? null : ACTIVE_CHALLENGE_ID;
+  const sessionPackId = proofStore.activeSessionChallengeId;
+  const homePack = isGuest
+    ? null
+    : (packs.find((pack) => pack.id === sessionPackId) ?? currentPack ?? null);
 
-  // Geofence watcher (authenticated users only)
-  useGeofence(isGuest ? null : (ACTIVE_CHALLENGE as never));
+  const activeChallenge = homePack
+    ? {
+        id: homePack.id,
+        name: homePack.geofence_name ?? homePack.name,
+        geofence_polygon: normalizeGeofencePolygon(homePack.geofence_polygon),
+        min_session_minutes: homePack.min_session_minutes,
+      }
+    : null;
+
+  const activeChallengeId = activeChallenge?.id ?? null;
+
+  useGeofence(isGuest ? null : activeChallenge);
 
   const isInsideGeofence = proofStore.isInsideGeofence;
   const workoutLogs = proofStore.workoutLogs;
@@ -61,21 +62,28 @@ export default function HomeScreen() {
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const localTodayWorkouts = workoutLogs.filter(
-    (log) => log.challengeId === ACTIVE_CHALLENGE_ID && log.endedAt.slice(0, 10) === todayIso,
+    (log) => log.challengeId === activeChallengeId && log.endedAt.slice(0, 10) === todayIso,
   ).length;
   const sessionsCompleted = Math.max(memberData?.sessions_completed ?? 0, localTodayWorkouts);
-  const sessionsTotal = 4; // Sprint S1: 4 sessions per week
+  const sessionsTotal = Math.max(homePack?.sessions_per_week ?? 4, 1);
   const fraudCount = memberData?.fraud_status && memberData.fraud_status !== 'clean' ? 1 : 0;
 
   const avatarUrl = user?.user_metadata?.['avatar_url'];
+  const syncedSubmissionIds = new Set(
+    proofFeed.map((item) => item.id).filter((id): id is string => typeof id === 'string'),
+  );
   const localFeedItems: ProofFeedItem[] = workoutLogs
-    .filter((log) => log.challengeId === ACTIVE_CHALLENGE_ID)
+    .filter(
+      (log) =>
+        log.challengeId === activeChallengeId &&
+        (!log.submissionId || !syncedSubmissionIds.has(log.submissionId)),
+    )
     .map((log) => {
       const photos = log.photos.length > 0 ? log.photos : [];
       const firstUri = photos[0]?.uri ?? null;
       return {
         id: `local-${log.id}`,
-        challenge_id: ACTIVE_CHALLENGE_ID,
+        challenge_id: activeChallengeId ?? '',
         user_id: user?.id ?? 'local-user',
         member_id: null,
         status: 'approved' as const,
@@ -114,7 +122,7 @@ export default function HomeScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* Geofence entry banner (absolute, slides from top) */}
       <GeofenceEntryBanner
-        challengeName={ACTIVE_CHALLENGE.name}
+        challengeName={activeChallenge?.name ?? 'your pack'}
         visible={isInsideGeofence}
         onDismiss={() => {}}
       />
@@ -192,81 +200,115 @@ export default function HomeScreen() {
           />
         }
       >
-        {/* Week header */}
-        <View style={styles.weekHeader}>
-          <ThemedText variant="h3" caps style={styles.weekTitle}>
-            Week 4: The Tax Season
-          </ThemedText>
-          <ThemedText variant="micro" color={COLORS.text.muted} caps style={styles.leagueLabel}>
-            UBC Performance League • Division 1
-          </ThemedText>
-        </View>
-
-        {/* Progress Ring */}
-        <View style={styles.ringContainer}>
-          <ProgressRing
-            sessionsCompleted={sessionsCompleted}
-            sessionsTotal={sessionsTotal}
-            fraudCount={fraudCount}
-          />
-        </View>
-
-        {/* Heat Map */}
-        <View style={styles.section}>
-          <HeatMapCard activeSessions={activeSessions} geofencePolygon={null} />
-        </View>
-
-        {/* Wall of Glory & Shame */}
-        <View style={styles.section}>
-          <WallOfGloryShame members={dashData?.members ?? []} proofs={dashData?.proofs ?? []} />
-        </View>
-
-        {/* Daily Proof Feed */}
-        <View style={styles.section}>
-          <ThemedText variant="small" caps style={styles.sectionTitle}>
-            Daily Proof Feed
-          </ThemedText>
-          {combinedFeed.length === 0 ? (
-            <View style={styles.emptyFeed}>
-              <ThemedText variant="small" color={COLORS.text.muted}>
-                No proofs yet today. Be the first.
+        {!isGuest && !homePack && !isPacksLoading ? (
+          <View style={styles.noPackState}>
+            <View style={styles.noPackCard}>
+              <ThemedText variant="small" caps style={styles.noPackEyebrow}>
+                No active pack
+              </ThemedText>
+              <ThemedText variant="h3" style={styles.noPackTitle}>
+                Create or join a pack before you start logging proof.
+              </ThemedText>
+              <ThemedText variant="small" color={COLORS.text.secondary} style={styles.noPackBody}>
+                Home now follows your real current pack. Once you join one, the ring, heat map,
+                chat, and proof feed will all point at the same shared challenge.
+              </ThemedText>
+              <View style={styles.noPackActions}>
+                <HapticPressable
+                  style={styles.noPackPrimary}
+                  onPress={() => router.push('/(tabs)/challenges/create/step1')}
+                >
+                  <Text style={styles.noPackPrimaryText}>Create a pack</Text>
+                </HapticPressable>
+                <HapticPressable
+                  style={styles.noPackSecondary}
+                  onPress={() => router.push('/(tabs)/challenges/join')}
+                >
+                  <Text style={styles.noPackSecondaryText}>Join with a code</Text>
+                </HapticPressable>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <>
+            <View style={styles.weekHeader}>
+              <ThemedText variant="h3" caps style={styles.weekTitle}>
+                {homePack?.name ?? 'Week 4: The Tax Season'}
+              </ThemedText>
+              <ThemedText variant="micro" color={COLORS.text.muted} caps style={styles.leagueLabel}>
+                {homePack
+                  ? `${homePack.categoryLabel} • ${homePack.memberHint}`
+                  : 'UBC Performance League • Division 1'}
               </ThemedText>
             </View>
-          ) : (
-            <View style={styles.feedList}>
-              {combinedFeed.map((item) => (
-                <ProofFeedCard
-                  key={item.id}
-                  item={item}
-                  onDelete={
-                    item.localLogId
-                      ? () => {
-                          Alert.alert(
-                            'Remove proof?',
-                            'This will remove the local proof card from your feed history.',
-                            [
-                              { text: 'Cancel', style: 'cancel' },
-                              {
-                                text: 'Remove',
-                                style: 'destructive',
-                                onPress: () => proofStore.removeWorkoutLog(item.localLogId ?? ''),
-                              },
-                            ],
-                          );
-                        }
-                      : undefined
-                  }
-                  onUpdateCaption={
-                    item.localLogId
-                      ? (caption) =>
-                          proofStore.updateWorkoutLogCaption(item.localLogId ?? '', caption)
-                      : undefined
-                  }
-                />
-              ))}
+
+            <View style={styles.ringContainer}>
+              <ProgressRing
+                sessionsCompleted={sessionsCompleted}
+                sessionsTotal={sessionsTotal}
+                fraudCount={fraudCount}
+              />
             </View>
-          )}
-        </View>
+
+            <View style={styles.section}>
+              <HeatMapCard
+                activeSessions={activeSessions}
+                geofencePolygon={activeChallenge?.geofence_polygon ?? null}
+              />
+            </View>
+
+            <View style={styles.section}>
+              <WallOfGloryShame members={dashData?.members ?? []} proofs={dashData?.proofs ?? []} />
+            </View>
+
+            <View style={styles.section}>
+              <ThemedText variant="small" caps style={styles.sectionTitle}>
+                Daily Proof Feed
+              </ThemedText>
+              {combinedFeed.length === 0 ? (
+                <View style={styles.emptyFeed}>
+                  <ThemedText variant="small" color={COLORS.text.muted}>
+                    No proofs yet today. Be the first.
+                  </ThemedText>
+                </View>
+              ) : (
+                <View style={styles.feedList}>
+                  {combinedFeed.map((item) => (
+                    <ProofFeedCard
+                      key={item.id}
+                      item={item}
+                      onDelete={
+                        item.localLogId
+                          ? () => {
+                              Alert.alert(
+                                'Remove proof?',
+                                'This will remove the local proof card from your feed history.',
+                                [
+                                  { text: 'Cancel', style: 'cancel' },
+                                  {
+                                    text: 'Remove',
+                                    style: 'destructive',
+                                    onPress: () =>
+                                      proofStore.removeWorkoutLog(item.localLogId ?? ''),
+                                  },
+                                ],
+                              );
+                            }
+                          : undefined
+                      }
+                      onUpdateCaption={
+                        item.localLogId
+                          ? (caption) =>
+                              proofStore.updateWorkoutLogCaption(item.localLogId ?? '', caption)
+                          : undefined
+                      }
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
+          </>
+        )}
       </ScrollView>
 
       <ProofCTABar />
@@ -427,5 +469,57 @@ const styles = StyleSheet.create({
   },
   feedList: {
     gap: SPACING.md,
+  },
+  noPackState: {
+    paddingTop: SPACING.lg,
+  },
+  noPackCard: {
+    padding: SPACING.lg,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.bg.secondary,
+    gap: SPACING.md,
+  },
+  noPackEyebrow: {
+    color: COLORS.brand.gold,
+    letterSpacing: 1.8,
+  },
+  noPackTitle: {
+    color: COLORS.text.primary,
+  },
+  noPackBody: {
+    lineHeight: 22,
+  },
+  noPackActions: {
+    gap: SPACING.sm,
+  },
+  noPackPrimary: {
+    height: 48,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.brand.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noPackPrimaryText: {
+    color: COLORS.text.inverse,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '900',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  noPackSecondary: {
+    height: 44,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.bg.elevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noPackSecondaryText: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '800',
   },
 });

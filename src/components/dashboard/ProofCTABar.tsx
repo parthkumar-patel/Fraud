@@ -17,6 +17,7 @@ import { COLORS, SPACING, ANIMATION } from '@/constants/tokens';
 import { useProofStore } from '@/store/proofStore';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthGate } from '@/hooks/useAuthGate';
+import { useMyPacks } from '@/hooks/useMyPacks';
 
 const DEFAULT_MIN_SESSION_MINUTES = 45;
 const TEST_MIN_SESSION_MINUTES = 1;
@@ -35,6 +36,7 @@ export function ProofCTABar() {
     startWorkoutSession,
   } = useProofStore();
   const { isGuest, session, user } = useAuthStore();
+  const { currentPack } = useMyPacks();
   const { ensureAuthenticated } = useAuthGate();
   const reminderIdRef = useRef<string | null>(null);
   const [ticker, setTicker] = useState(0);
@@ -51,10 +53,10 @@ export function ProofCTABar() {
     : 0;
 
   const isAuthenticated = !!session && !isGuest;
-  const isVisible = isAuthenticated && isInsideGeofence;
+  const challengeId = activeSessionChallengeId ?? currentPack?.id ?? null;
+  const isVisible = isAuthenticated && !!challengeId && isInsideGeofence;
   const isWorkoutStarted = !!sessionStartedAt;
   const isReadyToFinish = isWorkoutStarted && sessionMinutes >= minSessionMinutes;
-  const challengeId = activeSessionChallengeId ?? 'rec-north-rivals-s1';
 
   useEffect(() => {
     if (!sessionStartedAt || workoutPausedAt) return;
@@ -150,6 +152,7 @@ export function ProofCTABar() {
       const allowed = ensureAuthenticated('/(modals)/workout-timer');
       if (!allowed) return;
     }
+    if (!challengeId) return;
     cancelReminder();
     startWorkoutSession(challengeId);
     router.push('/(modals)/workout-timer');
@@ -193,7 +196,8 @@ export function ProofCTABar() {
             START WORKOUT TIMER
           </ThemedText>
           <ThemedText variant="micro" style={styles.ctaSubtext}>
-            Rec North is live. Tap in and capture proof.
+            {(currentPack?.geofence_name ?? currentPack?.name ?? 'Your pack') +
+              ' is live. Tap in and capture proof.'}
           </ThemedText>
         </View>
       </HapticPressable>
