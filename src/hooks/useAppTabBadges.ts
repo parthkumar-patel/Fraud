@@ -26,12 +26,14 @@ function normalizeBadge(badge: AppTabBadge | null | undefined) {
 export function useAppTabBadges() {
   const { user, isGuest } = useAuthStore();
   const packsQuery = useMyPacks();
-  const storedBadges = useAppTabBadgeStore((state) =>
-    user?.id ? (state.tabBadgesByUser[user.id] ?? {}) : {},
-  );
+  const tabBadgesByUser = useAppTabBadgeStore((state) => state.tabBadgesByUser);
   const setAppTabBadge = useAppTabBadgeStore((state) => state.setAppTabBadge);
   const clearAppTabBadge = useAppTabBadgeStore((state) => state.clearAppTabBadge);
   const tabBadgesByPack = useChallengeHubStore((state) => state.tabBadgesByPack);
+  const storedBadges = useMemo(
+    () => (user?.id ? (tabBadgesByUser[user.id] ?? EMPTY_BADGES) : EMPTY_BADGES),
+    [tabBadgesByUser, user?.id],
+  );
 
   const computedBadges = useMemo<BadgeMap>(() => {
     if (!user?.id || isGuest) {

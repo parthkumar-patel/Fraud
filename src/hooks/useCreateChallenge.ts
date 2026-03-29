@@ -25,6 +25,17 @@ const UNIQUE_VIOLATION_CODE = '23505';
 
 type ChallengeInsert = Database['public']['Tables']['challenges']['Insert'];
 
+const RECURSIVE_POLICY_MESSAGE =
+  'infinite recursion detected in policy for relation "challenge_members"';
+
+function normalizeCreateChallengeErrorMessage(message: string) {
+  if (message.includes(RECURSIVE_POLICY_MESSAGE)) {
+    return 'Pack launch is blocked by outdated database policies. Apply the latest Supabase migration and try again.';
+  }
+
+  return message;
+}
+
 function buildChallengeInsert(
   draft: ChallengeCreationDraft,
   userId: string,
@@ -81,7 +92,7 @@ export function useCreateChallenge() {
             lastError = new Error('Invite code collision. Regenerating and trying again.');
             continue;
           }
-          throw new Error(challengeError.message);
+          throw new Error(normalizeCreateChallengeErrorMessage(challengeError.message));
         }
 
         const { error: membershipError } = await supabase.from('challenge_members').insert({
@@ -90,7 +101,9 @@ export function useCreateChallenge() {
           role: 'admin',
         });
 
-        if (membershipError) throw new Error(membershipError.message);
+        if (membershipError) {
+          throw new Error(normalizeCreateChallengeErrorMessage(membershipError.message));
+        }
 
         setCurrentPack(userId, challenge.id);
         return {

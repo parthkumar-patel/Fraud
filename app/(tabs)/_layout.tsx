@@ -84,21 +84,21 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="challenges"
+        name="challenges/index"
         options={{
           title: 'Challenges',
           tabBarIcon: withTabBadge(ChallengesIcon, 'challenges'),
         }}
       />
       <Tabs.Screen
-        name="hub"
+        name="hub/index"
         options={{
           title: 'Hub',
           tabBarIcon: withTabBadge(HubIcon, 'hub'),
         }}
       />
       <Tabs.Screen
-        name="hub/[id]"
+        name="hub/[id]/index"
         options={{
           href: null,
           headerShown: false,
