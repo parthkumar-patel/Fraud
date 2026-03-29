@@ -1,16 +1,18 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createJSONStorage, persist } from 'zustand/middleware';
-
-export type HubTabSlug = 'chat' | 'stats' | 'vault' | 'rules' | 'feed';
+import type { HubTabBadge, HubTabSlug } from '@/lib/hubTabs';
 
 interface ChallengeHubStore {
   currentPackIdByUser: Record<string, string | null>;
   lastOpenedPackIdByUser: Record<string, string | null>;
   lastHubTabByPack: Record<string, HubTabSlug>;
+  tabBadgesByPack: Record<string, Partial<Record<HubTabSlug, HubTabBadge>>>;
   setCurrentPack: (userId: string, packId: string) => void;
   clearCurrentPack: (userId: string) => void;
   setLastHubTab: (packId: string, tab: HubTabSlug) => void;
+  setHubTabBadge: (packId: string, tab: HubTabSlug, badge: HubTabBadge | null) => void;
+  clearHubTabBadges: (packId: string) => void;
 }
 
 export const useChallengeHubStore = create<ChallengeHubStore>()(
@@ -19,6 +21,7 @@ export const useChallengeHubStore = create<ChallengeHubStore>()(
       currentPackIdByUser: {},
       lastOpenedPackIdByUser: {},
       lastHubTabByPack: {},
+      tabBadgesByPack: {},
 
       setCurrentPack: (userId, packId) =>
         set((state) => ({
@@ -47,6 +50,34 @@ export const useChallengeHubStore = create<ChallengeHubStore>()(
             [packId]: tab,
           },
         })),
+
+      setHubTabBadge: (packId, tab, badge) =>
+        set((state) => {
+          const nextPackBadges = {
+            ...(state.tabBadgesByPack[packId] ?? {}),
+          };
+
+          if (badge) {
+            nextPackBadges[tab] = badge;
+          } else {
+            delete nextPackBadges[tab];
+          }
+
+          return {
+            tabBadgesByPack: {
+              ...state.tabBadgesByPack,
+              [packId]: nextPackBadges,
+            },
+          };
+        }),
+
+      clearHubTabBadges: (packId) =>
+        set((state) => ({
+          tabBadgesByPack: {
+            ...state.tabBadgesByPack,
+            [packId]: {},
+          },
+        })),
     }),
     {
       name: 'challenge-hub-store',
@@ -55,6 +86,7 @@ export const useChallengeHubStore = create<ChallengeHubStore>()(
         currentPackIdByUser: state.currentPackIdByUser,
         lastOpenedPackIdByUser: state.lastOpenedPackIdByUser,
         lastHubTabByPack: state.lastHubTabByPack,
+        tabBadgesByPack: state.tabBadgesByPack,
       }),
     },
   ),

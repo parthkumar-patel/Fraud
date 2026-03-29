@@ -3,14 +3,15 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { COLORS } from '@/constants/tokens';
 import { useChallengeHubStore } from '@/store/challengeHubStore';
+import { normalizeHubTab } from '@/lib/hubTabs';
 
 export default function HubPackIndexRedirect() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const packId =
     typeof params.id === 'string' ? params.id : Array.isArray(params.id) ? params.id[0] : '';
-  const lastTab = useChallengeHubStore((state) =>
-    packId ? (state.lastHubTabByPack[packId] ?? 'chat') : 'chat',
+  const lastTab = normalizeHubTab(
+    useChallengeHubStore((state) => (packId ? state.lastHubTabByPack[packId] : 'chat')),
   );
 
   useEffect(() => {

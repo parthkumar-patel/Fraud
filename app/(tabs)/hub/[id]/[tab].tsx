@@ -4,14 +4,7 @@ import { HubFeedPanel } from '@/components/hub/HubFeedPanel';
 import { HubPackProvider } from '@/components/hub/HubPackContext';
 import { useHubChatPanel } from '@/components/hub/HubChatPanel';
 import { HubPackScaffold, HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
-import type { HubTabSlug } from '@/store/challengeHubStore';
-
-const VALID_TABS: HubTabSlug[] = ['chat', 'stats', 'vault', 'rules', 'feed'];
-
-function normalizeHubTab(value: string | string[] | undefined): HubTabSlug {
-  const candidate = typeof value === 'string' ? value : Array.isArray(value) ? value[0] : 'chat';
-  return VALID_TABS.includes(candidate as HubTabSlug) ? (candidate as HubTabSlug) : 'chat';
-}
+import { normalizeHubTab, type HubTabSlug } from '@/lib/hubTabs';
 
 function HubPackTabContent({
   activeTab,

@@ -17,20 +17,7 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { useHubPackContext } from '@/components/hub/HubPackContext';
 import { useAuthStore } from '@/store/authStore';
-import type { HubTabSlug } from '@/store/challengeHubStore';
-
-const HUB_TABS: { key: HubTabSlug; label: string }[] = [
-  { key: 'chat', label: 'Chat' },
-  { key: 'stats', label: 'Stats' },
-  { key: 'vault', label: 'Vault' },
-  { key: 'rules', label: 'Rules' },
-  { key: 'feed', label: 'Feed' },
-];
-
-type HubTabBadge = {
-  count?: number;
-  dot?: boolean;
-};
+import { HUB_TABS, type HubTabBadge, type HubTabSlug } from '@/lib/hubTabs';
 
 function buildPinnedRuleSummary(
   pack: ReturnType<typeof useHubPackContext>['pack'],
@@ -87,7 +74,14 @@ export function HubPackScaffold({
   const avatarUrl = user?.user_metadata?.['avatar_url'];
   const userInitial = (user?.email ?? 'U').charAt(0).toUpperCase();
 
-  const { pack, packId, isAdmin, setLastHubTab } = useHubPackContext();
+  const {
+    pack,
+    packId,
+    isAdmin,
+    capabilities,
+    setLastHubTab,
+    tabBadges: contextTabBadges,
+  } = useHubPackContext();
 
   const resolvedPinnedRule = useMemo(
     () => pinnedRuleLabel ?? buildPinnedRuleSummary(pack, isAdmin),
@@ -95,14 +89,8 @@ export function HubPackScaffold({
   );
 
   const resolvedTabBadges = useMemo<Partial<Record<HubTabSlug, HubTabBadge>>>(() => {
-    const baseBadges: Partial<Record<HubTabSlug, HubTabBadge>> = {};
-
-    if ((pack?.unreadCount ?? 0) > 0) {
-      baseBadges.chat = { count: pack?.unreadCount ?? 0 };
-    }
-
-    return { ...baseBadges, ...tabBadges };
-  }, [pack?.unreadCount, tabBadges]);
+    return { ...contextTabBadges, ...tabBadges };
+  }, [contextTabBadges, tabBadges]);
 
   function openQuickMenu() {
     Alert.alert('Hub quick actions', 'Jump between the main pack surfaces.', [
@@ -263,7 +251,7 @@ export function HubPackScaffold({
               <Text style={styles.pinnedRuleLabel}>Current Rule</Text>
             </View>
             <Text style={styles.pinnedRuleText}>{resolvedPinnedRule}</Text>
-            {isAdmin ? (
+            {capabilities.canEditRules ? (
               <HapticPressable style={styles.adminActionBtn} onPress={() => openTab('rules')}>
                 <Settings2 color={COLORS.brand.gold} size={14} strokeWidth={1.8} />
                 <Text style={styles.adminActionText}>Rule controls next</Text>
