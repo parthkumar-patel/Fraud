@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Video } from 'lucide-react-native';
-import { ProofFeedCard } from '@/components/dashboard/ProofFeedCard';
+import { HubFeedCard } from '@/components/hub/HubFeedCard';
 import { HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import { COLORS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { useHubPackContext } from '@/components/hub/HubPackContext';
@@ -84,7 +84,7 @@ export function HubFeedPanel() {
 
       <View style={styles.feedList}>
         {(feedQuery.data ?? []).map((item) => (
-          <ProofFeedCard key={item.id} item={item} />
+          <HubFeedCard key={item.id} item={item} />
         ))}
       </View>
     </View>
