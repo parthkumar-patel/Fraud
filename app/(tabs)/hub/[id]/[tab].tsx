@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useLocalSearchParams } from 'expo-router';
+import { HubFeedPanel } from '@/components/hub/HubFeedPanel';
 import { HubPackProvider } from '@/components/hub/HubPackContext';
 import { useHubChatPanel } from '@/components/hub/HubChatPanel';
 import { HubPackScaffold, HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
@@ -35,10 +36,12 @@ function HubPackTabContent({
       subtitle={screenCopy.subtitle}
       hideSectionHead={activeTab === 'chat'}
       footer={chatPanel?.footer ?? null}
-      footerInset={chatPanel?.footerInset ?? 0}
+      footerInset={activeTab === 'chat' ? (chatPanel?.footerInset ?? 0) : 0}
     >
       {activeTab === 'chat' ? (
         (chatPanel?.body ?? null)
+      ) : activeTab === 'feed' ? (
+        <HubFeedPanel />
       ) : (
         <HubPlaceholderCard
           icon={screenCopy.icon}
@@ -75,11 +78,10 @@ export default function HubPackTabScreen() {
       case 'feed':
         return {
           title: 'Proof Feed',
-          subtitle: 'This route is ready for pack proof cards and status badges.',
-          cardTitle: 'Feed shell is in place',
-          cardBody:
-            'Proof cards will plug into this route without another routing rewrite. Status chips, author rows, and live inserts are next.',
-          cardCta: 'Next task: realtime proof feed',
+          subtitle: 'Realtime proof submissions, captions, and review states for the full pack.',
+          cardTitle: '',
+          cardBody: '',
+          cardCta: '',
           icon: 'trophy' as const,
         };
       case 'rules':
