@@ -1,26 +1,14 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { PROOF_FEED_WITH_USER_SELECT, type FeedProofWithUser } from '@/lib/challengeData';
+import { queryKeys } from '@/lib/queryKeys';
 
-export interface ProofFeedItem {
-  id: string;
-  user_id: string;
-  status: 'approved' | 'rejected' | 'pending';
-  session_date: string;
-  media_duration_sec: number | null;
-  media_url: string | null;
-  media_thumbnail_url: string | null;
-  created_at: string | null;
-  caption?: string | null;
+export interface ProofFeedItem extends FeedProofWithUser {
   /** Device-local workout proofs only (multi-photo carousel). */
   localPhotos?: { uri: string; takenAt: string }[] | null;
   localLogId?: string | null;
   isLocal?: boolean;
-  users?: {
-    username: string | null;
-    display_name: string | null;
-    avatar_url: string | null;
-  } | null;
 }
 
 export function useProofFeed(challengeId: string | null) {
@@ -28,7 +16,7 @@ export function useProofFeed(challengeId: string | null) {
   const today = new Date().toISOString().split('T')[0] ?? '';
 
   const query = useQuery<ProofFeedItem[]>({
-    queryKey: ['proofFeed', challengeId],
+    queryKey: queryKeys.proofFeed(challengeId),
     enabled: !!challengeId,
     staleTime: 0, // Always fresh on mount
     queryFn: async () => {
@@ -36,13 +24,13 @@ export function useProofFeed(challengeId: string | null) {
 
       const { data, error } = await supabase
         .from('proof_submissions')
-        .select('*')
+        .select(PROOF_FEED_WITH_USER_SELECT)
         .eq('challenge_id', challengeId)
         .eq('session_date', today)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return (data ?? []) as ProofFeedItem[];
+      return (data ?? []) as unknown as ProofFeedItem[];
     },
   });
 
@@ -60,7 +48,7 @@ export function useProofFeed(challengeId: string | null) {
           table: 'proof_submissions',
           filter: `challenge_id=eq.${challengeId}`,
         },
-        () => queryClient.invalidateQueries({ queryKey: ['proofFeed', challengeId] }),
+        () => queryClient.invalidateQueries({ queryKey: queryKeys.proofFeed(challengeId) }),
       )
       .subscribe();
 

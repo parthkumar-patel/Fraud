@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface ActiveSession {
   id: string;
@@ -14,7 +15,7 @@ export function useActiveSessions(challengeId: string | null) {
   const queryClient = useQueryClient();
 
   const query = useQuery<ActiveSession[]>({
-    queryKey: ['activeSessions', challengeId],
+    queryKey: queryKeys.activeSessions(challengeId),
     enabled: !!challengeId,
     staleTime: 15_000,
     queryFn: async () => {
@@ -45,7 +46,7 @@ export function useActiveSessions(challengeId: string | null) {
           table: 'geofence_sessions',
           filter: `challenge_id=eq.${challengeId}`,
         },
-        () => queryClient.invalidateQueries({ queryKey: ['activeSessions', challengeId] }),
+        () => queryClient.invalidateQueries({ queryKey: queryKeys.activeSessions(challengeId) }),
       )
       .subscribe();
 

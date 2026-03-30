@@ -17,6 +17,9 @@ export interface WorkoutLogEntry {
   durationMinutes: number;
   photos: WorkoutPhoto[];
   caption?: string | null;
+  submissionId?: string | null;
+  shareMessageId?: string | null;
+  sharedAt?: string | null;
   /** @deprecated Use photos[] — kept for AsyncStorage migration */
   photoUri?: string;
 }
@@ -47,6 +50,9 @@ function migrateWorkoutLogs(raw: unknown): WorkoutLogEntry[] {
           durationMinutes: Number(e.durationMinutes) || 0,
           photos,
           caption: typeof e.caption === 'string' ? e.caption : null,
+          submissionId: typeof e.submissionId === 'string' ? e.submissionId : null,
+          shareMessageId: typeof e.shareMessageId === 'string' ? e.shareMessageId : null,
+          sharedAt: typeof e.sharedAt === 'string' ? e.sharedAt : null,
         },
       ];
     }
@@ -60,6 +66,9 @@ function migrateWorkoutLogs(raw: unknown): WorkoutLogEntry[] {
         durationMinutes: Number(e.durationMinutes) || 0,
         photos: legacyUri ? [{ uri: legacyUri, takenAt: endedAt }] : [],
         caption: typeof e.caption === 'string' ? e.caption : null,
+        submissionId: typeof e.submissionId === 'string' ? e.submissionId : null,
+        shareMessageId: typeof e.shareMessageId === 'string' ? e.shareMessageId : null,
+        sharedAt: typeof e.sharedAt === 'string' ? e.sharedAt : null,
       },
     ];
   });
@@ -88,10 +97,14 @@ interface ProofStore {
   resumeWorkoutSession: () => void;
   addPendingWorkoutPhoto: (photo: WorkoutPhoto) => void;
   clearPendingWorkoutPhotos: () => void;
-  finishWorkoutSession: (photos: WorkoutPhoto[]) => void;
+  finishWorkoutSession: (photos: WorkoutPhoto[]) => WorkoutLogEntry | null;
   discardWorkoutSession: () => void;
   removeWorkoutLog: (logId: string) => void;
   updateWorkoutLogCaption: (logId: string, caption: string) => void;
+  markWorkoutLogShared: (
+    logId: string,
+    payload: { submissionId: string; shareMessageId?: string | null; sharedAt?: string | null },
+  ) => void;
   setInsideGeofence: (inside: boolean) => void;
 }
 
@@ -161,7 +174,9 @@ export const useProofStore = create<ProofStore>()(
 
       clearPendingWorkoutPhotos: () => set({ pendingWorkoutPhotos: [] }),
 
-      finishWorkoutSession: (photos) =>
+      finishWorkoutSession: (photos) => {
+        let createdLog: WorkoutLogEntry | null = null;
+
         set((state) => {
           if (!state.sessionStartedAt || !state.activeSessionChallengeId || photos.length === 0) {
             return {};
@@ -176,25 +191,30 @@ export const useProofStore = create<ProofStore>()(
             ),
           );
 
+          createdLog = {
+            id: `${endedAt.getTime()}`,
+            challengeId: state.activeSessionChallengeId,
+            startedAt: startedAt.toISOString(),
+            endedAt: endedAt.toISOString(),
+            durationMinutes,
+            photos,
+            caption: null,
+            submissionId: null,
+            shareMessageId: null,
+            sharedAt: null,
+          };
+
           return {
             sessionStartedAt: null,
             workoutPausedAt: null,
             workoutPausedTotalMs: 0,
             pendingWorkoutPhotos: [],
-            workoutLogs: [
-              {
-                id: `${endedAt.getTime()}`,
-                challengeId: state.activeSessionChallengeId,
-                startedAt: startedAt.toISOString(),
-                endedAt: endedAt.toISOString(),
-                durationMinutes,
-                photos,
-                caption: null,
-              },
-              ...state.workoutLogs,
-            ].slice(0, 10),
+            workoutLogs: [createdLog, ...state.workoutLogs].slice(0, 10),
           };
-        }),
+        });
+
+        return createdLog;
+      },
 
       discardWorkoutSession: () =>
         set({
@@ -219,6 +239,20 @@ export const useProofStore = create<ProofStore>()(
               ? {
                   ...log,
                   caption: caption.trim() ? caption.trim() : null,
+                }
+              : log,
+          ),
+        })),
+
+      markWorkoutLogShared: (logId, payload) =>
+        set((state) => ({
+          workoutLogs: state.workoutLogs.map((log) =>
+            log.id === logId
+              ? {
+                  ...log,
+                  submissionId: payload.submissionId,
+                  shareMessageId: payload.shareMessageId ?? null,
+                  sharedAt: payload.sharedAt ?? new Date().toISOString(),
                 }
               : log,
           ),

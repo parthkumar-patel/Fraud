@@ -6,6 +6,11 @@ import { Heart, MessageCircleMore, PencilLine, SendHorizontal, Trash2 } from 'lu
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
 import type { ProofFeedItem } from '@/hooks/useProofFeed';
+import {
+  mapProofStatusToCard,
+  mapProofStatusToDisplay,
+  type ProofCardStatus,
+} from '@/lib/challengeData';
 
 const HERO_BLURHASH = 'L23I?w00~qRjM{IUWBj[00%M{';
 
@@ -15,12 +20,10 @@ interface ProofFeedCardProps {
   onUpdateCaption?: (caption: string) => void;
 }
 
-type BadgeStatus = 'approved' | 'rejected' | 'pending';
-
-const BADGE_CONFIG: Record<BadgeStatus, { label: string; bg: string; color: string }> = {
-  approved: { label: 'VERIFIED', bg: COLORS.brand.gold, color: COLORS.text.inverse },
-  rejected: { label: 'INCOMPLETE', bg: COLORS.brand.red, color: COLORS.text.inverse },
-  pending: { label: 'PENDING', bg: COLORS.bg.elevated, color: COLORS.text.secondary },
+const BADGE_CONFIG: Record<ProofCardStatus, { bg: string; color: string }> = {
+  approved: { bg: COLORS.brand.gold, color: COLORS.text.inverse },
+  rejected: { bg: COLORS.brand.red, color: COLORS.text.inverse },
+  pending: { bg: COLORS.bg.elevated, color: COLORS.text.secondary },
 };
 
 function timeAgo(dateStr: string): string {
@@ -49,7 +52,9 @@ function formatPhotoDate(iso: string): string {
 export function ProofFeedCard({ item, onDelete, onUpdateCaption }: ProofFeedCardProps) {
   const { width: windowWidth } = useWindowDimensions();
   const carouselWidth = Math.min(windowWidth - SPACING.md * 2, windowWidth - 32);
-  const badge = BADGE_CONFIG[item.status] ?? BADGE_CONFIG.pending;
+  const badgeTone = mapProofStatusToCard(item.status);
+  const badge = BADGE_CONFIG[badgeTone];
+  const badgeLabel = mapProofStatusToDisplay(item.status);
   const displayName = item.users?.display_name ?? item.users?.username ?? 'Unknown';
   const durationMinutes =
     item.media_duration_sec !== null ? Math.max(1, Math.round(item.media_duration_sec / 60)) : null;
@@ -172,7 +177,7 @@ export function ProofFeedCard({ item, onDelete, onUpdateCaption }: ProofFeedCard
             <Text style={styles.dateRibbonText}>Taken {dateLabel}</Text>
           </View>
           <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-            <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
+            <Text style={[styles.badgeText, { color: badge.color }]}>{badgeLabel}</Text>
           </View>
         </View>
 

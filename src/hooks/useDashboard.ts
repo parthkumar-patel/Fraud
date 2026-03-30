@@ -1,41 +1,18 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import {
+  CHALLENGE_MEMBER_WITH_USER_SELECT,
+  PROOF_FEED_WITH_USER_SELECT,
+  type ChallengeMemberWithUser,
+  type FeedProofWithUser,
+} from '@/lib/challengeData';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface DashboardData {
   members: ChallengeMember[];
   proofs: ProofSubmission[];
   activeSessions: GeofenceSession[];
-}
-
-export interface ChallengeMember {
-  id: string;
-  user_id: string;
-  sessions_completed: number | null;
-  current_streak: number | null;
-  fraud_status: string | null;
-  users: {
-    id: string;
-    username: string | null;
-    display_name: string | null;
-    avatar_url: string | null;
-  } | null;
-}
-
-export interface ProofSubmission {
-  id: string;
-  user_id: string;
-  status: 'approved' | 'rejected' | 'pending';
-  session_date: string;
-  media_duration_sec: number | null;
-  media_url: string | null;
-  media_thumbnail_url: string | null;
-  created_at: string | null;
-  users?: {
-    username: string | null;
-    display_name: string | null;
-    avatar_url: string | null;
-  } | null;
 }
 
 export interface GeofenceSession {
@@ -52,7 +29,7 @@ export function useDashboard(challengeId: string | null) {
   const today = new Date().toISOString().split('T')[0] ?? '';
 
   const query = useQuery<DashboardData>({
-    queryKey: ['dashboard', challengeId],
+    queryKey: queryKeys.dashboard(challengeId),
     enabled: !!challengeId,
     staleTime: 30_000,
     queryFn: async () => {
@@ -61,11 +38,11 @@ export function useDashboard(challengeId: string | null) {
       const [membersRes, proofsRes, sessionsRes] = await Promise.all([
         supabase
           .from('challenge_members')
-          .select('*, users(id, username, display_name, avatar_url)')
+          .select(CHALLENGE_MEMBER_WITH_USER_SELECT)
           .eq('challenge_id', challengeId),
         supabase
           .from('proof_submissions')
-          .select('*')
+          .select(PROOF_FEED_WITH_USER_SELECT)
           .eq('challenge_id', challengeId)
           .eq('session_date', today)
           .order('created_at', { ascending: false }),
@@ -77,8 +54,8 @@ export function useDashboard(challengeId: string | null) {
       ]);
 
       return {
-        members: (membersRes.data ?? []) as ChallengeMember[],
-        proofs: (proofsRes.data ?? []) as ProofSubmission[],
+        members: (membersRes.data ?? []) as unknown as ChallengeMemberWithUser[],
+        proofs: (proofsRes.data ?? []) as unknown as FeedProofWithUser[],
         activeSessions: (sessionsRes.data ?? []) as GeofenceSession[],
       };
     },
@@ -98,7 +75,7 @@ export function useDashboard(challengeId: string | null) {
           table: 'geofence_sessions',
           filter: `challenge_id=eq.${challengeId}`,
         },
-        () => queryClient.invalidateQueries({ queryKey: ['dashboard', challengeId] }),
+        () => queryClient.invalidateQueries({ queryKey: queryKeys.dashboard(challengeId) }),
       )
       .subscribe();
 
@@ -112,7 +89,7 @@ export function useDashboard(challengeId: string | null) {
           table: 'proof_submissions',
           filter: `challenge_id=eq.${challengeId}`,
         },
-        () => queryClient.invalidateQueries({ queryKey: ['dashboard', challengeId] }),
+        () => queryClient.invalidateQueries({ queryKey: queryKeys.dashboard(challengeId) }),
       )
       .subscribe();
 
@@ -124,3 +101,6 @@ export function useDashboard(challengeId: string | null) {
 
   return query;
 }
+
+export type ChallengeMember = ChallengeMemberWithUser;
+export type ProofSubmission = FeedProofWithUser;

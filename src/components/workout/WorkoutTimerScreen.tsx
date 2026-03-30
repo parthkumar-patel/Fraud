@@ -8,6 +8,7 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
 import { useProofStore } from '@/store/proofStore';
 import { useAuthStore } from '@/store/authStore';
+import { usePublishWorkoutProof } from '@/hooks/usePublishWorkoutProof';
 
 const DEFAULT_MIN_SESSION_MINUTES = 45;
 const TEST_MIN_SESSION_MINUTES = 1;
@@ -42,6 +43,7 @@ export function WorkoutTimerScreen() {
     discardWorkoutSession,
   } = useProofStore();
   const { user } = useAuthStore();
+  const { publishWorkoutProof } = usePublishWorkoutProof();
 
   const minSessionMinutes =
     user?.email?.toLowerCase() === 'test@ubc.ca'
@@ -102,13 +104,23 @@ export function WorkoutTimerScreen() {
           style: 'default',
           onPress: () => {
             setIsLeavingFlow(true);
-            finishWorkoutSession(pendingWorkoutPhotos);
+            const completedLog = finishWorkoutSession(pendingWorkoutPhotos);
+            publishWorkoutProof(completedLog, {
+              onError: (error) => {
+                setTimeout(() => {
+                  Alert.alert(
+                    'Workout saved locally',
+                    `${error.message} Your local proof card is still saved on this device.`,
+                  );
+                }, 0);
+              },
+            });
             router.replace('/(tabs)');
           },
         },
       ],
     );
-  }, [finishWorkoutSession, isSessionReady, pendingWorkoutPhotos, router]);
+  }, [finishWorkoutSession, isSessionReady, pendingWorkoutPhotos, publishWorkoutProof, router]);
 
   const confirmDiscard = useCallback(() => {
     const photoCopy =

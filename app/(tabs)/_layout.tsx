@@ -1,8 +1,11 @@
 import { Tabs } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import type { JSX, ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { Home, Zap, Users, Trophy, UserCircle } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS } from '@/constants/tokens';
+import { COLORS, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
+import { useAppTabBadges } from '@/hooks/useAppTabBadges';
+import type { AppTabBadge, AppTabBadgeKey } from '@/store/appTabBadgeStore';
 
 type TabIconProps = {
   color: string;
@@ -25,8 +28,42 @@ function MeIcon({ color, size }: TabIconProps) {
   return <UserCircle color={color} size={size} strokeWidth={1.5} />;
 }
 
+function formatBadgeCount(count: number) {
+  return count > 99 ? '99+' : String(count);
+}
+
+function TabIconBadge({ badge, children }: { badge: AppTabBadge | null; children: ReactNode }) {
+  const count = Math.max(0, Math.floor(badge?.count ?? 0));
+  const showCount = count > 0;
+  const showDot = !showCount && !!badge?.dot;
+
+  return (
+    <View style={styles.iconBadgeWrap}>
+      {children}
+      {showCount ? (
+        <View style={[styles.iconBadge, styles.iconBadgeCount]}>
+          <Text style={styles.iconBadgeText}>{formatBadgeCount(count)}</Text>
+        </View>
+      ) : null}
+      {showDot ? <View style={[styles.iconBadge, styles.iconBadgeDot]} /> : null}
+    </View>
+  );
+}
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { badges } = useAppTabBadges();
+
+  function withTabBadge(
+    IconComponent: ({ color, size }: TabIconProps) => JSX.Element,
+    tab: AppTabBadgeKey,
+  ) {
+    return ({ color, size }: TabIconProps) => (
+      <TabIconBadge badge={badges[tab]}>
+        <IconComponent color={color} size={size} />
+      </TabIconBadge>
+    );
+  }
 
   return (
     <Tabs
@@ -47,35 +84,77 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="challenges"
+        name="challenges/index"
         options={{
           title: 'Challenges',
-          tabBarIcon: ChallengesIcon,
+          tabBarIcon: withTabBadge(ChallengesIcon, 'challenges'),
         }}
       />
       <Tabs.Screen
-        name="hub"
+        name="hub/index"
         options={{
           title: 'Hub',
-          tabBarIcon: HubIcon,
+          tabBarIcon: withTabBadge(HubIcon, 'hub'),
+        }}
+      />
+      <Tabs.Screen
+        name="hub/[id]/index"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="hub/[id]/[tab]"
+        options={{
+          href: null,
+          headerShown: false,
         }}
       />
       <Tabs.Screen
         name="ranks"
         options={{
           title: 'Ranks',
-          tabBarIcon: RanksIcon,
+          tabBarIcon: withTabBadge(RanksIcon, 'ranks'),
         }}
       />
       <Tabs.Screen
         name="me"
         options={{
           title: 'Me',
-          tabBarIcon: MeIcon,
+          tabBarIcon: withTabBadge(MeIcon, 'me'),
         }}
       />
       <Tabs.Screen
         name="verify-email"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="challenges/create/step1"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="challenges/create/step2"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="challenges/create/step3"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="challenges/join"
         options={{
           href: null,
           headerShown: false,
@@ -105,5 +184,38 @@ const styles = StyleSheet.create({
   },
   tabIcon: {
     marginTop: 4,
+  },
+  iconBadgeWrap: {
+    minWidth: 30,
+    minHeight: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -14,
+    borderWidth: 1,
+    borderColor: COLORS.bg.secondary,
+    backgroundColor: COLORS.brand.gold,
+  },
+  iconBadgeCount: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconBadgeDot: {
+    width: 10,
+    height: 10,
+    borderRadius: RADIUS.full,
+  },
+  iconBadgeText: {
+    color: COLORS.text.inverse,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    lineHeight: 12,
   },
 });

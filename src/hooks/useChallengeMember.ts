@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface ChallengeMemberData {
   id: string;
@@ -9,7 +10,7 @@ export interface ChallengeMemberData {
   sessions_completed: number | null;
   current_streak: number | null;
   longest_streak: number | null;
-  fraud_status: 'clean' | 'warned' | 'fraud' | null;
+  fraud_status: 'clean' | 'at_risk' | 'fraud' | null;
   total_penalties: number | null;
   total_penalties_paid: number | null;
 }
@@ -18,7 +19,7 @@ export function useChallengeMember(challengeId: string | null) {
   const { user } = useAuthStore();
 
   return useQuery<ChallengeMemberData | null>({
-    queryKey: ['challengeMember', challengeId, user?.id],
+    queryKey: queryKeys.challengeMember(challengeId, user?.id),
     enabled: !!challengeId && !!user?.id,
     staleTime: 60_000,
     queryFn: async () => {
