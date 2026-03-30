@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, Image } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { ThemedText } from '@/components/ui/ThemedText';
@@ -16,6 +17,13 @@ interface WallOfGloryShameProps {
   members: ChallengeMember[];
   proofs: ProofSubmission[];
 }
+
+const STATUS_ORDER: Record<MemberStatus, number> = {
+  streak: 0,
+  verified: 1,
+  incomplete: 2,
+  fraud: 3,
+};
 
 function getStatus(member: ChallengeMember, proofs: ProofSubmission[]): MemberStatus {
   const todayProof = proofs.find((p) => p.user_id === member.user_id && p.status === 'approved');
@@ -77,21 +85,14 @@ function WallAvatar({ item }: { item: WallItem }) {
 }
 
 export function WallOfGloryShame({ members, proofs }: WallOfGloryShameProps) {
-  const wallItems: WallItem[] = members.map((m) => ({
-    member: m,
-    status: getStatus(m, proofs),
-  }));
+  const sorted = useMemo<WallItem[]>(() => {
+    const wallItems = members.map((member) => ({
+      member,
+      status: getStatus(member, proofs),
+    }));
 
-  // Sort: streak → verified → incomplete → fraud
-  const sorted = [...wallItems].sort((a, b) => {
-    const order: Record<MemberStatus, number> = {
-      streak: 0,
-      verified: 1,
-      incomplete: 2,
-      fraud: 3,
-    };
-    return order[a.status] - order[b.status];
-  });
+    return wallItems.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
+  }, [members, proofs]);
 
   return (
     <View style={styles.container}>

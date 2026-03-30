@@ -6,6 +6,8 @@ import { useAuthStore } from '@/store/authStore';
 import { useProofStore } from '@/store/proofStore';
 import type { HubTabBadge, HubTabSlug } from '@/lib/hubTabs';
 
+const EMPTY_TAB_BADGES: Partial<Record<HubTabSlug, HubTabBadge>> = {};
+
 interface HubPackCapabilities {
   canEditRules: boolean;
   canModerateFraud: boolean;
@@ -41,7 +43,9 @@ export function HubPackProvider({
   const setCurrentPack = useChallengeHubStore((state) => state.setCurrentPack);
   const lastHubTab = useChallengeHubStore((state) => state.lastHubTabByPack[packId] ?? 'chat');
   const persistLastHubTab = useChallengeHubStore((state) => state.setLastHubTab);
-  const storedTabBadges = useChallengeHubStore((state) => state.tabBadgesByPack[packId] ?? {});
+  const storedTabBadges = useChallengeHubStore(
+    (state) => state.tabBadgesByPack[packId] ?? EMPTY_TAB_BADGES,
+  );
   const setHubTabBadge = useChallengeHubStore((state) => state.setHubTabBadge);
   const clearHubTabBadges = useChallengeHubStore((state) => state.clearHubTabBadges);
   const activeSessionChallengeId = useProofStore((state) => state.activeSessionChallengeId);
