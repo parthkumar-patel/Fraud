@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -17,24 +17,36 @@ import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { AuthEvents, track } from '@/lib/analytics';
-
-const TEST_EMAIL = 'test@ubc.ca';
-const TEST_PASSWORD = 'Test-parth1!';
+import {
+  PRIMARY_TEST_ACCOUNT_EMAIL,
+  formatTestAccountHint,
+  isShortcutTestAccountEmail,
+  resolveShortcutTestPassword,
+} from '@/lib/testAccounts';
 
 export default function EmailSignInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { pendingAuthActionPath, setPendingAuthActionPath } = useAuthStore();
-  const [email, setEmail] = useState(TEST_EMAIL);
-  const [password, setPassword] = useState(TEST_PASSWORD);
+  const emailInputRef = useRef<TextInput>(null);
+  const [email, setEmail] = useState(PRIMARY_TEST_ACCOUNT_EMAIL);
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const normalizedEmail = email.trim().toLowerCase();
-  const isTestEmail = normalizedEmail === TEST_EMAIL;
+  const isTestEmail = isShortcutTestAccountEmail(normalizedEmail);
+
+  function switchToCustomEmail() {
+    setEmail('');
+    setPassword('');
+    setMessage(null);
+    requestAnimationFrame(() => {
+      emailInputRef.current?.focus();
+    });
+  }
 
   async function handleSignIn() {
-    const normalizedPassword =
-      password === 'test-parth' || (!password && isTestEmail) ? TEST_PASSWORD : password;
+    const normalizedPassword = resolveShortcutTestPassword(normalizedEmail, password);
     setMessage(null);
 
     if (!normalizedEmail) {
@@ -101,17 +113,33 @@ export default function EmailSignInScreen() {
         <Text style={styles.title}>Sign in with email</Text>
         <Text style={styles.sub}>
           {isTestEmail
-            ? 'Test mode enabled for test@ubc.ca. Password is auto-filled internally.'
+            ? `Test mode enabled for ${formatTestAccountHint()}. Password is skipped automatically.`
             : 'Use your account email and password.'}
         </Text>
 
+        {isTestEmail ? (
+          <HapticPressable
+            feedbackType="light"
+            style={styles.quickLink}
+            onPress={switchToCustomEmail}
+          >
+            <Text style={styles.quickLinkText}>Use another email</Text>
+          </HapticPressable>
+        ) : null}
+
         <TextInput
+          ref={emailInputRef}
           style={styles.input}
           placeholder="you@example.com"
           placeholderTextColor={COLORS.text.muted}
           autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
           keyboardType="email-address"
           autoComplete="email"
+          clearButtonMode="while-editing"
+          selectTextOnFocus
+          editable={!isLoading}
           value={email}
           onChangeText={setEmail}
         />
@@ -140,9 +168,15 @@ export default function EmailSignInScreen() {
           <Text style={styles.submitText}>{isLoading ? 'SIGNING IN...' : 'SIGN IN'}</Text>
         </HapticPressable>
 
-        <HapticPressable feedbackType="light" style={styles.textBtn} onPress={handleForgotPassword}>
-          <Text style={styles.textBtnLabel}>Forgot password?</Text>
-        </HapticPressable>
+        {isTestEmail ? null : (
+          <HapticPressable
+            feedbackType="light"
+            style={styles.textBtn}
+            onPress={handleForgotPassword}
+          >
+            <Text style={styles.textBtnLabel}>Forgot password?</Text>
+          </HapticPressable>
+        )}
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>No account yet?</Text>
@@ -171,6 +205,18 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   sub: { color: COLORS.text.muted, fontSize: TYPOGRAPHY.sizes.small, marginBottom: SPACING.md },
+  quickLink: {
+    alignSelf: 'flex-start',
+    marginTop: -SPACING.sm,
+    marginBottom: SPACING.sm,
+  },
+  quickLinkText: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
   input: {
     height: 52,
     borderRadius: RADIUS.lg,

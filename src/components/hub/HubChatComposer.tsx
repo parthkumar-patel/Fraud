@@ -109,7 +109,7 @@ export function HubChatComposer({
           {isSending ? (
             <ActivityIndicator color={COLORS.text.inverse} />
           ) : (
-            <Send color={COLORS.text.inverse} size={18} strokeWidth={2.4} />
+            <Send color={COLORS.text.inverse} size={16} strokeWidth={2.4} />
           )}
         </HapticPressable>
       </View>
@@ -198,31 +198,34 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
   },
   inputShell: {
-    borderRadius: RADIUS.card,
+    borderRadius: RADIUS.xl,
     borderWidth: 1,
     borderColor: COLORS.border.default,
     backgroundColor: COLORS.bg.elevated,
     paddingLeft: SPACING.md,
-    paddingRight: SPACING.sm,
-    paddingVertical: SPACING.sm,
+    paddingRight: SPACING.xs,
+    paddingVertical: SPACING.xs,
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: SPACING.sm,
+    alignItems: 'center',
+    gap: SPACING.xs,
   },
   input: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 36,
     maxHeight: 120,
     color: COLORS.text.primary,
-    fontSize: TYPOGRAPHY.sizes.body,
+    fontSize: TYPOGRAPHY.sizes.small,
     fontWeight: '700',
-    paddingTop: 8,
-    paddingBottom: 8,
+    lineHeight: 20,
+    paddingTop: 4,
+    paddingBottom: 4,
+    marginVertical: 0,
+    textAlignVertical: 'center',
   },
   sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: RADIUS.lg,
+    width: 34,
+    height: 34,
+    borderRadius: RADIUS.full,
     backgroundColor: COLORS.brand.gold,
     alignItems: 'center',
     justifyContent: 'center',

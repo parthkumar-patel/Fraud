@@ -18,6 +18,7 @@ import { useProofStore } from '@/store/proofStore';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthGate } from '@/hooks/useAuthGate';
 import { useMyPacks } from '@/hooks/useMyPacks';
+import { isShortcutTestAccountEmail } from '@/lib/testAccounts';
 
 const DEFAULT_MIN_SESSION_MINUTES = 45;
 const TEST_MIN_SESSION_MINUTES = 1;
@@ -41,10 +42,9 @@ export function ProofCTABar() {
   const reminderIdRef = useRef<string | null>(null);
   const [ticker, setTicker] = useState(0);
 
-  const minSessionMinutes =
-    user?.email?.toLowerCase() === 'test@ubc.ca'
-      ? TEST_MIN_SESSION_MINUTES
-      : DEFAULT_MIN_SESSION_MINUTES;
+  const minSessionMinutes = isShortcutTestAccountEmail(user?.email)
+    ? TEST_MIN_SESSION_MINUTES
+    : DEFAULT_MIN_SESSION_MINUTES;
   const sessionStartMs = sessionStartedAt?.getTime() ?? 0;
   const nowMs = new Date().getTime() + ticker * 0;
   const anchorMs = workoutPausedAt?.getTime() ?? nowMs;

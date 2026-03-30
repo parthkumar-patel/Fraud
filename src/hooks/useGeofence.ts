@@ -4,6 +4,7 @@ import booleanPointInPolygon from '@turf/boolean-point-in-polygon';
 import { point, polygon } from '@turf/helpers';
 import { useProofStore } from '@/store/proofStore';
 import { useAuthStore } from '@/store/authStore';
+import { isShortcutTestAccountEmail } from '@/lib/testAccounts';
 
 const MAX_ACCURACY_METRES = 50;
 
@@ -29,13 +30,11 @@ interface Challenge {
  */
 export function useGeofence(challenge: Challenge | null) {
   const { session, user } = useAuthStore();
-  const {
-    setCameraSession,
-    clearCameraSession,
-    setInsideGeofence,
-    isInsideGeofence,
-    cameraSessionToken,
-  } = useProofStore();
+  const setCameraSession = useProofStore((state) => state.setCameraSession);
+  const clearCameraSession = useProofStore((state) => state.clearCameraSession);
+  const setInsideGeofence = useProofStore((state) => state.setInsideGeofence);
+  const isInsideGeofence = useProofStore((state) => state.isInsideGeofence);
+  const cameraSessionToken = useProofStore((state) => state.cameraSessionToken);
 
   const locationSubscriptionRef = useRef<Location.LocationSubscription | null>(null);
   const isCallingEntryRef = useRef(false);
@@ -93,9 +92,11 @@ export function useGeofence(challenge: Challenge | null) {
 
   useEffect(() => {
     if (!challenge || !session) return;
-    const isTestUser = user?.email?.toLowerCase() === 'test@ubc.ca';
+    const isTestUser = isShortcutTestAccountEmail(user?.email);
     if (isTestUser) {
-      setInsideGeofence(true);
+      if (!isInsideGeofence) {
+        setInsideGeofence(true);
+      }
       if (!cameraSessionToken) {
         setCameraSession('test-camera-session-token', 'test-session', challenge.id);
       }
@@ -105,9 +106,13 @@ export function useGeofence(challenge: Challenge | null) {
     const polygonCoords = challenge.geofence_polygon?.coordinates;
     if (!polygonCoords || polygonCoords.length === 0) {
       // No geofence configured for this challenge; ensure we don't keep stale entry state.
-      setInsideGeofence(false);
+      if (isInsideGeofence) {
+        setInsideGeofence(false);
+      }
       hasEnteredRef.current = false;
-      clearCameraSession();
+      if (cameraSessionToken) {
+        clearCameraSession();
+      }
       return;
     }
 
@@ -161,6 +166,7 @@ export function useGeofence(challenge: Challenge | null) {
     challenge,
     session,
     user,
+    isInsideGeofence,
     cameraSessionToken,
     callGeofenceEntry,
     clearCameraSession,

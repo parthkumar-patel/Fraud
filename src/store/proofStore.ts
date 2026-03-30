@@ -258,7 +258,8 @@ export const useProofStore = create<ProofStore>()(
           ),
         })),
 
-      setInsideGeofence: (inside) => set({ isInsideGeofence: inside }),
+      setInsideGeofence: (inside) =>
+        set((state) => (state.isInsideGeofence === inside ? state : { isInsideGeofence: inside })),
     }),
     {
       name: 'proof-store',

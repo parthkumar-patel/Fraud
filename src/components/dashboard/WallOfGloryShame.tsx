@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { View, Text, StyleSheet, Image } from 'react-native';
-import { FlashList } from '@shopify/flash-list';
+import { View, Text, StyleSheet, Image, ScrollView } from 'react-native';
 import { ThemedText } from '@/components/ui/ThemedText';
 import { COLORS, SPACING } from '@/constants/tokens';
 import type { ChallengeMember } from '@/hooks/useDashboard';
@@ -99,14 +98,15 @@ export function WallOfGloryShame({ members, proofs }: WallOfGloryShameProps) {
       <ThemedText variant="small" caps style={styles.sectionTitle}>
         Wall of Glory & Shame
       </ThemedText>
-      <FlashList
-        data={sorted}
+      <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        renderItem={({ item }) => <WallAvatar item={item} />}
-        keyExtractor={(item) => item.member.id}
         contentContainerStyle={styles.listContent}
-      />
+      >
+        {sorted.map((item) => (
+          <WallAvatar key={item.member.id} item={item} />
+        ))}
+      </ScrollView>
     </View>
   );
 }

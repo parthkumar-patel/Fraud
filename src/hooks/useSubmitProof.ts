@@ -1,8 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as Location from 'expo-location';
+import { useMutation } from '@tanstack/react-query';
 import { useProofStore } from '@/store/proofStore';
-import { useAuthStore } from '@/store/authStore';
-import { queryKeys } from '@/lib/queryKeys';
 
 interface SubmitProofParams {
   videoUri: string;
@@ -20,7 +17,11 @@ interface SubmitProofResult {
   signed_url: string;
 }
 
+const LIVE_PROOF_DISABLED_MESSAGE =
+  'Live video proof is not enabled in this build yet. Use the current in-app photo proof flow instead.';
+
 const ERROR_MESSAGES: Record<string, string> = {
+  LIVE_PROOF_DISABLED: LIVE_PROOF_DISABLED_MESSAGE,
   GPS_ACCURACY: 'GPS signal too weak. Move outdoors and try again.',
   GEOFENCE_MISS: 'You appear to have left the challenge zone.',
   SESSION_TOO_SHORT: 'Keep grinding — 45 min minimum required.',
@@ -33,67 +34,17 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export function useSubmitProof() {
-  const queryClient = useQueryClient();
-  const { cameraSessionToken, activeSessionChallengeId, clearCameraSession } = useProofStore();
-  const { session } = useAuthStore();
+  const { clearCameraSession } = useProofStore();
 
   const mutation = useMutation<SubmitProofResult, Error, SubmitProofParams>({
     mutationFn: async ({ videoUri, challengeId, sessionDurationMinutes }) => {
-      if (!cameraSessionToken) throw new Error('No active camera session');
-      if (!session?.access_token) throw new Error('Not authenticated');
-
-      // Get current GPS for submission
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-
-      const formData = new FormData();
-      formData.append('challenge_id', challengeId);
-      formData.append('camera_session_token', cameraSessionToken);
-      formData.append('gps_lat', loc.coords.latitude.toString());
-      formData.append('gps_lng', loc.coords.longitude.toString());
-      formData.append('session_duration_minutes', sessionDurationMinutes.toString());
-      formData.append('media', {
-        uri: videoUri,
-        type: 'video/mp4',
-        name: 'proof.mp4',
-      } as unknown as Blob);
-
-      const res = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/submit-proof`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: formData,
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        const userMsg = ERROR_MESSAGES[data.code] ?? data.error ?? 'Submission failed. Try again.';
-        throw new Error(userMsg);
-      }
-
-      return data as SubmitProofResult;
+      void videoUri;
+      void challengeId;
+      void sessionDurationMinutes;
+      const message = ERROR_MESSAGES.LIVE_PROOF_DISABLED ?? 'Submission failed. Try again.';
+      throw new Error(message);
     },
-
-    onSuccess: (_data) => {
-      // SECURITY: always clear token after use, regardless of result
-      clearCameraSession();
-
-      // Invalidate dashboard + proof feed queries
-      if (activeSessionChallengeId) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard(activeSessionChallengeId) });
-        queryClient.invalidateQueries({ queryKey: queryKeys.proofFeed(activeSessionChallengeId) });
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.challengeMember(activeSessionChallengeId, session?.user.id),
-        });
-      }
-    },
-
-    onError: (_err) => {
-      // SECURITY: still clear the camera session token on failure
-      // User must re-enter geofence to get a new one
+    onError: () => {
       clearCameraSession();
     },
   });

@@ -24,12 +24,22 @@ export const PACK_SUMMARY_SELECT = [
   'invite_link',
   'geofence_polygon',
   'geofence_name',
+  'geofence_buffer_m',
+  'geofence_radius_m',
   'sessions_per_week',
   'min_session_minutes',
   'duration_type',
   'strict_mode',
+  'manual_override_votes',
+  'proof_type',
+  'proof_duration_sec',
+  'reckoning_enabled',
+  'reckoning_day',
+  'reckoning_hour',
   'category',
   'status',
+  'starts_at',
+  'ends_at',
   'created_at',
   'updated_at',
 ].join(', ');
@@ -110,12 +120,22 @@ export type PackSummary = Pick<
   | 'invite_link'
   | 'geofence_polygon'
   | 'geofence_name'
+  | 'geofence_buffer_m'
+  | 'geofence_radius_m'
   | 'sessions_per_week'
   | 'min_session_minutes'
   | 'duration_type'
   | 'strict_mode'
+  | 'manual_override_votes'
+  | 'proof_type'
+  | 'proof_duration_sec'
+  | 'reckoning_enabled'
+  | 'reckoning_day'
+  | 'reckoning_hour'
   | 'category'
   | 'status'
+  | 'starts_at'
+  | 'ends_at'
   | 'created_at'
   | 'updated_at'
 >;

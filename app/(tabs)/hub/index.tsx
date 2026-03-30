@@ -20,10 +20,7 @@ export default function HubIndexScreen() {
 
   useEffect(() => {
     if (!currentPackId || isGuest) return;
-    router.replace({
-      pathname: '/(tabs)/hub/[id]/[tab]',
-      params: { id: currentPackId, tab: lastHubTab },
-    } as never);
+    router.push(`/(tabs)/hub/${currentPackId}/${lastHubTab}` as never);
   }, [currentPackId, isGuest, lastHubTab, router]);
 
   if (isGuest) {

@@ -5,6 +5,8 @@ import { HubFeedPanel } from '@/components/hub/HubFeedPanel';
 import { HubPackProvider } from '@/components/hub/HubPackContext';
 import { useHubChatPanel } from '@/components/hub/HubChatPanel';
 import { HubPackScaffold, HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
+import { HubRulesPanel } from '@/components/hub/HubRulesPanel';
+import { HubStatsPanel } from '@/components/hub/HubStatsPanel';
 import { normalizeHubTab, type HubTabSlug } from '@/lib/hubTabs';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
@@ -34,12 +36,16 @@ function HubPackTabContent({
       subtitle={screenCopy.subtitle}
       hideSectionHead={activeTab === 'chat'}
       footer={chatPanel?.footer ?? null}
-      footerInset={activeTab === 'chat' ? (chatPanel?.footerInset ?? 0) : 0}
+      footerInset={chatPanel?.footer ? (chatPanel.footerInset ?? 0) : 0}
     >
       {activeTab === 'chat' ? (
         (chatPanel?.body ?? null)
       ) : activeTab === 'feed' ? (
         <HubFeedPanel />
+      ) : activeTab === 'stats' ? (
+        <HubStatsPanel />
+      ) : activeTab === 'rules' ? (
+        <HubRulesPanel />
       ) : (
         <HubPlaceholderCard
           icon={screenCopy.icon}
@@ -88,11 +94,11 @@ export default function HubPackTabScreen() {
       case 'rules':
         return {
           title: 'The Protocol',
-          subtitle: 'Rules and reckoning controls are staged for the next sprint slice.',
-          cardTitle: 'Rules tab scaffolded',
-          cardBody:
-            'Strict mode, reckoning settings, and admin-only rule controls will reuse this exact pack shell and tab chrome.',
-          cardCta: 'Next sprint: protocol controls',
+          subtitle:
+            'Live rule controls, reckoning cadence, and risk previews for the current pack.',
+          cardTitle: '',
+          cardBody: '',
+          cardCta: '',
           icon: 'shield' as const,
         };
       case 'vault':
@@ -109,11 +115,10 @@ export default function HubPackTabScreen() {
       default:
         return {
           title: 'Pack Stats',
-          subtitle: 'Aggregate progress and member breakdowns arrive in a follow-up slice.',
-          cardTitle: 'Stats shell scaffolded',
-          cardBody:
-            'Pack analytics, streak comparisons, and fraud breakdowns will mount here on top of the stable pack routing structure.',
-          cardCta: 'Next sprint: pack analytics',
+          subtitle: 'Live member pacing, streak ranking, and fraud-risk telemetry for this pack.',
+          cardTitle: '',
+          cardBody: '',
+          cardCta: '',
           icon: 'trophy' as const,
         };
     }

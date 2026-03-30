@@ -25,7 +25,7 @@ export function useFlagFraudVote() {
         .eq('challenge_id', challengeId)
         .eq('proof_id', proofId)
         .eq('voter_id', user.id)
-        .eq('vote', 'fraud')
+        .eq('vote', 'reject')
         .maybeSingle();
 
       if (existingVoteError) {
@@ -40,7 +40,7 @@ export function useFlagFraudVote() {
         challenge_id: challengeId,
         proof_id: proofId,
         voter_id: user.id,
-        vote: 'fraud',
+        vote: 'reject',
         reason: reason?.trim() || 'Flagged from the hub feed.',
       });
 

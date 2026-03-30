@@ -18,10 +18,7 @@ export default function HubPackIndexRedirect() {
 
   useEffect(() => {
     if (!packId) return;
-    router.replace({
-      pathname: '/(tabs)/hub/[id]/[tab]',
-      params: { id: packId, tab: lastTab },
-    } as never);
+    router.push(`/(tabs)/hub/${packId}/${lastTab}` as never);
   }, [lastTab, packId, router]);
 
   if (!packId) {

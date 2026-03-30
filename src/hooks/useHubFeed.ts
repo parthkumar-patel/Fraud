@@ -37,7 +37,7 @@ function buildFraudVoteLookup(votes: FraudVoteRow[], currentUserId: string | nul
   const flaggedByMe = new Set<string>();
 
   for (const vote of votes) {
-    if (vote.vote !== 'fraud') continue;
+    if (vote.vote !== 'fraud' && vote.vote !== 'reject') continue;
     fraudCounts.set(vote.proof_id, (fraudCounts.get(vote.proof_id) ?? 0) + 1);
     if (currentUserId && vote.voter_id === currentUserId) {
       flaggedByMe.add(vote.proof_id);

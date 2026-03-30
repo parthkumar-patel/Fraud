@@ -1,5 +1,5 @@
 import { handleCors } from '../_shared/cors.ts';
-import { adminClient, requireAuth } from '../_shared/auth.ts';
+import { adminClient, getServiceRoleKey, requireAuth } from '../_shared/auth.ts';
 import { errorResponse, okResponse } from '../_shared/errors.ts';
 
 const EVENT_XP: Record<string, number> = {
@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
     const db = adminClient();
     const authHeader = req.headers.get('Authorization');
     const bearer = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
-    const isServiceRole = bearer !== null && bearer === Deno.env.get('SERVICE_ROLE_KEY');
+    const isServiceRole = bearer !== null && bearer === getServiceRoleKey();
 
     let userId: string;
     if (isServiceRole) {

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Alert, ScrollView, View, Text, StyleSheet, RefreshControl, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -29,30 +30,35 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
   const { user, isGuest } = useAuthStore();
-  const proofStore = useProofStore();
+  const activeSessionChallengeId = useProofStore((state) => state.activeSessionChallengeId);
+  const isInsideGeofence = useProofStore((state) => state.isInsideGeofence);
+  const workoutLogs = useProofStore((state) => state.workoutLogs);
+  const removeWorkoutLog = useProofStore((state) => state.removeWorkoutLog);
+  const updateWorkoutLogCaption = useProofStore((state) => state.updateWorkoutLogCaption);
   const { ensureAuthenticated } = useAuthGate();
   const { packs, currentPack, isLoading: isPacksLoading } = useMyPacks();
 
-  const sessionPackId = proofStore.activeSessionChallengeId;
+  const sessionPackId = activeSessionChallengeId;
   const homePack = isGuest
     ? null
     : (packs.find((pack) => pack.id === sessionPackId) ?? currentPack ?? null);
 
-  const activeChallenge = homePack
-    ? {
-        id: homePack.id,
-        name: homePack.geofence_name ?? homePack.name,
-        geofence_polygon: normalizeGeofencePolygon(homePack.geofence_polygon),
-        min_session_minutes: homePack.min_session_minutes,
-      }
-    : null;
+  const activeChallenge = useMemo(
+    () =>
+      homePack
+        ? {
+            id: homePack.id,
+            name: homePack.geofence_name ?? homePack.name,
+            geofence_polygon: normalizeGeofencePolygon(homePack.geofence_polygon),
+            min_session_minutes: homePack.min_session_minutes,
+          }
+        : null,
+    [homePack],
+  );
 
   const activeChallengeId = activeChallenge?.id ?? null;
 
   useGeofence(isGuest ? null : activeChallenge);
-
-  const isInsideGeofence = proofStore.isInsideGeofence;
-  const workoutLogs = proofStore.workoutLogs;
 
   // Data queries
   const { data: dashData, isLoading: dashLoading, refetch } = useDashboard(activeChallengeId);
@@ -288,8 +294,7 @@ export default function HomeScreen() {
                                   {
                                     text: 'Remove',
                                     style: 'destructive',
-                                    onPress: () =>
-                                      proofStore.removeWorkoutLog(item.localLogId ?? ''),
+                                    onPress: () => removeWorkoutLog(item.localLogId ?? ''),
                                   },
                                 ],
                               );
@@ -298,8 +303,7 @@ export default function HomeScreen() {
                       }
                       onUpdateCaption={
                         item.localLogId
-                          ? (caption) =>
-                              proofStore.updateWorkoutLogCaption(item.localLogId ?? '', caption)
+                          ? (caption) => updateWorkoutLogCaption(item.localLogId ?? '', caption)
                           : undefined
                       }
                     />

@@ -11,6 +11,7 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { ShutterButton } from './ShutterButton';
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '@/constants/tokens';
 import { usePublishWorkoutProof } from '@/hooks/usePublishWorkoutProof';
+import { isShortcutTestAccountEmail } from '@/lib/testAccounts';
 
 const DEFAULT_MIN_SESSION_MINUTES = 45;
 const TEST_MIN_SESSION_MINUTES = 1;
@@ -53,10 +54,9 @@ export function ProofCamera() {
     finishWorkoutSession,
   } = useProofStore();
   const { publishWorkoutProof } = usePublishWorkoutProof();
-  const minSessionMinutes =
-    user?.email?.toLowerCase() === 'test@ubc.ca'
-      ? TEST_MIN_SESSION_MINUTES
-      : DEFAULT_MIN_SESSION_MINUTES;
+  const minSessionMinutes = isShortcutTestAccountEmail(user?.email)
+    ? TEST_MIN_SESSION_MINUTES
+    : DEFAULT_MIN_SESSION_MINUTES;
 
   useEffect(() => {
     if (!sessionStartedAt && !isLeavingFlow) {

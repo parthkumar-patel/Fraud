@@ -1,6 +1,14 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { errorResponse } from './errors.ts';
 
+export function getServiceRoleKey() {
+  return (
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ??
+    Deno.env.get('SERVICE_ROLE_KEY') ??
+    ''
+  );
+}
+
 /**
  * Verifies the JWT from the Authorization header and returns the authenticated user_id.
  * Throws a 401 response if the token is missing or invalid.
@@ -36,7 +44,7 @@ export async function requireAuth(req: Request): Promise<string> {
 export function adminClient() {
   return createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SERVICE_ROLE_KEY') ?? '',
+    getServiceRoleKey(),
     { auth: { persistSession: false } },
   );
 }

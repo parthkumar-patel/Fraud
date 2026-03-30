@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { useMemo, type PropsWithChildren, type ReactNode } from 'react';
 import { useRouter } from 'expo-router';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ChevronRight,
@@ -78,7 +77,6 @@ export function HubPackScaffold({
 }>) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
   const { user } = useAuthStore();
   const avatarUrl = user?.user_metadata?.['avatar_url'];
   const userInitial = (user?.email ?? 'U').charAt(0).toUpperCase();
@@ -111,18 +109,12 @@ export function HubPackScaffold({
   }
 
   function openSettings() {
-    router.push({
-      pathname: '/(tabs)/hub/[id]/[tab]',
-      params: { id: packId, tab: 'rules' },
-    } as never);
+    router.push(`/(tabs)/hub/${packId}/rules` as never);
   }
 
   function openTab(tab: HubTabSlug) {
     setLastHubTab(tab);
-    router.replace({
-      pathname: '/(tabs)/hub/[id]/[tab]',
-      params: { id: packId, tab },
-    } as never);
+    router.push(`/(tabs)/hub/${packId}/${tab}` as never);
   }
 
   return (
@@ -160,7 +152,8 @@ export function HubPackScaffold({
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={{
-          paddingBottom: tabBarHeight + 28 + footerInset,
+          // Reserve space for the floating composer whenever it is shown (all hub tabs that pass footer).
+          paddingBottom: footerInset > 0 ? footerInset + SPACING.xl : SPACING.xl,
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -294,7 +287,7 @@ export function HubPackScaffold({
             {
               left: SPACING.lg,
               right: SPACING.lg,
-              bottom: tabBarHeight + SPACING.sm,
+              bottom: SPACING.sm,
             },
           ]}
         >

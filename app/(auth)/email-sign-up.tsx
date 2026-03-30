@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -15,20 +15,27 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
 import { supabase } from '@/lib/supabase';
 import { AuthEvents, track } from '@/lib/analytics';
-
-const TEST_EMAIL = 'test@ubc.ca';
-const TEST_PASSWORD = 'Test-parth1!';
+import { useAuthStore } from '@/store/authStore';
+import {
+  SECONDARY_TEST_ACCOUNT_EMAIL,
+  TEST_ACCOUNT_PASSWORD,
+  formatTestAccountHint,
+  isShortcutTestAccountEmail,
+  normalizeAuthEmail,
+} from '@/lib/testAccounts';
 
 export default function EmailSignUpScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [email, setEmail] = useState(TEST_EMAIL);
-  const [password, setPassword] = useState(TEST_PASSWORD);
+  const { pendingAuthActionPath, setPendingAuthActionPath } = useAuthStore();
+  const emailInputRef = useRef<TextInput>(null);
+  const [email, setEmail] = useState(SECONDARY_TEST_ACCOUNT_EMAIL);
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
 
   function normalizeEmail(input: string) {
-    return input.trim().toLowerCase();
+    return normalizeAuthEmail(input);
   }
 
   function isValidEmail(input: string) {
@@ -45,9 +52,20 @@ export default function EmailSignUpScreen() {
     );
   }
 
+  const normalizedEmail = normalizeEmail(email);
+  const isTestEmail = isShortcutTestAccountEmail(normalizedEmail);
+
+  function switchToCustomEmail() {
+    setEmail('');
+    setPassword('');
+    setAuthMessage(null);
+    requestAnimationFrame(() => {
+      emailInputRef.current?.focus();
+    });
+  }
+
   async function handleEmailAuth() {
-    const normalizedEmail = normalizeEmail(email);
-    const normalizedPassword = password === 'test-parth' ? TEST_PASSWORD : password;
+    const normalizedPassword = isTestEmail ? TEST_ACCOUNT_PASSWORD : password;
     setAuthMessage(null);
 
     if (!normalizedEmail || !normalizedPassword) {
@@ -60,7 +78,7 @@ export default function EmailSignUpScreen() {
       Alert.alert('Invalid email', 'Please enter a valid email address.');
       return;
     }
-    if (!isStrongPassword(normalizedPassword)) {
+    if (!isTestEmail && !isStrongPassword(normalizedPassword)) {
       setAuthMessage(
         'Password must include uppercase, lowercase, number, and symbol (minimum 6 chars).',
       );
@@ -73,13 +91,28 @@ export default function EmailSignUpScreen() {
 
     setIsLoading(true);
     try {
-      const { error: signUpError } = await supabase.auth.signUp({
+      const { data, error: signUpError } = await supabase.auth.signUp({
         email: normalizedEmail,
         password: normalizedPassword,
       });
 
       if (signUpError) throw signUpError;
       track(AuthEvents.signUpSuccess, { method: 'email' });
+
+      if (isTestEmail) {
+        if (!data.session) {
+          const { error: signInError } = await supabase.auth.signInWithPassword({
+            email: normalizedEmail,
+            password: normalizedPassword,
+          });
+          if (signInError) throw signInError;
+        }
+
+        const returnPath = pendingAuthActionPath;
+        setPendingAuthActionPath(null);
+        router.replace((returnPath ?? '/(onboarding)/intro') as never);
+        return;
+      }
 
       Alert.alert(
         'Account created',
@@ -110,29 +143,47 @@ export default function EmailSignUpScreen() {
         <Text style={styles.title}>Email Sign Up</Text>
         <Text style={styles.sub}>Create your account with any email address.</Text>
         <Text style={styles.testHint}>
-          Test preset: test@ubc.ca / test-parth (auto-upgraded for new password policy)
+          Test presets: {formatTestAccountHint()} sign up instantly and skip password entry.
         </Text>
 
+        {isTestEmail ? (
+          <HapticPressable
+            feedbackType="light"
+            style={styles.quickLink}
+            onPress={switchToCustomEmail}
+          >
+            <Text style={styles.quickLinkText}>Use another email</Text>
+          </HapticPressable>
+        ) : null}
+
         <TextInput
+          ref={emailInputRef}
           style={styles.input}
           placeholder="you@example.com"
           placeholderTextColor={COLORS.text.muted}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
           keyboardType="email-address"
           autoComplete="email"
+          clearButtonMode="while-editing"
+          selectTextOnFocus
+          editable={!isLoading}
         />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Password (6+ with upper/lower/number/symbol)"
-          placeholderTextColor={COLORS.text.muted}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoComplete="password"
-        />
+        {isTestEmail ? null : (
+          <TextInput
+            style={styles.input}
+            placeholder="Password (6+ with upper/lower/number/symbol)"
+            placeholderTextColor={COLORS.text.muted}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="password"
+          />
+        )}
 
         {authMessage ? <Text style={styles.authMessage}>{authMessage}</Text> : null}
 
@@ -191,6 +242,18 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     marginBottom: SPACING.md,
+  },
+  quickLink: {
+    alignSelf: 'flex-start',
+    marginTop: -SPACING.sm,
+    marginBottom: SPACING.sm,
+  },
+  quickLinkText: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   input: {
     height: 52,
