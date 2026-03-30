@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowRight, MapPinned, Minus, Plus, Target, X } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
+import { getStoredPoints } from '@/lib/challengeGeofence';
 import {
   type ChallengeDurationType,
   useChallengeCreationStore,
@@ -47,6 +48,9 @@ export default function CreateChallengeStep1Screen() {
   const applyRecNorthTemplate = useChallengeCreationStore((state) => state.applyRecNorthTemplate);
 
   const isValid = draft.name.trim().length >= 3;
+  const geofencePoints = getStoredPoints(draft.geofencePolygon);
+  const hasSavedGeofence = geofencePoints.length >= 3;
+  const geofenceLabel = draft.geofenceName ?? (hasSavedGeofence ? 'Custom Zone' : 'Choose a gym');
 
   function closeFlow() {
     router.replace('/(tabs)/challenges');
@@ -54,6 +58,10 @@ export default function CreateChallengeStep1Screen() {
 
   function goNext() {
     if (!isValid) return;
+    router.push('/(tabs)/challenges/create/step2');
+  }
+
+  function openLocationStep() {
     router.push('/(tabs)/challenges/create/step2');
   }
 
@@ -90,7 +98,7 @@ export default function CreateChallengeStep1Screen() {
           <Text style={styles.sub}>Define the ground rules for your group.</Text>
           <HapticPressable style={styles.templateBtn} onPress={applyRecNorthTemplate}>
             <Target color={COLORS.brand.gold} size={16} strokeWidth={1.8} />
-            <Text style={styles.templateBtnText}>Use Rec North template</Text>
+            <Text style={styles.templateBtnText}>Use Starter Template</Text>
           </HapticPressable>
         </View>
 
@@ -167,27 +175,44 @@ export default function CreateChallengeStep1Screen() {
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel}>Location Geofence</Text>
-          <View style={styles.mapPreview}>
+          <HapticPressable style={styles.mapPreview} onPress={openLocationStep}>
             <View style={styles.mapTexture} />
-            <View style={styles.mapPulseOuter}>
-              <View style={styles.mapPulseInner} />
+            <View style={styles.mapPreviewHeader}>
+              <View style={styles.mapTag}>
+                <MapPinned color={COLORS.brand.gold} size={12} strokeWidth={2} />
+                <Text style={styles.mapTagText}>{geofenceLabel}</Text>
+              </View>
+              <View style={styles.mapReadyPill}>
+                <Text style={styles.mapReadyPillText}>
+                  {hasSavedGeofence ? 'Ready to refine' : 'Step 2 required'}
+                </Text>
+              </View>
             </View>
-            <View style={styles.mapTag}>
-              <MapPinned color={COLORS.brand.gold} size={12} strokeWidth={2} />
-              <Text style={styles.mapTagText}>
-                {draft.geofenceName ?? 'Rec North template ready'}
-              </Text>
+            <View style={styles.mapSketch}>
+              <View style={styles.mapSketchGrid} />
+              <View
+                style={[styles.mapSketchShape, hasSavedGeofence && styles.mapSketchShapeActive]}
+              >
+                <View style={styles.mapSketchCenterDot} />
+              </View>
             </View>
             <View style={styles.mapPreviewFooter}>
-              <Text style={styles.mapPreviewCopy}>
-                Step 2 lets you draw or refine the zone. This preview keeps your chosen starting
-                point visible.
-              </Text>
-              <HapticPressable style={styles.mapPreviewBtn} onPress={applyRecNorthTemplate}>
-                <Text style={styles.mapPreviewBtnText}>Change</Text>
-              </HapticPressable>
+              <View style={styles.mapPreviewMeta}>
+                <Text style={styles.mapPreviewSummary}>
+                  {hasSavedGeofence
+                    ? `${geofencePoints.length} vertices • ${draft.geofenceBufferM}m buffer`
+                    : 'No perimeter saved yet'}
+                </Text>
+                <Text style={styles.mapPreviewCopy}>
+                  Step 2 is where you search, draw, move, and resize the zone. This card is a
+                  preview and shortcut, not the editor itself.
+                </Text>
+              </View>
+              <View style={styles.mapPreviewBtn}>
+                <Text style={styles.mapPreviewBtnText}>Edit Zone</Text>
+              </View>
             </View>
-          </View>
+          </HapticPressable>
         </View>
 
         <HapticPressable
@@ -462,33 +487,30 @@ const styles = StyleSheet.create({
     position: 'relative',
     justifyContent: 'space-between',
   },
+  mapPreviewHeader: {
+    marginTop: SPACING.md,
+    marginHorizontal: SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
   mapTexture: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: COLORS.bg.elevated,
     opacity: 0.9,
   },
-  mapPulseOuter: {
-    position: 'absolute',
-    top: '28%',
-    alignSelf: 'center',
-    width: 108,
-    height: 108,
-    borderRadius: 54,
-    borderWidth: 2,
-    borderColor: COLORS.brand.gold,
-    backgroundColor: COLORS.ui.overlayGold20,
+  mapSketch: {
+    marginHorizontal: SPACING.md,
+    marginTop: SPACING.lg,
+    flex: 1,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.ui.overlayWhite05,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  mapPulseInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: COLORS.brand.gold,
-    shadowColor: COLORS.brand.gold,
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 0 },
+    overflow: 'hidden',
   },
   mapTag: {
     marginTop: SPACING.md,
@@ -511,11 +533,64 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
+  mapReadyPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.ui.overlayWhite05,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+  },
+  mapReadyPillText: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  mapSketchGrid: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.2,
+    borderWidth: 1,
+    borderColor: COLORS.ui.overlayWhite05,
+  },
+  mapSketchShape: {
+    width: 120,
+    height: 84,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: COLORS.ui.overlayWhite15,
+    backgroundColor: COLORS.ui.overlayWhite05,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mapSketchShapeActive: {
+    borderColor: COLORS.brand.gold,
+    backgroundColor: COLORS.ui.overlayGold20,
+  },
+  mapSketchCenterDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: COLORS.brand.gold,
+  },
   mapPreviewFooter: {
     padding: SPACING.md,
     flexDirection: 'row',
     gap: SPACING.md,
     alignItems: 'flex-end',
+  },
+  mapPreviewMeta: {
+    flex: 1,
+    gap: 6,
+  },
+  mapPreviewSummary: {
+    color: COLORS.text.primary,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 1.2,
   },
   mapPreviewCopy: {
     flex: 1,
