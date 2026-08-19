@@ -3,7 +3,11 @@ import { useRouter, useSegments } from 'expo-router';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
-import { getUserOnboardingState, resolveOnboardingRoute } from '@/lib/onboarding';
+import {
+  getUserOnboardingState,
+  loadOnboardingProgress,
+  resolveOnboardingRoute,
+} from '@/lib/onboarding';
 
 /**
  * Restores auth, resolves onboarding state, and keeps route access consistent.
@@ -53,8 +57,8 @@ export function useAuthGuard() {
 
         if (hydrationIdRef.current !== hydrationId) return;
 
-        // Fail open so users are not locked out if the migration has not landed yet.
-        setOnboardingState('completed', null);
+        const localProgress = await loadOnboardingProgress(nextSession.user.id);
+        setOnboardingState('required', localProgress?.step ?? 'intro');
       } finally {
         if (hydrationIdRef.current === hydrationId) {
           setBootPhase('ready');

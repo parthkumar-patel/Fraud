@@ -69,7 +69,7 @@ function getFallbackCaption(item: HubFeedItem) {
   if (item.caption?.trim()) return item.caption.trim();
 
   if (item.mediaKind === 'video') {
-    return 'Live proof shared with the pack.';
+    return 'Video proof shared with the pack.';
   }
 
   if (item.mediaKind === 'photo') {

@@ -66,7 +66,6 @@ export default function EmailSignInScreen() {
 
       if (error) throw error;
       track(AuthEvents.signInSuccess, { method: 'email' });
-      router.replace('/(tabs)');
     } catch (error) {
       const details = error instanceof Error ? error.message : 'Please try again.';
       track(AuthEvents.signInFailed, { method: 'email', details });

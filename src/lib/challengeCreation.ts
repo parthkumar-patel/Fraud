@@ -17,7 +17,7 @@ export const CHALLENGE_STAKE_PRESETS: ChallengeStakePreset[] = [
   {
     type: 'squats_reel',
     label: '50 Squats Reel',
-    subtitle: 'Post a video of 50 deep squats on Instagram.',
+    subtitle: 'Post a 50-squat clip on Instagram as the pack tax.',
   },
   {
     type: 'custom_vote',

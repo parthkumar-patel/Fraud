@@ -39,7 +39,13 @@ export default function HomeScreen() {
   const removeWorkoutLog = useProofStore((state) => state.removeWorkoutLog);
   const updateWorkoutLogCaption = useProofStore((state) => state.updateWorkoutLogCaption);
   const { ensureAuthenticated } = useAuthGate();
-  const { packs, currentPack, isLoading: isPacksLoading } = useMyPacks();
+  const {
+    packs,
+    currentPack,
+    isLoading: isPacksLoading,
+    isError: isPacksError,
+    refetch: refetchPacks,
+  } = useMyPacks();
   const [penaltySheetVisible, setPenaltySheetVisible] = useState(false);
 
   const sessionPackId = activeSessionChallengeId;
@@ -66,16 +72,18 @@ export default function HomeScreen() {
   useGeofence(isGuest ? null : activeChallenge);
 
   // Data queries
-  const { data: dashData, isLoading: dashLoading, refetch } = useDashboard(activeChallengeId);
+  const {
+    data: dashData,
+    isLoading: dashLoading,
+    isError: dashError,
+    error: dashErrorObj,
+    refetch,
+  } = useDashboard(activeChallengeId);
   const { data: memberData } = useChallengeMember(activeChallengeId);
   const { data: proofFeed = [] } = useProofFeed(activeChallengeId);
   const { data: activeSessions = [] } = useActiveSessions(activeChallengeId);
 
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const localTodayWorkouts = workoutLogs.filter(
-    (log) => log.challengeId === activeChallengeId && log.endedAt.slice(0, 10) === todayIso,
-  ).length;
-  const sessionsCompleted = Math.max(memberData?.sessions_completed ?? 0, localTodayWorkouts);
+  const sessionsCompleted = memberData?.sessions_completed ?? 0;
   const sessionsTotal = Math.max(homePack?.sessions_per_week ?? 4, 1);
   const fraudCount = memberData?.fraud_status && memberData.fraud_status !== 'clean' ? 1 : 0;
 
@@ -159,7 +167,9 @@ export default function HomeScreen() {
             onPress={() => router.push('/(tabs)/ranks')}
           >
             <Text style={styles.streakEmoji}>🔥</Text>
-            <Text style={styles.streakCount}>14</Text>
+            <Text style={styles.streakCount}>
+              {memberData?.current_streak ?? homePack?.currentStreak ?? 0}
+            </Text>
           </HapticPressable>
           <HapticPressable
             accessibilityLabel="Open profile"
@@ -190,6 +200,7 @@ export default function HomeScreen() {
             personalize profile.
           </ThemedText>
           <HapticPressable
+            accessibilityLabel="Sign in to unlock full access"
             style={styles.guestBannerBtn}
             onPress={() => ensureAuthenticated('/(tabs)/challenges')}
           >
@@ -205,13 +216,59 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={dashLoading}
-            onRefresh={refetch}
+            refreshing={dashLoading || isPacksLoading}
+            onRefresh={() => {
+              void refetch();
+              void refetchPacks();
+            }}
             tintColor={COLORS.brand.gold}
           />
         }
       >
-        {!isGuest && !homePack && !isPacksLoading ? (
+        {isGuest ? (
+          <View style={styles.noPackCard}>
+            <ThemedText variant="small" caps style={styles.noPackEyebrow}>
+              Guest preview
+            </ThemedText>
+            <ThemedText variant="h3" style={styles.noPackTitle}>
+              Sign in to see your real pack ring, feed, and session count.
+            </ThemedText>
+            <ThemedText variant="small" color={COLORS.text.secondary} style={styles.noPackBody}>
+              Home stays empty until you have an account. That keeps placeholder weeks and fake
+              streaks off the dashboard.
+            </ThemedText>
+          </View>
+        ) : isPacksLoading ? (
+          <View style={styles.noPackCard}>
+            <ThemedText variant="small" caps style={styles.noPackEyebrow}>
+              Loading pack
+            </ThemedText>
+            <ThemedText variant="h3" style={styles.noPackTitle}>
+              Pulling your current challenge.
+            </ThemedText>
+            <ThemedText variant="small" color={COLORS.text.secondary} style={styles.noPackBody}>
+              Ring, heat map, and feed stay hidden until the pack query finishes.
+            </ThemedText>
+          </View>
+        ) : isPacksError ? (
+          <View style={styles.noPackCard}>
+            <ThemedText variant="small" caps style={styles.noPackEyebrow}>
+              Pack sync failed
+            </ThemedText>
+            <ThemedText variant="h3" style={styles.noPackTitle}>
+              Home could not load your current pack.
+            </ThemedText>
+            <HapticPressable
+              accessibilityLabel="Retry loading packs"
+              style={styles.noPackPrimary}
+              onPress={() => {
+                void refetchPacks();
+              }}
+            >
+              <Text style={styles.noPackPrimaryText}>Retry</Text>
+            </HapticPressable>
+          </View>
+        ) : !homePack ? (
           <View style={styles.noPackState}>
             {activePenaltyQuery.data ? (
               <ActivePenaltyCard
@@ -232,12 +289,14 @@ export default function HomeScreen() {
               </ThemedText>
               <View style={styles.noPackActions}>
                 <HapticPressable
+                  accessibilityLabel="Create a pack"
                   style={styles.noPackPrimary}
                   onPress={() => router.push('/(tabs)/challenges/create/step1')}
                 >
                   <Text style={styles.noPackPrimaryText}>Create a pack</Text>
                 </HapticPressable>
                 <HapticPressable
+                  accessibilityLabel="Join a pack with a code"
                   style={styles.noPackSecondary}
                   onPress={() => router.push('/(tabs)/challenges/join')}
                 >
@@ -246,9 +305,29 @@ export default function HomeScreen() {
               </View>
             </View>
           </View>
+        ) : dashError ? (
+          <View style={styles.noPackCard}>
+            <ThemedText variant="small" caps style={styles.noPackEyebrow}>
+              Dashboard failed
+            </ThemedText>
+            <ThemedText variant="h3" style={styles.noPackTitle}>
+              {dashErrorObj instanceof Error
+                ? dashErrorObj.message
+                : 'Could not load pack stats right now.'}
+            </ThemedText>
+            <HapticPressable
+              accessibilityLabel="Retry loading dashboard"
+              style={styles.noPackPrimary}
+              onPress={() => {
+                void refetch();
+              }}
+            >
+              <Text style={styles.noPackPrimaryText}>Retry</Text>
+            </HapticPressable>
+          </View>
         ) : (
           <>
-            {!isGuest && activePenaltyQuery.data ? (
+            {activePenaltyQuery.data ? (
               <View style={styles.section}>
                 <ThemedText variant="small" caps style={styles.sectionTitle}>
                   Current consequence
@@ -261,12 +340,10 @@ export default function HomeScreen() {
             ) : null}
             <View style={styles.weekHeader}>
               <ThemedText variant="h3" caps style={styles.weekTitle}>
-                {homePack?.name ?? 'Week 4: The Tax Season'}
+                {homePack.name}
               </ThemedText>
               <ThemedText variant="micro" color={COLORS.text.muted} caps style={styles.leagueLabel}>
-                {homePack
-                  ? `${homePack.categoryLabel} • ${homePack.memberHint}`
-                  : 'UBC Performance League • Division 1'}
+                {`${homePack.categoryLabel} • ${homePack.memberHint}`}
               </ThemedText>
             </View>
 
@@ -353,7 +430,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.bg.primary,
   },
   appBar: {
-    height: 56,
+    height: 64,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -376,7 +453,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   wordmark: {
-    fontSize: 22,
+    fontSize: 28,
     fontWeight: '900',
     color: COLORS.brand.gold,
     letterSpacing: -0.5,

@@ -6,10 +6,12 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { getAuthErrorMessage } from '@/lib/authErrors';
 import { supabase } from '@/lib/supabase';
+import { useAuthStore } from '@/store/authStore';
 
 export default function EmailVerifyPendingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const continueAsGuest = useAuthStore((state) => state.continueAsGuest);
   const [email, setEmail] = useState('');
   const [isResending, setIsResending] = useState(false);
 
@@ -64,7 +66,14 @@ export default function EmailVerifyPendingScreen() {
         <Text style={styles.secondaryText}>I already verified, continue to sign in</Text>
       </HapticPressable>
 
-      <HapticPressable style={styles.ghostBtn} onPress={() => router.replace('/(tabs)')}>
+      <HapticPressable
+        accessibilityLabel="Skip verification and continue as guest"
+        style={styles.ghostBtn}
+        onPress={() => {
+          continueAsGuest();
+          router.replace('/(tabs)');
+        }}
+      >
         <Text style={styles.ghostText}>Skip for now</Text>
       </HapticPressable>
     </View>

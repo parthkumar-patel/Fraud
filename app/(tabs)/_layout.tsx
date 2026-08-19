@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   tabLabel: {
-    fontSize: 10,
+    fontSize: TYPOGRAPHY.sizes.micro,
     fontWeight: '500',
     marginBottom: 2,
   },

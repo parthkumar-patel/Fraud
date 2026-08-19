@@ -2,9 +2,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
+import { useAuthStore } from '@/store/authStore';
 
 export default function AuthErrorScreen() {
   const router = useRouter();
+  const continueAsGuest = useAuthStore((state) => state.continueAsGuest);
 
   return (
     <View style={styles.container}>
@@ -14,13 +16,21 @@ export default function AuthErrorScreen() {
       </Text>
 
       <HapticPressable
+        accessibilityLabel="Try sign in again"
         style={styles.primaryBtn}
         onPress={() => router.replace('/(auth)/auth-choice')}
       >
         <Text style={styles.primaryText}>Try sign in again</Text>
       </HapticPressable>
 
-      <HapticPressable style={styles.secondaryBtn} onPress={() => router.replace('/(tabs)')}>
+      <HapticPressable
+        accessibilityLabel="Continue as guest"
+        style={styles.secondaryBtn}
+        onPress={() => {
+          continueAsGuest();
+          router.replace('/(tabs)');
+        }}
+      >
         <Text style={styles.secondaryText}>Continue as guest</Text>
       </HapticPressable>
     </View>

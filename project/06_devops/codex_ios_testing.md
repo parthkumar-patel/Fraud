@@ -3,9 +3,13 @@
 This repo already runs on Expo SDK 54 even though some older project docs still mention SDK 52. For Codex-driven iOS testing, trust the real app config:
 
 - Expo scheme: `fraud`
-- Primary Metro command: `npm run ios`
+- Primary simulator: **iPhone 17 Pro** with the FRAUD **development client** (`com.fraudapp.fraud`)
+- Primary Metro command: reuse the running Metro process. `npm run ios` starts localhost Metro; `npm run ios:device` / `npm run ios:tunnel` are for the physical iPhone
+- LAN Metro may bind to the Mac IP (for example `http://206.12.139.61:8081`). Simulator can also use `http://127.0.0.1:8081`
 - Safe simulator routing tools: `xcrun simctl openurl`, `xcrun simctl io ... screenshot`
-- Installed simulator app id: `com.fraudapp.fraud`
+- Agent workflow source of truth: `.cursor/rules/05_dev_client_testing.mdc`
+
+Expo Go is not the primary target. Mapbox and native modules need the FRAUD dev client.
 
 ## Why this flow exists
 
@@ -111,6 +115,18 @@ Important notes:
 - the resume simulation requires `SUPABASE_SERVICE_ROLE_KEY` or `SERVICE_ROLE_KEY` in `.env.local`
 - the script restores the user's previous onboarding columns after the capture
 - if the migration has not landed yet, the script will skip resume verification and tell you why
+
+## Physical iPhone (human milestone)
+
+Parth tests on a physical iPhone with the same FRAUD development client, signed with a **free Apple ID**.
+
+- First install: `npx expo run:ios --device`. If iOS shows Untrusted Developer, trust the profile in **Settings → General → VPN & Device Management**.
+- Daily JS work: keep Metro running, then `npm run ios:device` (same Wi-Fi) or `npm run ios:tunnel` if LAN/VPN blocks Metro. Open the **FRAUD** app, not Expo Go.
+- The free provisioning profile may stop launching the app after **~7 days**. Rebuild with `npx expo run:ios --device`. Set a weekly reminder.
+- Human-only: Rec North GPS accuracy, live camera, Apple/Google OAuth sheets.
+- If sign-in shows `Network request failed` against hosted Supabase, restore a **paused** project in the dashboard before treating it as an app bug.
+
+Agents must not drive the physical iPhone. Use Simulator + screenshots instead.
 
 ## Safe command boundary
 

@@ -20,6 +20,7 @@ import {
   useChallengeCreationStore,
 } from '@/store/challengeCreationStore';
 import { useAuthStore } from '@/store/authStore';
+import { useAuthGate } from '@/hooks/useAuthGate';
 
 const DURATION_OPTIONS: {
   value: ChallengeDurationType;
@@ -36,7 +37,8 @@ export default function CreateChallengeStep1Screen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
-  const { user } = useAuthStore();
+  const { user, isGuest } = useAuthStore();
+  const { ensureAuthenticated } = useAuthGate();
   const avatarUrl = user?.user_metadata?.['avatar_url'];
   const userInitial = (user?.email ?? 'U').charAt(0).toUpperCase();
 
@@ -63,6 +65,31 @@ export default function CreateChallengeStep1Screen() {
 
   function openLocationStep() {
     router.push('/(tabs)/challenges/create/step2');
+  }
+
+  if (isGuest) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <View style={styles.appBar}>
+          <HapticPressable accessibilityLabel="Close challenge creation" onPress={closeFlow}>
+            <X color={COLORS.brand.gold} size={24} strokeWidth={1.8} />
+          </HapticPressable>
+          <Text style={styles.wordmark}>FRAUD</Text>
+          <View />
+        </View>
+        <View style={styles.hero}>
+          <Text style={styles.title}>Sign in to create a pack</Text>
+          <Text style={styles.sub}>Guest mode can browse, but pack creation needs an account.</Text>
+          <HapticPressable
+            accessibilityLabel="Sign in to create a pack"
+            style={styles.nextBtn}
+            onPress={() => ensureAuthenticated('/(tabs)/challenges/create/step1')}
+          >
+            <Text style={styles.nextBtnText}>Sign in</Text>
+          </HapticPressable>
+        </View>
+      </View>
+    );
   }
 
   return (

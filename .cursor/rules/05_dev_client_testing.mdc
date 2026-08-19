@@ -1,0 +1,55 @@
+---
+description: FRAUD native dev-client testing — Simulator default for agents, physical iPhone for human milestones. Applied to all files.
+globs:
+alwaysApply: true
+---
+
+# FRAUD — Simulator testing workflow (Mac)
+
+Primary test target is the **native FRAUD development client**, not Expo Go. Metro should already be running. Do not start a second Expo server unless the first is dead.
+
+## Environment
+
+- Repo: `/Users/parth/Fraud`
+- iOS Simulator: **iPhone 17 Pro** with FRAUD dev client installed (`com.fraudapp.fraud`)
+- Test login: `test@ubc.ca` and `test2@ubc.ca` — password auto-resolved in app (see `src/lib/testAccounts.ts`)
+- Backend: hosted Supabase. If auth fails with `Network request failed`, the project may be **paused** — restore in the dashboard; this is not a code bug.
+
+## How to test (agents — default)
+
+1. After code changes, reload: press `r` in the Metro terminal, or Simulator → Device → Shake → Reload.
+2. Prefer a clean relaunch when navigation is stuck:
+   `xcrun simctl terminate booted com.fraudapp.fraud` then `xcrun simctl launch booted com.fraudapp.fraud`
+3. Use iOS Simulator + screenshots to verify UI/navigation. Take screenshots after meaningful UI changes:
+   `xcrun simctl io booted screenshot /tmp/fraud-<screen>.png`
+   or `./scripts/ios-route-smoke.sh`
+4. Run `npm run type-check` and `npm run lint` on touched files before saying done.
+5. Rebuild native **only** if `package.json` native deps or `app.json` plugins changed:
+   `npx expo run:ios` (simulator, not `--device`)
+
+## Do not waste time on
+
+- Physical iPhone taps (human tests that separately)
+- Real Rec North GPS / geofence accuracy (Simulator uses fake location)
+- Live camera quality / OAuth sheets unless the task is specifically those
+- Full native rebuild every task
+- A second Metro instance
+
+## Physical iPhone (human — milestone)
+
+Parth tests on a physical iPhone with the FRAUD dev client (free Apple ID).
+
+- App may stop opening after **~7 days** — rebuild with `npx expo run:ios --device`, then trust the developer in Settings → General → VPN & Device Management
+- Daily JS reload: `npm run ios:device` (same Wi-Fi) or `npm run ios:tunnel` if LAN is blocked
+- Human-only later: Rec geofence at the gym, camera proof on device, OAuth sheets
+- Do not attempt to drive the physical iPhone from agents
+
+## Product direction
+
+- FRAUD = pack accountability on Hevy/Strava, not a workout logger
+- No live video proof; geofence + imported workout later
+- Strava-like Record UX is the target; polish existing screens first
+
+## When blocked
+
+List: screen, steps, screenshot or error text, and whether it reproduces in Simulator. Use the matrix: **Sim OK** | **Needs device** | **Blocked (Mapbox/GPS)**.

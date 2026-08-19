@@ -66,7 +66,13 @@ export function GeofenceEntryBanner({
       style={[styles.banner, { top: insets.top + SPACING.sm }, animatedStyle]}
       pointerEvents="box-none"
     >
-      <TouchableOpacity onPress={dismiss} activeOpacity={0.95} style={styles.inner}>
+      <TouchableOpacity
+        onPress={dismiss}
+        activeOpacity={0.95}
+        style={styles.inner}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss gym check-in banner"
+      >
         <View style={styles.goldBar} />
         <View style={styles.iconContainer}>
           <MapPin color={COLORS.brand.gold} size={20} strokeWidth={2} />
@@ -76,7 +82,7 @@ export function GeofenceEntryBanner({
             {`You're inside ${challengeName}!`}
           </ThemedText>
           <ThemedText variant="micro" color={COLORS.text.secondary} style={styles.sub}>
-            Session time counting. Post proof after 45 min.
+            Session time is counting. Finish the timer, then add a photo.
           </ThemedText>
         </View>
         <ThemedText variant="micro" color={COLORS.text.muted}>

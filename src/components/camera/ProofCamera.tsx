@@ -193,7 +193,7 @@ export function ProofCamera() {
         <View style={styles.topBar}>
           <View style={styles.liveBadge}>
             <View style={styles.liveDot} />
-            <Text style={styles.liveText}>Live proof</Text>
+            <Text style={styles.liveText}>Photo proof</Text>
           </View>
 
           <View style={styles.topActions}>

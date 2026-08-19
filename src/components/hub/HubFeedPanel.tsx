@@ -49,7 +49,10 @@ export function HubFeedPanel() {
             ? feedQuery.error.message
             : 'The pack proof feed could not be loaded.'
         }
-        cta="Pull to retry on the next refresh"
+        cta="Retry"
+        onPress={() => {
+          void feedQuery.refetch();
+        }}
       />
     );
   }
@@ -65,7 +68,7 @@ export function HubFeedPanel() {
     );
   }
 
-  const videoCount = feedQuery.data?.filter((item) => item.mediaKind === 'video').length ?? 0;
+  const photoCount = feedQuery.data?.filter((item) => item.mediaKind === 'photo').length ?? 0;
 
   return (
     <View style={styles.feedWrap}>
@@ -74,10 +77,10 @@ export function HubFeedPanel() {
           {feedQuery.data?.length ?? 0} proof{' '}
           {(feedQuery.data?.length ?? 0) === 1 ? 'entry' : 'entries'} in the pack feed
         </Text>
-        {videoCount > 0 ? (
+        {photoCount > 0 ? (
           <View style={styles.videoBadge}>
             <Video color={COLORS.brand.gold} size={13} strokeWidth={2} />
-            <Text style={styles.videoBadgeText}>{videoCount} video ready</Text>
+            <Text style={styles.videoBadgeText}>{photoCount} photo ready</Text>
           </View>
         ) : null}
       </View>

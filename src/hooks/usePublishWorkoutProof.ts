@@ -96,7 +96,7 @@ export function usePublishWorkoutProof() {
 
       const { data: memberData, error: memberError } = await supabase
         .from('challenge_members')
-        .select('id')
+        .select('id, sessions_completed')
         .eq('challenge_id', log.challengeId)
         .eq('user_id', userId)
         .single();
@@ -105,7 +105,7 @@ export function usePublishWorkoutProof() {
         throw new Error('You need to join this pack before sharing proof.');
       }
 
-      const member = memberData as Pick<ChallengeMemberRow, 'id'>;
+      const member = memberData as Pick<ChallengeMemberRow, 'id' | 'sessions_completed'>;
 
       const { data: existingProofData, error: existingProofError } = await supabase
         .from('proof_submissions')
@@ -147,6 +147,17 @@ export function usePublishWorkoutProof() {
         }
 
         submissionId = insertedProof.id;
+
+        const { error: sessionCountError } = await supabase
+          .from('challenge_members')
+          .update({
+            sessions_completed: (member.sessions_completed ?? 0) + 1,
+          })
+          .eq('id', member.id);
+
+        if (sessionCountError) {
+          throw new Error(sessionCountError.message);
+        }
       }
 
       const { data: existingMessageData, error: existingMessageError } = await supabase

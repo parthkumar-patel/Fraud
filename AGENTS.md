@@ -10,19 +10,21 @@ This file is the Codex-facing source of truth for how to work in this repository
 
 ## Current Repo Reality
 
-- This is an Expo Router mobile app with auth, onboarding, a home dashboard, guest mode, a workout timer, and a proof photo capture flow.
+- This is an Expo Router mobile app (SDK 54) with auth, onboarding, a home dashboard, guest mode, pack create/join, hub (chat/stats/vault/rules/feed), ranks, penalties, a workout timer, and photo capture.
+- Primary test target is the **native FRAUD development client** on iPhone 17 Pro Simulator. See `.cursor/rules/05_dev_client_testing.mdc` and `project/06_devops/codex_ios_testing.md`.
 - The main implemented routes are:
   - `app/(auth)` for splash and auth flows
   - `app/(onboarding)` for intro and permissions onboarding
   - `app/(tabs)` for home, challenges, hub, ranks, me, plus hidden `verify-email` and `security`
   - `app/(modals)` for `auth-required`, `workout-timer`, and `proof-camera`
-- `app/(tabs)/index.tsx` is the only substantial tab right now. `challenges`, `hub`, and `ranks` are placeholders. `me` is partial.
-- The current proof flow is photo-based, backed by `proofStore` workout logs and the timer modal. It is not yet the full 5-second live video flow described in the broader specs.
+- Challenges, hub, ranks, and me are real wired surfaces, not empty placeholders. Several still have honesty gaps (session counters, live-video copy vs photo timer).
+- Product direction: pack accountability on Hevy/Strava, **not** a workout logger. **No live video proof.** Geofence + imported workout is the later anti-cheat path. Polish existing screens before Strava OAuth / Record tab.
 - Guest mode is a real product path. Do not break `isGuest`, `pendingAuthActionPath`, or `useAuthGate`.
-- The test user `test@ubc.ca` has several intentional shortcuts:
+- Test users `test@ubc.ca` and `test2@ubc.ca` have intentional shortcuts:
   - auth presets in email auth screens
   - 1-minute timer threshold instead of 45 minutes
   - test geofence bypass in `useGeofence`
+- If auth fails with `Network request failed` against hosted Supabase, check that the project is **not paused** before debugging client code.
 
 ## Source Of Truth Order
 
@@ -88,7 +90,7 @@ Use this order when making decisions:
   - `wrapped_stats`
   - `push_notification_log`
   - `api_rate_limit_log`
-- Do not assume tables from broader docs exist, such as `vault_assets`, `leaderboard_divisions`, or `sunday_reckoning_queue`, unless you add them via migration.
+- Later migrations added vault, progression, reckoning, and onboarding columns. Check `src/types/database.ts` before assuming a table is missing. Do not assume extra tables from broader docs (for example `leaderboard_divisions`) unless they appear in generated types.
 - Do not assume columns from the docs exist if they are absent from the generated types.
 
 ## Edge Function Safety Rules
@@ -133,6 +135,7 @@ Use this order when making decisions:
 
 ## Pre-Completion Checklist
 
-- Run the relevant checks for the files you touched.
+- Run `npm run type-check` and `npm run lint` for the files you touched.
+- Reload the iPhone 17 Pro Simulator (`r` in Metro) and screenshot meaningful UI changes. Prefer `./scripts/ios-route-smoke.sh` over driving a physical iPhone.
 - Mention any doc-vs-code mismatch you had to resolve.
 - Mention if backend work is blocked by the current schema/function drift.

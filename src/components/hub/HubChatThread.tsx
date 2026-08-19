@@ -114,7 +114,7 @@ function getProofMediaDetails(message: HubChatMessage) {
     typeof metadata.media_duration_sec === 'number' ? metadata.media_duration_sec : null;
 
   return {
-    icon: mediaLabel === 'Live proof' ? Video : Camera,
+    icon: mediaLabel === 'Video proof' ? Video : Camera,
     label: mediaLabel,
     durationLabel: durationSec ? `${Math.max(1, Math.round(durationSec / 60))} min` : null,
   };
@@ -213,7 +213,10 @@ export function HubChatThread({
             ? chatQuery.error.message
             : 'The pack channel could not be loaded.'
         }
-        cta="Pull to retry on the next refresh"
+        cta="Retry"
+        onPress={() => {
+          void chatQuery.refetch();
+        }}
       />
     );
   }

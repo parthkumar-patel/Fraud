@@ -264,9 +264,8 @@ export function HubRulesPanel() {
             <Text style={styles.heroEyebrow}>The protocol</Text>
             <Text style={styles.heroTitle}>Current enforcement for this pack</Text>
             <Text style={styles.heroBody}>
-              Geofence enforcement, reckoning cadence, and penalty resolution now run through the
-              real pack contract. Live-video proof is still fenced, but Sunday reckoning and manual
-              consequence handling are active in this surface.
+              Geofence, Sunday reckoning, and penalty resolution run through this pack. Proof is
+              still the photo-timer path in this build.
             </Text>
           </View>
           <View style={styles.heroBadge}>
@@ -322,8 +321,8 @@ export function HubRulesPanel() {
         }
         body={
           resolvedPack.proof_type === 'live_video'
-            ? `The challenge is configured for live-video proof, but this build still fences that backend path until the Sprint 3 migration lands. Members should keep using the current local photo proof flow from the workout timer.`
-            : `This challenge is still running on the shipped photo-proof path. Camera-roll bypasses stay blocked by the current flow guard, and live-video enforcement will land in the dedicated proof migration sprint.`
+            ? `This pack is still configured for live-video, but this build uses the photo-proof timer flow. Members should finish a session, then add photos.`
+            : `This pack counts photo proof from the workout timer. Camera-roll bypasses stay blocked.`
         }
         status={
           resolvedPack.strict_mode

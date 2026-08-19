@@ -53,6 +53,10 @@ export function useDashboard(challengeId: string | null) {
           .eq('status', 'active'),
       ]);
 
+      if (membersRes.error) throw membersRes.error;
+      if (proofsRes.error) throw proofsRes.error;
+      if (sessionsRes.error) throw sessionsRes.error;
+
       return {
         members: (membersRes.data ?? []) as unknown as ChallengeMemberWithUser[],
         proofs: (proofsRes.data ?? []) as unknown as FeedProofWithUser[],

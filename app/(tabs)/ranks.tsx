@@ -295,8 +295,17 @@ export default function RanksScreen() {
           <Text style={styles.stateBody}>
             {ranksQuery.error instanceof Error
               ? ranksQuery.error.message
-              : 'Pull to retry and warm the progression queries again.'}
+              : 'Retry to warm the progression queries again.'}
           </Text>
+          <HapticPressable
+            accessibilityLabel="Retry loading ranks"
+            style={styles.secondaryCta}
+            onPress={() => {
+              void ranksQuery.refetch();
+            }}
+          >
+            <Text style={styles.secondaryCtaText}>Retry</Text>
+          </HapticPressable>
         </View>
       );
     }

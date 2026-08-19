@@ -41,11 +41,7 @@ function RootNavigator() {
     SplashScreen.hideAsync().catch(() => {});
   }, [bootPhase]);
 
-  if (bootPhase === 'restoring-session') {
-    return null;
-  }
-
-  if (bootPhase === 'signed-in-boot') {
+  if (bootPhase === 'restoring-session' || bootPhase === 'signed-in-boot') {
     return <BrandSplashScreen mode="loading" />;
   }
 

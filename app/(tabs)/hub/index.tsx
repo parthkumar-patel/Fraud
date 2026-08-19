@@ -14,7 +14,7 @@ export default function HubIndexScreen() {
   const pathname = usePathname();
   const { isGuest } = useAuthStore();
   const { ensureAuthenticated } = useAuthGate();
-  const { currentPack, currentPackId, isLoading, isError, error } = useMyPacks();
+  const { currentPack, currentPackId, isLoading, isError, error, refetch } = useMyPacks();
   const lastHubTab = useChallengeHubStore((state) =>
     currentPackId ? (state.lastHubTabByPack[currentPackId] ?? 'chat') : 'chat',
   );
@@ -32,6 +32,7 @@ export default function HubIndexScreen() {
           Sign in to open live chat, proof feed, and the pack protocol.
         </Text>
         <HapticPressable
+          accessibilityLabel="Sign in to unlock Hub"
           style={styles.primaryBtn}
           onPress={() => ensureAuthenticated('/(tabs)/hub')}
         >
@@ -57,6 +58,15 @@ export default function HubIndexScreen() {
         <Text style={styles.body}>
           {error instanceof Error ? error.message : 'Could not load the hub yet.'}
         </Text>
+        <HapticPressable
+          accessibilityLabel="Retry loading hub"
+          style={styles.primaryBtn}
+          onPress={() => {
+            void refetch();
+          }}
+        >
+          <Text style={styles.primaryBtnText}>Retry</Text>
+        </HapticPressable>
       </View>
     );
   }
@@ -73,12 +83,14 @@ export default function HubIndexScreen() {
         </Text>
         <View style={styles.actionRow}>
           <HapticPressable
+            accessibilityLabel="Join a pack"
             style={styles.secondaryBtn}
             onPress={() => router.push('/(tabs)/challenges/join')}
           >
             <Text style={styles.secondaryBtnText}>Join Pack</Text>
           </HapticPressable>
           <HapticPressable
+            accessibilityLabel="Create a pack"
             style={styles.primaryBtn}
             onPress={() => router.push('/(tabs)/challenges/create/step1')}
           >

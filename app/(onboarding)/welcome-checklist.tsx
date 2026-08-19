@@ -17,7 +17,7 @@ const CHECKLIST = [
 export default function WelcomeChecklistScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { user, completeOnboarding, setOnboardingStep, setPendingAuthActionPath } = useAuthStore();
+  const { user, completeOnboarding, setOnboardingStep, pendingAuthActionPath } = useAuthStore();
   const [isFinishing, setIsFinishing] = useState(false);
 
   useEffect(() => {
@@ -35,8 +35,8 @@ export default function WelcomeChecklistScreen() {
       }
 
       completeOnboarding();
-      setPendingAuthActionPath(null);
-      router.replace(destination);
+      const nextPath = pendingAuthActionPath ?? destination;
+      router.replace(nextPath as never);
     } catch (error) {
       Alert.alert(
         'Unable to finish setup',

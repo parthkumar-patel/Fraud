@@ -7,11 +7,10 @@ import { COLORS } from '@/constants/tokens';
 import { ProofCamera } from '@/components/camera/ProofCamera';
 
 /**
- * SECURITY: This modal is the live proof camera.
+ * SECURITY: Photo proof camera after a timer session.
  * Guards:
  *   1. preventScreenCaptureAsync — blocks screen recording/screenshot on mount
- *   2. Redirects if cameraSessionToken is null (never reachable without valid geofence entry)
- *   3. Redirects if not inside geofence
+ *   2. Redirects if not inside geofence
  */
 export default function ProofCameraModal() {
   const router = useRouter();

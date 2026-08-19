@@ -63,7 +63,7 @@ export function normalizeRenderMediaKind(mediaType: string | null | undefined): 
 }
 
 export function getProofMediaLabel(kind: ProofMediaKind) {
-  if (kind === 'video') return 'Live proof';
+  if (kind === 'video') return 'Video proof';
   if (kind === 'photo') return 'Photo proof';
   return 'Proof media';
 }

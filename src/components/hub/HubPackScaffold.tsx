@@ -169,14 +169,22 @@ export function HubPackScaffold({
     >
       <View style={styles.appBar}>
         <View style={styles.appBarLeft}>
-          <HapticPressable style={styles.iconBtn} onPress={openQuickMenu}>
+          <HapticPressable
+            accessibilityLabel="Open pack quick menu"
+            style={styles.iconBtn}
+            onPress={openQuickMenu}
+          >
             <Menu color={COLORS.brand.gold} size={22} strokeWidth={1.8} />
           </HapticPressable>
           <Text style={styles.wordmark}>FRAUD</Text>
         </View>
         <View style={styles.appBarRight}>
           {pack ? (
-            <HapticPressable style={styles.memberPill} onPress={() => openTab('stats')}>
+            <HapticPressable
+              accessibilityLabel="Open pack stats"
+              style={styles.memberPill}
+              onPress={() => openTab('stats')}
+            >
               <Users color={COLORS.text.secondary} size={15} strokeWidth={1.8} />
               <Text style={styles.memberPillText}>{pack.memberCount}</Text>
             </HapticPressable>
@@ -209,7 +217,11 @@ export function HubPackScaffold({
                 <Text style={styles.packMetaText}>{pack?.latestActivityHint ?? 'Syncing'}</Text>
               </View>
             </View>
-            <HapticPressable style={styles.settingsBtn} onPress={openSettings}>
+            <HapticPressable
+              accessibilityLabel="Open pack settings"
+              style={styles.settingsBtn}
+              onPress={openSettings}
+            >
               <Settings2 color={COLORS.text.muted} size={18} strokeWidth={1.8} />
             </HapticPressable>
           </View>
@@ -262,12 +274,20 @@ export function HubPackScaffold({
           </View>
 
           <View style={styles.inviteRow}>
-            <HapticPressable style={styles.inviteCodeCard} onPress={openInviteDetails}>
+            <HapticPressable
+              accessibilityLabel="View pack invite details"
+              style={styles.inviteCodeCard}
+              onPress={openInviteDetails}
+            >
               <Text style={styles.inviteEyebrow}>Join code</Text>
               <Text style={styles.inviteCode}>{inviteCode ?? 'SYNCING'}</Text>
               <Text style={styles.inviteHint}>Tap to view invite details</Text>
             </HapticPressable>
-            <HapticPressable style={styles.shareInviteBtn} onPress={() => void sharePackInvite()}>
+            <HapticPressable
+              accessibilityLabel="Share pack invite"
+              style={styles.shareInviteBtn}
+              onPress={() => void sharePackInvite()}
+            >
               <Share2 color={COLORS.text.inverse} size={16} strokeWidth={1.9} />
               <Text style={styles.shareInviteText}>Share Pack</Text>
             </HapticPressable>
@@ -281,6 +301,7 @@ export function HubPackScaffold({
             return (
               <HapticPressable
                 key={tab.key}
+                accessibilityLabel={`Open ${tab.label} tab`}
                 style={[styles.segmentedBtn, selected && styles.segmentedBtnSelected]}
                 onPress={() => openTab(tab.key)}
               >
@@ -352,11 +373,13 @@ export function HubPlaceholderCard({
   title,
   body,
   cta,
+  onPress,
 }: {
   icon?: 'panel' | 'trophy' | 'shield';
   title: string;
   body: string;
   cta: string;
+  onPress?: () => void;
 }) {
   const Icon = icon === 'trophy' ? Trophy : icon === 'shield' ? ShieldAlert : LayoutPanelTop;
 
@@ -367,10 +390,15 @@ export function HubPlaceholderCard({
       </View>
       <Text style={styles.placeholderTitle}>{title}</Text>
       <Text style={styles.placeholderBody}>{body}</Text>
-      <View style={styles.placeholderCtaRow}>
+      <HapticPressable
+        accessibilityLabel={cta}
+        style={styles.placeholderCtaRow}
+        onPress={onPress}
+        disabled={!onPress}
+      >
         <Text style={styles.placeholderCta}>{cta}</Text>
         <ChevronRight color={COLORS.brand.gold} size={16} strokeWidth={2} />
-      </View>
+      </HapticPressable>
     </View>
   );
 }
