@@ -15,7 +15,6 @@ import { ArrowLeft } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { supabase } from '@/lib/supabase';
-import { useAuthStore } from '@/store/authStore';
 import { AuthEvents, track } from '@/lib/analytics';
 import {
   PRIMARY_TEST_ACCOUNT_EMAIL,
@@ -27,7 +26,6 @@ import {
 export default function EmailSignInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { pendingAuthActionPath, setPendingAuthActionPath } = useAuthStore();
   const emailInputRef = useRef<TextInput>(null);
   const [email, setEmail] = useState(PRIMARY_TEST_ACCOUNT_EMAIL);
   const [password, setPassword] = useState('');
@@ -68,9 +66,7 @@ export default function EmailSignInScreen() {
 
       if (error) throw error;
       track(AuthEvents.signInSuccess, { method: 'email' });
-      const returnPath = pendingAuthActionPath;
-      setPendingAuthActionPath(null);
-      router.replace((returnPath ?? '/(onboarding)/intro') as never);
+      router.replace('/(tabs)');
     } catch (error) {
       const details = error instanceof Error ? error.message : 'Please try again.';
       track(AuthEvents.signInFailed, { method: 'email', details });

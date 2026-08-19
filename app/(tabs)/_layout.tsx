@@ -1,10 +1,12 @@
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname, type Href } from 'expo-router';
 import type { JSX, ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Home, Zap, Users, Trophy, UserCircle } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
 import { useAppTabBadges } from '@/hooks/useAppTabBadges';
+import { useAuthStore } from '@/store/authStore';
+import { useChallengeHubStore } from '@/store/challengeHubStore';
 import type { AppTabBadge, AppTabBadgeKey } from '@/store/appTabBadgeStore';
 
 type TabIconProps = {
@@ -52,17 +54,43 @@ function TabIconBadge({ badge, children }: { badge: AppTabBadge | null; children
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
   const { badges } = useAppTabBadges();
+  const { user } = useAuthStore();
+  const currentPackId = useChallengeHubStore((state) =>
+    user?.id ? (state.currentPackIdByUser[user.id] ?? null) : null,
+  );
+  const lastHubTab = useChallengeHubStore((state) =>
+    currentPackId ? (state.lastHubTabByPack[currentPackId] ?? 'chat') : 'chat',
+  );
+  const hubHref: Href = currentPackId
+    ? {
+        pathname: '/(tabs)/hub/[id]/[tab]',
+        params: { id: currentPackId, tab: lastHubTab },
+      }
+    : '/(tabs)/hub';
+  const isHubRoute = pathname === '/hub' || pathname.startsWith('/hub/');
 
   function withTabBadge(
     IconComponent: ({ color, size }: TabIconProps) => JSX.Element,
     tab: AppTabBadgeKey,
+    options?: { forceActive?: boolean },
   ) {
-    return ({ color, size }: TabIconProps) => (
-      <TabIconBadge badge={badges[tab]}>
-        <IconComponent color={color} size={size} />
-      </TabIconBadge>
-    );
+    return ({
+      color,
+      size,
+      focused,
+    }: TabIconProps & {
+      focused: boolean;
+    }) => {
+      const resolvedColor = focused || options?.forceActive ? COLORS.brand.gold : color;
+
+      return (
+        <TabIconBadge badge={badges[tab]}>
+          <IconComponent color={resolvedColor} size={size} />
+        </TabIconBadge>
+      );
+    };
   }
 
   return (
@@ -94,7 +122,18 @@ export default function TabsLayout() {
         name="hub/index"
         options={{
           title: 'Hub',
-          tabBarIcon: withTabBadge(HubIcon, 'hub'),
+          tabBarIcon: withTabBadge(HubIcon, 'hub', { forceActive: isHubRoute }),
+          tabBarLabel: ({ focused, color }) => (
+            <Text
+              style={[
+                styles.tabLabel,
+                { color: focused || isHubRoute ? COLORS.brand.gold : color },
+              ]}
+            >
+              Hub
+            </Text>
+          ),
+          href: hubHref,
         }}
       />
       <Tabs.Screen

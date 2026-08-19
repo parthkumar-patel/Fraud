@@ -219,12 +219,12 @@ otp_expiry = 3600
 # Use a production-ready SMTP server
 # [auth.email.smtp]
 # enabled = true
-# host = "smtp.sendgrid.net"
+# host = "mail.smtp2go.com"
 # port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+# user = "env(SMTP2GO_USERNAME)"
+# pass = "env(SMTP2GO_PASSWORD)"
+# admin_email = "no-reply@fraudapp.com"
+# sender_name = "FRAUD"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

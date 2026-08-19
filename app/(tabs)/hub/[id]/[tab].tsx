@@ -7,6 +7,7 @@ import { useHubChatPanel } from '@/components/hub/HubChatPanel';
 import { HubPackScaffold, HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import { HubRulesPanel } from '@/components/hub/HubRulesPanel';
 import { HubStatsPanel } from '@/components/hub/HubStatsPanel';
+import { HubVaultPanel } from '@/components/hub/HubVaultPanel';
 import { normalizeHubTab, type HubTabSlug } from '@/lib/hubTabs';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
@@ -28,6 +29,7 @@ function HubPackTabContent({
   };
 }) {
   const chatPanel = useHubChatPanel();
+  const showChatComposer = activeTab === 'chat' && !!chatPanel?.footer;
 
   return (
     <HubPackScaffold
@@ -35,8 +37,8 @@ function HubPackTabContent({
       title={screenCopy.title}
       subtitle={screenCopy.subtitle}
       hideSectionHead={activeTab === 'chat'}
-      footer={chatPanel?.footer ?? null}
-      footerInset={chatPanel?.footer ? (chatPanel.footerInset ?? 0) : 0}
+      footer={showChatComposer ? (chatPanel?.footer ?? null) : null}
+      footerInset={showChatComposer ? (chatPanel?.footerInset ?? 0) : 0}
     >
       {activeTab === 'chat' ? (
         (chatPanel?.body ?? null)
@@ -44,6 +46,8 @@ function HubPackTabContent({
         <HubFeedPanel />
       ) : activeTab === 'stats' ? (
         <HubStatsPanel />
+      ) : activeTab === 'vault' ? (
+        <HubVaultPanel />
       ) : activeTab === 'rules' ? (
         <HubRulesPanel />
       ) : (
@@ -104,11 +108,11 @@ export default function HubPackTabScreen() {
       case 'vault':
         return {
           title: 'Vault',
-          subtitle: 'Shared assets and uploads will slot into this route next sprint.',
-          cardTitle: 'Vault shell scaffolded',
-          cardBody:
-            'Upload actions, shared resources, and pinned references can now land here without moving the pack header or segmented nav.',
-          cardCta: 'Next sprint: shared assets',
+          subtitle:
+            'Shared images, PDFs, links, and pinned references for the full pack live here.',
+          cardTitle: '',
+          cardBody: '',
+          cardCta: '',
           icon: 'panel' as const,
         };
       case 'stats':

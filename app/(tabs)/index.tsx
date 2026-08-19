@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, ScrollView, View, Text, StyleSheet, RefreshControl, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -17,10 +17,13 @@ import { WallOfGloryShame } from '@/components/dashboard/WallOfGloryShame';
 import { ProofFeedCard } from '@/components/dashboard/ProofFeedCard';
 import { ProofCTABar } from '@/components/dashboard/ProofCTABar';
 import { GeofenceEntryBanner } from '@/components/geofence/GeofenceEntryBanner';
+import { ActivePenaltyCard } from '@/components/penalties/ActivePenaltyCard';
+import { PenaltyResolutionSheet } from '@/components/penalties/PenaltyResolutionSheet';
 import { ThemedText } from '@/components/ui/ThemedText';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, TYPOGRAPHY, RADIUS } from '@/constants/tokens';
 import { useAuthGate } from '@/hooks/useAuthGate';
+import { useMyActivePenalty } from '@/hooks/useMyActivePenalty';
 import type { ProofFeedItem } from '@/hooks/useProofFeed';
 import { useMyPacks } from '@/hooks/useMyPacks';
 import { normalizeGeofencePolygon } from '@/lib/geofence';
@@ -37,6 +40,7 @@ export default function HomeScreen() {
   const updateWorkoutLogCaption = useProofStore((state) => state.updateWorkoutLogCaption);
   const { ensureAuthenticated } = useAuthGate();
   const { packs, currentPack, isLoading: isPacksLoading } = useMyPacks();
+  const [penaltySheetVisible, setPenaltySheetVisible] = useState(false);
 
   const sessionPackId = activeSessionChallengeId;
   const homePack = isGuest
@@ -57,6 +61,7 @@ export default function HomeScreen() {
   );
 
   const activeChallengeId = activeChallenge?.id ?? null;
+  const activePenaltyQuery = useMyActivePenalty(homePack?.id ?? null);
 
   useGeofence(isGuest ? null : activeChallenge);
 
@@ -208,6 +213,12 @@ export default function HomeScreen() {
       >
         {!isGuest && !homePack && !isPacksLoading ? (
           <View style={styles.noPackState}>
+            {activePenaltyQuery.data ? (
+              <ActivePenaltyCard
+                penalty={activePenaltyQuery.data}
+                onPress={() => setPenaltySheetVisible(true)}
+              />
+            ) : null}
             <View style={styles.noPackCard}>
               <ThemedText variant="small" caps style={styles.noPackEyebrow}>
                 No active pack
@@ -237,6 +248,17 @@ export default function HomeScreen() {
           </View>
         ) : (
           <>
+            {!isGuest && activePenaltyQuery.data ? (
+              <View style={styles.section}>
+                <ThemedText variant="small" caps style={styles.sectionTitle}>
+                  Current consequence
+                </ThemedText>
+                <ActivePenaltyCard
+                  penalty={activePenaltyQuery.data}
+                  onPress={() => setPenaltySheetVisible(true)}
+                />
+              </View>
+            ) : null}
             <View style={styles.weekHeader}>
               <ThemedText variant="h3" caps style={styles.weekTitle}>
                 {homePack?.name ?? 'Week 4: The Tax Season'}
@@ -316,6 +338,11 @@ export default function HomeScreen() {
       </ScrollView>
 
       <ProofCTABar />
+      <PenaltyResolutionSheet
+        visible={penaltySheetVisible}
+        penalty={activePenaltyQuery.data ?? null}
+        onClose={() => setPenaltySheetVisible(false)}
+      />
     </View>
   );
 }
@@ -476,6 +503,7 @@ const styles = StyleSheet.create({
   },
   noPackState: {
     paddingTop: SPACING.lg,
+    gap: SPACING.md,
   },
   noPackCard: {
     padding: SPACING.lg,

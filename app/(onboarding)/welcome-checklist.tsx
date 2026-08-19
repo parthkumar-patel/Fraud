@@ -1,10 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CheckCircle2 } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { useAuthStore } from '@/store/authStore';
+import { markOnboardingCompleted, persistOnboardingStep } from '@/lib/onboarding';
 
 const CHECKLIST = [
   'Join or create your first challenge pack.',
@@ -15,11 +17,34 @@ const CHECKLIST = [
 export default function WelcomeChecklistScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { completeOnboarding } = useAuthStore();
+  const { user, completeOnboarding, setOnboardingStep, setPendingAuthActionPath } = useAuthStore();
+  const [isFinishing, setIsFinishing] = useState(false);
 
-  function handleFinish() {
-    completeOnboarding();
-    router.replace('/(tabs)');
+  useEffect(() => {
+    setOnboardingStep('welcome-checklist');
+    if (!user?.id) return;
+    void persistOnboardingStep(user.id, 'welcome-checklist');
+  }, [setOnboardingStep, user?.id]);
+
+  async function finishOnboarding(destination: '/(tabs)' | '/(tabs)/me') {
+    try {
+      setIsFinishing(true);
+
+      if (user?.id) {
+        await markOnboardingCompleted(user.id);
+      }
+
+      completeOnboarding();
+      setPendingAuthActionPath(null);
+      router.replace(destination);
+    } catch (error) {
+      Alert.alert(
+        'Unable to finish setup',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    } finally {
+      setIsFinishing(false);
+    }
   }
 
   return (
@@ -48,11 +73,19 @@ export default function WelcomeChecklistScreen() {
       </View>
 
       <View style={styles.actions}>
-        <HapticPressable style={styles.ghostBtn} onPress={() => router.push('/(tabs)/me')}>
+        <HapticPressable
+          style={styles.ghostBtn}
+          onPress={() => void finishOnboarding('/(tabs)/me')}
+          disabled={isFinishing}
+        >
           <Text style={styles.ghostText}>Open profile first</Text>
         </HapticPressable>
-        <HapticPressable style={styles.primaryBtn} onPress={handleFinish}>
-          <Text style={styles.primaryText}>Enter dashboard</Text>
+        <HapticPressable
+          style={[styles.primaryBtn, isFinishing && styles.disabled]}
+          onPress={() => void finishOnboarding('/(tabs)')}
+          disabled={isFinishing}
+        >
+          <Text style={styles.primaryText}>{isFinishing ? 'FINISHING...' : 'Enter dashboard'}</Text>
         </HapticPressable>
       </View>
     </View>
@@ -149,6 +182,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.brand.gold,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  disabled: {
+    opacity: 0.7,
   },
   primaryText: {
     color: COLORS.text.inverse,

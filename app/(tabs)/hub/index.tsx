@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { Users } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
@@ -11,6 +11,7 @@ import { useChallengeHubStore } from '@/store/challengeHubStore';
 
 export default function HubIndexScreen() {
   const router = useRouter();
+  const pathname = usePathname();
   const { isGuest } = useAuthStore();
   const { ensureAuthenticated } = useAuthGate();
   const { currentPack, currentPackId, isLoading, isError, error } = useMyPacks();
@@ -19,9 +20,9 @@ export default function HubIndexScreen() {
   );
 
   useEffect(() => {
-    if (!currentPackId || isGuest) return;
+    if (!currentPackId || isGuest || pathname !== '/hub') return;
     router.push(`/(tabs)/hub/${currentPackId}/${lastHubTab}` as never);
-  }, [currentPackId, isGuest, lastHubTab, router]);
+  }, [currentPackId, isGuest, lastHubTab, pathname, router]);
 
   if (isGuest) {
     return (

@@ -5,11 +5,11 @@ export interface HubTabBadge {
   dot?: boolean;
 }
 
-export const HUB_TABS: { key: HubTabSlug; label: string; isFutureSlot?: boolean }[] = [
+export const HUB_TABS: { key: HubTabSlug; label: string }[] = [
   { key: 'chat', label: 'Chat' },
-  { key: 'stats', label: 'Stats', isFutureSlot: true },
-  { key: 'vault', label: 'Vault', isFutureSlot: true },
-  { key: 'rules', label: 'Rules', isFutureSlot: true },
+  { key: 'stats', label: 'Stats' },
+  { key: 'vault', label: 'Vault' },
+  { key: 'rules', label: 'Rules' },
   { key: 'feed', label: 'Feed' },
 ];
 

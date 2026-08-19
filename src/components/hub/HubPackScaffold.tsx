@@ -4,19 +4,23 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { useMemo, type PropsWithChildren, type ReactNode } from 'react';
+import { useEffect, useMemo, type PropsWithChildren, type ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  Clock3,
   ChevronRight,
+  Hash,
   LayoutPanelTop,
+  MapPin,
   Menu,
-  Pin,
   Settings2,
+  Share2,
   ShieldAlert,
   Trophy,
   Users,
@@ -25,31 +29,8 @@ import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { useHubPackContext } from '@/components/hub/HubPackContext';
 import { useAuthStore } from '@/store/authStore';
+import { buildChallengeInviteDeepLink, buildChallengeInviteLink } from '@/lib/challengeCreation';
 import { HUB_TABS, type HubTabBadge, type HubTabSlug } from '@/lib/hubTabs';
-
-function buildPinnedRuleSummary(
-  pack: ReturnType<typeof useHubPackContext>['pack'],
-  isAdmin: boolean,
-) {
-  if (!pack) {
-    return 'Current rule: waiting for pack details to sync.';
-  }
-
-  const targetSessions = Math.max(pack.sessions_per_week ?? 0, 1);
-  const cadence = `${targetSessions} verified ${
-    targetSessions === 1 ? 'session' : 'sessions'
-  } each week`;
-  const minimum = `${pack.min_session_minutes} min minimum`;
-  const location = pack.geofence_name?.trim()
-    ? `inside ${pack.geofence_name.trim()}`
-    : 'inside the assigned zone';
-  const strict = pack.strict_mode ? 'Strict mode is live.' : 'Standard protocol is live.';
-  const ownership = isAdmin
-    ? 'You can tune enforcement in Rules next.'
-    : 'Rules edits stay admin only.';
-
-  return `Current rule: ${cadence}. Every check-in must be ${minimum} ${location}. ${strict} ${ownership}`;
-}
 
 function formatTabBadgeValue(count: number) {
   return count > 99 ? '99+' : String(count);
@@ -60,7 +41,6 @@ export function HubPackScaffold({
   title,
   subtitle,
   children,
-  pinnedRuleLabel,
   tabBadges,
   hideSectionHead,
   footer,
@@ -69,7 +49,6 @@ export function HubPackScaffold({
   activeTab: HubTabSlug;
   title: string;
   subtitle: string;
-  pinnedRuleLabel?: string;
   tabBadges?: Partial<Record<HubTabSlug, HubTabBadge>>;
   hideSectionHead?: boolean;
   footer?: ReactNode;
@@ -85,19 +64,30 @@ export function HubPackScaffold({
     pack,
     packId,
     isAdmin,
-    capabilities,
+    lastHubTab,
     setLastHubTab,
     tabBadges: contextTabBadges,
+    vaultAssetCount,
   } = useHubPackContext();
-
-  const resolvedPinnedRule = useMemo(
-    () => pinnedRuleLabel ?? buildPinnedRuleSummary(pack, isAdmin),
-    [isAdmin, pack, pinnedRuleLabel],
-  );
 
   const resolvedTabBadges = useMemo<Partial<Record<HubTabSlug, HubTabBadge>>>(() => {
     return { ...contextTabBadges, ...tabBadges };
   }, [contextTabBadges, tabBadges]);
+
+  const inviteCode = pack?.invite_code?.trim().toUpperCase() ?? null;
+  const inviteLink =
+    pack?.invite_link?.trim() || (inviteCode ? buildChallengeInviteLink(inviteCode) : null);
+  const appInviteLink = inviteCode ? buildChallengeInviteDeepLink(inviteCode) : null;
+  const targetSessions = Math.max(pack?.sessions_per_week ?? 0, 1);
+  const locationLabel = pack?.geofence_name?.trim() || 'Custom zone';
+  const progressLabel = pack
+    ? `${pack.sessionsCompleted}/${targetSessions} sessions`
+    : 'Progress syncing';
+  const minutesLabel = pack ? `${pack.min_session_minutes} min floor` : 'Minutes syncing';
+  const membersLabel = pack
+    ? `${pack.memberCount} ${pack.memberCount === 1 ? 'member' : 'members'}`
+    : 'Members syncing';
+  const strictLabel = pack ? (pack.strict_mode ? 'Strict mode' : 'Standard mode') : 'Mode syncing';
 
   function openQuickMenu() {
     Alert.alert('Hub quick actions', 'Jump between the main pack surfaces.', [
@@ -112,10 +102,64 @@ export function HubPackScaffold({
     router.push(`/(tabs)/hub/${packId}/rules` as never);
   }
 
+  function openInviteDetails() {
+    if (!inviteCode) {
+      Alert.alert(
+        'Invite syncing',
+        'This pack is still syncing its join code. Give it a second and try again.',
+      );
+      return;
+    }
+
+    const linkLine = inviteLink ? `\n\nInvite link:\n${inviteLink}` : '';
+    Alert.alert(
+      `${pack?.name ?? 'Pack'} invite`,
+      `Tell your friend to open Join Pack and enter code ${inviteCode}.${linkLine}`,
+      [
+        { text: 'Close', style: 'cancel' },
+        { text: 'Share', onPress: () => void sharePackInvite() },
+      ],
+    );
+  }
+
+  async function sharePackInvite() {
+    if (!inviteCode) {
+      Alert.alert(
+        'Invite syncing',
+        'This pack is still syncing its share link. Try again in a moment.',
+      );
+      return;
+    }
+
+    const shareMessage = [
+      `Join my FRAUD pack: ${pack?.name ?? 'FRAUD pack'}`,
+      `Join code: ${inviteCode}`,
+      inviteLink ? `Web join: ${inviteLink}` : null,
+      appInviteLink ? `App join: ${appInviteLink}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      await Share.share({
+        message: shareMessage,
+        url: inviteLink ?? undefined,
+      });
+    } catch {
+      Alert.alert('Share unavailable', 'Try sharing this pack again in a moment.');
+    }
+  }
+
   function openTab(tab: HubTabSlug) {
     setLastHubTab(tab);
     router.push(`/(tabs)/hub/${packId}/${tab}` as never);
   }
+
+  useEffect(() => {
+    if (lastHubTab !== activeTab) {
+      setLastHubTab(activeTab);
+    }
+  }, [activeTab, lastHubTab, setLastHubTab]);
 
   return (
     <KeyboardAvoidingView
@@ -149,72 +193,84 @@ export function HubPackScaffold({
         </View>
       </View>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={{
-          // Reserve space for the floating composer whenever it is shown (all hub tabs that pass footer).
-          paddingBottom: footerInset > 0 ? footerInset + SPACING.xl : SPACING.xl,
-        }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-      >
-        <View style={styles.packHeader}>
-          <View style={styles.packHeaderCard}>
-            <View style={styles.packHeaderTop}>
-              <View style={styles.packIconWrap}>
-                <Users color={COLORS.brand.gold} size={28} strokeWidth={1.8} />
-              </View>
-              <View style={styles.packCopy}>
-                <Text style={styles.packEyebrow}>{pack?.categoryLabel ?? 'Active pack'}</Text>
-                <Text style={styles.packName}>{pack?.name ?? 'Unknown Pack'}</Text>
-                <View style={styles.packMetaRow}>
-                  <View style={styles.liveDot} />
-                  <Text style={styles.packMetaText}>
-                    {pack?.activeNowCount ?? 0} active now · {pack?.memberCount ?? 0} members
-                  </Text>
-                </View>
-              </View>
-              <HapticPressable style={styles.settingsBtn} onPress={openSettings}>
-                <Settings2 color={COLORS.text.muted} size={18} strokeWidth={1.8} />
-              </HapticPressable>
+      <View style={styles.topShell}>
+        <View style={styles.packRail}>
+          <View style={styles.packRailTop}>
+            <View style={styles.packIconWrap}>
+              <Users color={COLORS.brand.gold} size={22} strokeWidth={1.8} />
             </View>
-
-            <View style={styles.packSignalRow}>
-              <View style={styles.packSignalChip}>
-                <Users color={COLORS.text.secondary} size={12} strokeWidth={2} />
-                <Text style={styles.packSignalText}>{pack?.memberHint ?? 'Pack syncing'}</Text>
+            <View style={styles.packCopy}>
+              <Text style={styles.packEyebrow}>{pack?.categoryLabel ?? 'Active pack'}</Text>
+              <Text style={styles.packName}>{pack?.name ?? 'Unknown Pack'}</Text>
+              <View style={styles.packMetaRow}>
+                <MapPin color={COLORS.text.muted} size={12} strokeWidth={2} />
+                <Text style={styles.packMetaText}>{locationLabel}</Text>
+                <Text style={styles.packMetaDivider}>·</Text>
+                <Text style={styles.packMetaText}>{pack?.latestActivityHint ?? 'Syncing'}</Text>
               </View>
-              <View
+            </View>
+            <HapticPressable style={styles.settingsBtn} onPress={openSettings}>
+              <Settings2 color={COLORS.text.muted} size={18} strokeWidth={1.8} />
+            </HapticPressable>
+          </View>
+
+          <View style={styles.packSignalRow}>
+            <View style={styles.packSignalChip}>
+              <Hash color={COLORS.brand.gold} size={12} strokeWidth={2} />
+              <Text style={styles.packSignalText}>{progressLabel}</Text>
+            </View>
+            <View style={styles.packSignalChip}>
+              <Clock3 color={COLORS.text.secondary} size={12} strokeWidth={2} />
+              <Text style={styles.packSignalText}>{minutesLabel}</Text>
+            </View>
+            <View style={styles.packSignalChip}>
+              <Users color={COLORS.text.secondary} size={12} strokeWidth={2} />
+              <Text style={styles.packSignalText}>{membersLabel}</Text>
+            </View>
+            <View
+              style={[
+                styles.packSignalChip,
+                pack?.strict_mode ? styles.packSignalChipGold : styles.packSignalChipMuted,
+              ]}
+            >
+              <ShieldAlert
+                color={pack?.strict_mode ? COLORS.brand.gold : COLORS.text.muted}
+                size={12}
+                strokeWidth={2}
+              />
+              <Text
                 style={[
-                  styles.packSignalChip,
-                  pack?.strict_mode ? styles.packSignalChipGold : styles.packSignalChipMuted,
+                  styles.packSignalText,
+                  pack?.strict_mode ? styles.packSignalTextGold : styles.packSignalTextMuted,
                 ]}
               >
-                <ShieldAlert
-                  color={pack?.strict_mode ? COLORS.brand.gold : COLORS.text.muted}
-                  size={12}
-                  strokeWidth={2}
-                />
-                <Text
-                  style={[
-                    styles.packSignalText,
-                    pack?.strict_mode ? styles.packSignalTextGold : styles.packSignalTextMuted,
-                  ]}
-                >
-                  {pack?.strict_mode ? 'Strict mode' : 'Standard mode'}
+                {strictLabel}
+              </Text>
+            </View>
+            {isAdmin ? (
+              <View style={styles.adminChipMuted}>
+                <Text style={styles.adminChipMutedText}>Protocol owner</Text>
+              </View>
+            ) : null}
+            {vaultAssetCount > 0 ? (
+              <View style={styles.packSignalChip}>
+                <Text style={styles.packSignalText}>
+                  {vaultAssetCount} asset{vaultAssetCount === 1 ? '' : 's'} in vault
                 </Text>
               </View>
-              {isAdmin ? (
-                <View style={styles.adminChipMuted}>
-                  <Text style={styles.adminChipMutedText}>Protocol owner</Text>
-                </View>
-              ) : null}
-            </View>
+            ) : null}
+          </View>
 
-            <Text style={styles.packSummary}>
-              {pack?.cadenceSummary ?? 'No cadence summary yet'}
-            </Text>
+          <View style={styles.inviteRow}>
+            <HapticPressable style={styles.inviteCodeCard} onPress={openInviteDetails}>
+              <Text style={styles.inviteEyebrow}>Join code</Text>
+              <Text style={styles.inviteCode}>{inviteCode ?? 'SYNCING'}</Text>
+              <Text style={styles.inviteHint}>Tap to view invite details</Text>
+            </HapticPressable>
+            <HapticPressable style={styles.shareInviteBtn} onPress={() => void sharePackInvite()}>
+              <Share2 color={COLORS.text.inverse} size={16} strokeWidth={1.9} />
+              <Text style={styles.shareInviteText}>Share Pack</Text>
+            </HapticPressable>
           </View>
         </View>
 
@@ -249,24 +305,17 @@ export function HubPackScaffold({
             );
           })}
         </View>
+      </View>
 
-        <View style={styles.pinnedRuleCard}>
-          <View style={styles.pinnedRuleAccent} />
-          <View style={styles.pinnedRuleContent}>
-            <View style={styles.pinnedRuleLabelRow}>
-              <Pin color={COLORS.brand.gold} size={12} strokeWidth={2.2} />
-              <Text style={styles.pinnedRuleLabel}>Current Rule</Text>
-            </View>
-            <Text style={styles.pinnedRuleText}>{resolvedPinnedRule}</Text>
-            {capabilities.canEditRules ? (
-              <HapticPressable style={styles.adminActionBtn} onPress={() => openTab('rules')}>
-                <Settings2 color={COLORS.brand.gold} size={14} strokeWidth={1.8} />
-                <Text style={styles.adminActionText}>Rule controls next</Text>
-              </HapticPressable>
-            ) : null}
-          </View>
-        </View>
-
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{
+          paddingBottom: footerInset > 0 ? footerInset + SPACING.xl : SPACING.xl,
+        }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      >
         {!hideSectionHead ? (
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>{title}</Text>
@@ -406,32 +455,30 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.sizes.small,
     fontWeight: '900',
   },
-  scroll: {
-    flex: 1,
-  },
-  packHeader: {
-    paddingHorizontal: SPACING.lg,
+  topShell: {
+    paddingHorizontal: SPACING.md,
     paddingTop: SPACING.lg,
-    backgroundColor: COLORS.bg.secondary,
+    gap: SPACING.sm,
+    backgroundColor: COLORS.bg.primary,
   },
-  packHeaderCard: {
+  packRail: {
     borderRadius: RADIUS.card,
     borderWidth: 1,
     borderColor: COLORS.border.default,
     backgroundColor: COLORS.bg.elevated,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.lg,
-    gap: SPACING.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    gap: SPACING.sm,
   },
-  packHeaderTop: {
+  packRailTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
   },
   packIconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: RADIUS.lg,
+    width: 42,
+    height: 42,
+    borderRadius: RADIUS.md,
     backgroundColor: COLORS.ui.overlayBlue30,
     borderWidth: 1,
     borderColor: COLORS.border.highlight,
@@ -440,7 +487,7 @@ const styles = StyleSheet.create({
   },
   packCopy: {
     flex: 1,
-    gap: 4,
+    gap: 2,
   },
   packEyebrow: {
     color: COLORS.text.secondary,
@@ -459,20 +506,20 @@ const styles = StyleSheet.create({
   packMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
-  liveDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: COLORS.brand.green,
+    gap: 6,
+    flexWrap: 'wrap',
   },
   packMetaText: {
     color: COLORS.text.secondary,
-    fontSize: TYPOGRAPHY.sizes.small,
+    fontSize: TYPOGRAPHY.sizes.micro,
     fontWeight: '800',
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 0.9,
+  },
+  packMetaDivider: {
+    color: COLORS.text.muted,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
   },
   settingsBtn: {
     width: 36,
@@ -487,11 +534,11 @@ const styles = StyleSheet.create({
   packSignalRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: 8,
     flexWrap: 'wrap',
   },
   packSignalChip: {
-    minHeight: 28,
+    minHeight: 30,
     borderRadius: RADIUS.full,
     borderWidth: 1,
     borderColor: COLORS.border.default,
@@ -520,11 +567,6 @@ const styles = StyleSheet.create({
   packSignalTextMuted: {
     color: COLORS.text.muted,
   },
-  packSummary: {
-    color: COLORS.text.secondary,
-    fontSize: TYPOGRAPHY.sizes.small,
-    lineHeight: 20,
-  },
   adminChipMuted: {
     borderRadius: RADIUS.full,
     paddingHorizontal: 10,
@@ -540,11 +582,57 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
+  inviteRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  inviteCodeCard: {
+    flex: 1,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.ui.overlayBlue30,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    gap: 2,
+  },
+  inviteEyebrow: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  inviteCode: {
+    color: COLORS.brand.gold,
+    fontSize: TYPOGRAPHY.sizes.h3,
+    fontWeight: '900',
+    letterSpacing: 1.4,
+  },
+  inviteHint: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '700',
+  },
+  shareInviteBtn: {
+    minWidth: 118,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.brand.gold,
+    paddingHorizontal: SPACING.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  shareInviteText: {
+    color: COLORS.text.inverse,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 0.9,
+  },
   segmentedWrap: {
     flexDirection: 'row',
     gap: 6,
-    marginHorizontal: SPACING.md,
-    marginTop: SPACING.md,
     padding: 6,
     borderRadius: RADIUS.xl,
     backgroundColor: COLORS.bg.secondary,
@@ -598,73 +686,17 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 0.2,
   },
-  pinnedRuleCard: {
-    marginHorizontal: SPACING.md,
-    marginTop: SPACING.md,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border.default,
-    backgroundColor: COLORS.bg.elevated,
-    overflow: 'hidden',
-    flexDirection: 'row',
-  },
-  pinnedRuleAccent: {
-    width: 4,
-    backgroundColor: COLORS.brand.gold,
-  },
-  pinnedRuleContent: {
+  scroll: {
     flex: 1,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.md,
-    gap: 8,
-  },
-  pinnedRuleLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  pinnedRuleLabel: {
-    color: COLORS.brand.gold,
-    fontSize: TYPOGRAPHY.sizes.micro,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-  },
-  pinnedRuleText: {
-    color: COLORS.brand.gold,
-    fontSize: TYPOGRAPHY.sizes.small,
-    lineHeight: 20,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-  },
-  adminActionBtn: {
-    alignSelf: 'flex-start',
-    marginTop: 2,
-    minHeight: 32,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.border.highlight,
-    backgroundColor: COLORS.bg.primary,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  adminActionText: {
-    color: COLORS.brand.gold,
-    fontSize: TYPOGRAPHY.sizes.micro,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
   },
   sectionHead: {
     paddingHorizontal: SPACING.lg,
-    marginTop: SPACING.lg,
+    marginTop: SPACING.md,
     gap: 4,
   },
   sectionTitle: {
     color: COLORS.text.primary,
-    fontSize: TYPOGRAPHY.sizes.h1,
+    fontSize: TYPOGRAPHY.sizes.h3,
     fontWeight: '900',
     textTransform: 'uppercase',
     letterSpacing: -0.6,
@@ -676,11 +708,11 @@ const styles = StyleSheet.create({
   },
   contentWrap: {
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
+    paddingTop: SPACING.md,
     gap: SPACING.md,
   },
   contentWrapCompact: {
-    paddingTop: SPACING.md,
+    paddingTop: SPACING.sm,
   },
   footerWrap: {
     position: 'absolute',

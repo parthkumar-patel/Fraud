@@ -24,11 +24,11 @@ export const COLORS = {
   text: {
     primary: '#FFFFFF',
     secondary: '#C9D1D9',
-    muted: '#484F58',
+    muted: '#8B949E',
     inverse: '#0D1117',
   },
   border: {
-    default: '#30363D',
+    default: '#343B44',
     highlight: 'rgba(230,168,23,0.4)',
     fraud: 'rgba(255,77,77,0.5)',
     verified: 'rgba(61,214,140,0.4)',

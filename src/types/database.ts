@@ -460,39 +460,51 @@ export type Database = {
       }
       pack_vault: {
         Row: {
+          asset_type: string
           caption: string | null
           challenge_id: string
           created_at: string | null
           id: string
+          is_pinned: boolean
           media_thumbnail_url: string | null
           media_type: string | null
           media_url: string
+          metadata: Json
           proof_id: string | null
           reactions: Json | null
+          title: string | null
           user_id: string
         }
         Insert: {
+          asset_type?: string
           caption?: string | null
           challenge_id: string
           created_at?: string | null
           id?: string
+          is_pinned?: boolean
           media_thumbnail_url?: string | null
           media_type?: string | null
           media_url: string
+          metadata?: Json
           proof_id?: string | null
           reactions?: Json | null
+          title?: string | null
           user_id: string
         }
         Update: {
+          asset_type?: string
           caption?: string | null
           challenge_id?: string
           created_at?: string | null
           id?: string
+          is_pinned?: boolean
           media_thumbnail_url?: string | null
           media_type?: string | null
           media_url?: string
+          metadata?: Json
           proof_id?: string | null
           reactions?: Json | null
+          title?: string | null
           user_id?: string
         }
         Relationships: [
@@ -530,6 +542,11 @@ export type Database = {
           member_id: string | null
           penalty_description: string | null
           penalty_type: string
+          resolution_payload: Json
+          resolution_submitted_at: string | null
+          resolution_type: string | null
+          resolved_by: string | null
+          review_notes: string | null
           sessions_completed: number
           sessions_missed: number
           sessions_required: number
@@ -549,6 +566,11 @@ export type Database = {
           member_id?: string | null
           penalty_description?: string | null
           penalty_type: string
+          resolution_payload?: Json
+          resolution_submitted_at?: string | null
+          resolution_type?: string | null
+          resolved_by?: string | null
+          review_notes?: string | null
           sessions_completed?: number
           sessions_missed?: number
           sessions_required: number
@@ -568,6 +590,11 @@ export type Database = {
           member_id?: string | null
           penalty_description?: string | null
           penalty_type?: string
+          resolution_payload?: Json
+          resolution_submitted_at?: string | null
+          resolution_type?: string | null
+          resolved_by?: string | null
+          review_notes?: string | null
           sessions_completed?: number
           sessions_missed?: number
           sessions_required?: number
@@ -595,6 +622,13 @@ export type Database = {
           {
             foreignKeyName: "penalties_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "penalties_resolved_by_fkey"
+            columns: ["resolved_by"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -833,13 +867,105 @@ export type Database = {
           },
         ]
       }
+      sunday_reckoning_queue: {
+        Row: {
+          challenge_id: string
+          created_at: string
+          id: string
+          member_id: string
+          penalty_id: string | null
+          processed_at: string | null
+          reckoning_at: string
+          sessions_completed: number
+          sessions_missed: number
+          sessions_required: number
+          status: string
+          user_id: string
+          warned_at: string | null
+          warning_at: string
+          week_number: number
+          week_start: string
+        }
+        Insert: {
+          challenge_id: string
+          created_at?: string
+          id?: string
+          member_id: string
+          penalty_id?: string | null
+          processed_at?: string | null
+          reckoning_at: string
+          sessions_completed?: number
+          sessions_missed?: number
+          sessions_required: number
+          status?: string
+          user_id: string
+          warned_at?: string | null
+          warning_at: string
+          week_number: number
+          week_start: string
+        }
+        Update: {
+          challenge_id?: string
+          created_at?: string
+          id?: string
+          member_id?: string
+          penalty_id?: string | null
+          processed_at?: string | null
+          reckoning_at?: string
+          sessions_completed?: number
+          sessions_missed?: number
+          sessions_required?: number
+          status?: string
+          user_id?: string
+          warned_at?: string | null
+          warning_at?: string
+          week_number?: number
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sunday_reckoning_queue_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sunday_reckoning_queue_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sunday_reckoning_queue_penalty_id_fkey"
+            columns: ["penalty_id"]
+            isOneToOne: false
+            referencedRelation: "penalties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sunday_reckoning_queue_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_xp_log: {
         Row: {
           challenge_id: string | null
           created_at: string | null
           event_type: string
           id: string
+          idempotency_key: string | null
+          level_after: number | null
+          level_before: number | null
           metadata: Json | null
+          score_after: number
+          score_before: number
+          score_delta: number
           user_id: string
           xp_after: number
           xp_before: number
@@ -850,7 +976,13 @@ export type Database = {
           created_at?: string | null
           event_type: string
           id?: string
+          idempotency_key?: string | null
+          level_after?: number | null
+          level_before?: number | null
           metadata?: Json | null
+          score_after?: number
+          score_before?: number
+          score_delta?: number
           user_id: string
           xp_after: number
           xp_before: number
@@ -861,7 +993,13 @@ export type Database = {
           created_at?: string | null
           event_type?: string
           id?: string
+          idempotency_key?: string | null
+          level_after?: number | null
+          level_before?: number | null
           metadata?: Json | null
+          score_after?: number
+          score_before?: number
+          score_delta?: number
           user_id?: string
           xp_after?: number
           xp_before?: number
@@ -897,6 +1035,8 @@ export type Database = {
           level: number | null
           nickname: string | null
           notification_prefs: Json | null
+          onboarding_completed_at: string | null
+          onboarding_version: number | null
           push_token: string | null
           tier: string | null
           title: string | null
@@ -921,6 +1061,8 @@ export type Database = {
           level?: number | null
           nickname?: string | null
           notification_prefs?: Json | null
+          onboarding_completed_at?: string | null
+          onboarding_version?: number | null
           push_token?: string | null
           tier?: string | null
           title?: string | null
@@ -945,6 +1087,8 @@ export type Database = {
           level?: number | null
           nickname?: string | null
           notification_prefs?: Json | null
+          onboarding_completed_at?: string | null
+          onboarding_version?: number | null
           push_token?: string | null
           tier?: string | null
           title?: string | null
@@ -1033,6 +1177,33 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_progression_event: {
+        Args: {
+          p_challenge_id?: string | null
+          p_event_type: string
+          p_metadata?: Json
+          p_source_id?: string | null
+          p_source_type?: string | null
+          p_user_id: string
+        }
+        Returns: {
+          challenge_id: string | null
+          deduped: boolean
+          event_type: string
+          fraud_score_after: number
+          fraud_score_before: number
+          idempotency_key: string | null
+          level_after: number | null
+          level_before: number | null
+          score_delta: number
+          tier_after: string
+          title_after: string
+          user_id: string
+          xp_after: number
+          xp_before: number
+          xp_delta: number
+        }[]
+      }
       join_challenge_invite: {
         Args: {
           invite_code_input: string

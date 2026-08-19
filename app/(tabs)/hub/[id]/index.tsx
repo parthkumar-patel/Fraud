@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS } from '@/constants/tokens';
 import { useChallengeHubStore } from '@/store/challengeHubStore';
@@ -9,6 +9,7 @@ import { RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 
 export default function HubPackIndexRedirect() {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const packId =
     typeof params.id === 'string' ? params.id : Array.isArray(params.id) ? params.id[0] : '';
@@ -17,9 +18,9 @@ export default function HubPackIndexRedirect() {
   );
 
   useEffect(() => {
-    if (!packId) return;
+    if (!packId || pathname !== `/hub/${packId}`) return;
     router.push(`/(tabs)/hub/${packId}/${lastTab}` as never);
-  }, [lastTab, packId, router]);
+  }, [lastTab, packId, pathname, router]);
 
   if (!packId) {
     return (

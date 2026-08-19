@@ -1,16 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, ShieldCheck, Trophy } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
+import { useAuthStore } from '@/store/authStore';
+import { persistOnboardingStep } from '@/lib/onboarding';
 
 const CARDS = [
   {
-    title: 'Live proof loop',
+    title: 'Proof photo loop',
     description:
-      'Start a timer inside the zone, capture proof on camera, and keep every session visible to the pack.',
+      'Start a timer inside the zone, capture proof photos on camera, and keep every session visible to the pack.',
     icon: Camera,
   },
   {
@@ -30,6 +32,7 @@ const CARDS = [
 export default function IntroOnboardingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { user, setOnboardingStep } = useAuthStore();
   const [index, setIndex] = useState(0);
   const card = useMemo(
     () =>
@@ -41,6 +44,12 @@ export default function IntroOnboardingScreen() {
       },
     [index],
   );
+
+  useEffect(() => {
+    setOnboardingStep('intro');
+    if (!user?.id) return;
+    void persistOnboardingStep(user.id, 'intro');
+  }, [setOnboardingStep, user?.id]);
 
   function finish() {
     router.replace('/(onboarding)/permissions-primer');
@@ -58,37 +67,39 @@ export default function IntroOnboardingScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + SPACING.lg }]}>
-      <View style={styles.header}>
-        <Text style={styles.badge}>
-          Onboarding {index + 1}/{CARDS.length}
-        </Text>
-        <View style={styles.progressRow}>
-          {CARDS.map((_, cardIndex) => (
-            <View
-              key={`progress-${cardIndex}`}
-              style={[styles.progressDot, cardIndex === index && styles.progressDotActive]}
-            />
-          ))}
+      <View style={styles.main}>
+        <View style={styles.header}>
+          <Text style={styles.badge}>
+            Onboarding {index + 1}/{CARDS.length}
+          </Text>
+          <View style={styles.progressRow}>
+            {CARDS.map((_, cardIndex) => (
+              <View
+                key={`progress-${cardIndex}`}
+                style={[styles.progressDot, cardIndex === index && styles.progressDotActive]}
+              />
+            ))}
+          </View>
         </View>
-      </View>
 
-      <View style={styles.heroCard}>
-        <View style={styles.iconWrap}>
-          <Icon color={COLORS.brand.gold} size={24} strokeWidth={2} />
-        </View>
-        <Text style={styles.title}>{card.title}</Text>
-        <Text style={styles.description}>{card.description}</Text>
+        <View style={styles.heroCard}>
+          <View style={styles.iconWrap}>
+            <Icon color={COLORS.brand.gold} size={24} strokeWidth={2} />
+          </View>
+          <Text style={styles.title}>{card.title}</Text>
+          <Text style={styles.description}>{card.description}</Text>
 
-        <View style={styles.miniChecklist}>
-          <Text style={styles.miniItem}>• Zone entry has to be real.</Text>
-          <Text style={styles.miniItem}>• Timed proof beats random uploads.</Text>
-          <Text style={styles.miniItem}>• Your profile should earn trust.</Text>
+          <View style={styles.miniChecklist}>
+            <Text style={styles.miniItem}>• Zone entry has to be real.</Text>
+            <Text style={styles.miniItem}>• Timed proof beats random uploads.</Text>
+            <Text style={styles.miniItem}>• Your profile should earn trust.</Text>
+          </View>
         </View>
       </View>
 
       <View style={styles.row}>
         <HapticPressable style={styles.ghostBtn} onPress={finish}>
-          <Text style={styles.ghostText}>Skip setup</Text>
+          <Text style={styles.ghostText}>Skip overview</Text>
         </HapticPressable>
         <HapticPressable style={styles.primaryBtn} onPress={handleNext}>
           <Text style={styles.primaryText}>{index >= CARDS.length - 1 ? 'Continue' : 'Next'}</Text>
@@ -108,6 +119,9 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: SPACING.md,
+  },
+  main: {
+    gap: SPACING.xl,
   },
   badge: {
     color: COLORS.brand.gold,
@@ -135,7 +149,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border.highlight,
     backgroundColor: COLORS.bg.secondary,
     padding: SPACING.xl,
-    gap: SPACING.md,
+    gap: SPACING.lg,
   },
   iconWrap: {
     width: 56,
@@ -149,6 +163,7 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
     fontSize: 40,
     fontWeight: '900',
+    lineHeight: 42,
     textTransform: 'uppercase',
     letterSpacing: -1,
   },

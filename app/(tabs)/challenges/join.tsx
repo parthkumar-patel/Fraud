@@ -70,8 +70,14 @@ export default function JoinChallengeScreen() {
   async function handleJoin() {
     if (!ensureAuthenticated(`/(tabs)/challenges/join?code=${inviteCode}`)) return;
     try {
-      await joinChallenge.mutateAsync(inviteCode);
-      router.replace('/(tabs)/hub');
+      const result = await joinChallenge.mutateAsync(inviteCode);
+      router.replace({
+        pathname: '/(tabs)/hub/[id]/[tab]',
+        params: {
+          id: result.challenge_id,
+          tab: 'chat',
+        },
+      });
     } catch {
       // Surface the mutation error card without throwing into the render tree.
     }

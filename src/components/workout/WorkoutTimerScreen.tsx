@@ -114,6 +114,16 @@ export function WorkoutTimerScreen() {
                   );
                 }, 0);
               },
+              onSuccess: (result) => {
+                if (result.progressionSyncStatus === 'failed') {
+                  setTimeout(() => {
+                    Alert.alert(
+                      'Workout logged',
+                      'Your proof is saved. Progression sync will catch up the next time the reward service responds cleanly.',
+                    );
+                  }, 0);
+                }
+              },
             });
             router.replace('/(tabs)');
           },

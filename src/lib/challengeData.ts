@@ -5,6 +5,7 @@ type ChallengeRow = Database['public']['Tables']['challenges']['Row'];
 type ChallengeMemberRow = Database['public']['Tables']['challenge_members']['Row'];
 type ProofSubmissionRow = Database['public']['Tables']['proof_submissions']['Row'];
 type PackMessageRow = Database['public']['Tables']['pack_messages']['Row'];
+type PackVaultRow = Database['public']['Tables']['pack_vault']['Row'];
 type MessageReactionRow = Database['public']['Tables']['message_reactions']['Row'];
 
 export type UserBrief = Pick<UserRow, 'id' | 'username' | 'display_name' | 'avatar_url'>;
@@ -31,6 +32,8 @@ export const PACK_SUMMARY_SELECT = [
   'duration_type',
   'strict_mode',
   'manual_override_votes',
+  'stake_type',
+  'stake_description',
   'proof_type',
   'proof_duration_sec',
   'reckoning_enabled',
@@ -110,6 +113,23 @@ export const MESSAGE_REACTION_SELECT = ['id', 'message_id', 'user_id', 'emoji', 
   ', ',
 );
 
+export const PACK_VAULT_WITH_USER_SELECT = [
+  'id',
+  'challenge_id',
+  'user_id',
+  'proof_id',
+  'asset_type',
+  'title',
+  'media_url',
+  'media_thumbnail_url',
+  'media_type',
+  'caption',
+  'is_pinned',
+  'metadata',
+  'created_at',
+  `users(${USER_BRIEF_SELECT})`,
+].join(', ');
+
 export type PackSummary = Pick<
   ChallengeRow,
   | 'id'
@@ -127,6 +147,8 @@ export type PackSummary = Pick<
   | 'duration_type'
   | 'strict_mode'
   | 'manual_override_votes'
+  | 'stake_type'
+  | 'stake_description'
   | 'proof_type'
   | 'proof_duration_sec'
   | 'reckoning_enabled'
@@ -214,6 +236,25 @@ export type HubMessageReaction = Pick<
   MessageReactionRow,
   'id' | 'message_id' | 'user_id' | 'emoji' | 'created_at'
 >;
+
+export type PackVaultWithUser = Pick<
+  PackVaultRow,
+  | 'id'
+  | 'challenge_id'
+  | 'user_id'
+  | 'proof_id'
+  | 'asset_type'
+  | 'title'
+  | 'media_url'
+  | 'media_thumbnail_url'
+  | 'media_type'
+  | 'caption'
+  | 'is_pinned'
+  | 'metadata'
+  | 'created_at'
+> & {
+  users: UserBrief | null;
+};
 
 export function mapProofStatusToDisplay(status: ProofSubmissionRow['status']): ProofDisplayStatus {
   switch (status) {

@@ -153,7 +153,7 @@ export function HubStatsPanel() {
         icon="trophy"
         title="No members in this pack yet"
         body="Invite a first member to unlock pacing, streak tracking, and the risk board."
-        cta="Share the invite link from Challenges"
+        cta="Share the pack invite above"
       />
     );
   }

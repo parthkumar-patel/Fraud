@@ -1,6 +1,15 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { Camera, Clock3, ShieldAlert, Sparkles, Upload, Users, Video } from 'lucide-react-native';
+import {
+  Camera,
+  Clock3,
+  LayoutPanelTop,
+  ShieldAlert,
+  Sparkles,
+  Upload,
+  Users,
+  Video,
+} from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
 import { HubMessageReactions } from '@/components/hub/HubMessageReactions';
@@ -117,6 +126,11 @@ function getSystemLabel(message: HubChatMessage) {
   if (message.system_event_type === 'member_joined') return 'Member Joined';
   if (message.system_event_type === 'challenge_launched') return 'Pack Launched';
   if (message.system_event_type === 'proof_shared') return 'Proof Shared';
+  if (message.system_event_type === 'vault_asset_added') return 'Vault Update';
+  if (message.system_event_type === 'reckoning_warning') return 'Reckoning Warning';
+  if (message.system_event_type === 'reckoning_issued') return 'Penalty Issued';
+  if (message.system_event_type === 'penalty_resolved') return 'Penalty Cleared';
+  if (message.system_event_type === 'penalty_reopened') return 'Penalty Reopened';
   return 'System';
 }
 
@@ -124,13 +138,20 @@ function getSystemVariant(message: HubChatMessage) {
   switch (message.system_event_type) {
     case 'fraud_alert':
     case 'fraud_declared':
+    case 'reckoning_issued':
+    case 'penalty_reopened':
       return 'alert' as const;
     case 'member_joined':
+    case 'penalty_resolved':
       return 'member' as const;
     case 'challenge_launched':
       return 'launch' as const;
     case 'proof_shared':
       return 'proof' as const;
+    case 'vault_asset_added':
+      return 'vault' as const;
+    case 'reckoning_warning':
+      return 'warning' as const;
     default:
       return 'default' as const;
   }
@@ -236,6 +257,8 @@ export function HubChatThread({
                   systemVariant === 'member' && styles.systemPillMember,
                   systemVariant === 'launch' && styles.systemPillLaunch,
                   systemVariant === 'proof' && styles.systemPillProof,
+                  systemVariant === 'vault' && styles.systemPillVault,
+                  systemVariant === 'warning' && styles.systemPillWarning,
                 ]}
               >
                 <View style={styles.systemPillInner}>
@@ -251,6 +274,12 @@ export function HubChatThread({
                   {systemVariant === 'proof' ? (
                     <Upload color={COLORS.brand.gold} size={14} strokeWidth={2} />
                   ) : null}
+                  {systemVariant === 'vault' ? (
+                    <LayoutPanelTop color={COLORS.brand.gold} size={14} strokeWidth={2} />
+                  ) : null}
+                  {systemVariant === 'warning' ? (
+                    <Clock3 color={COLORS.brand.gold} size={14} strokeWidth={2} />
+                  ) : null}
                   <Text
                     style={[
                       styles.systemPillText,
@@ -258,6 +287,8 @@ export function HubChatThread({
                       systemVariant === 'member' && styles.systemPillTextMember,
                       systemVariant === 'launch' && styles.systemPillTextLaunch,
                       systemVariant === 'proof' && styles.systemPillTextProof,
+                      systemVariant === 'vault' && styles.systemPillTextProof,
+                      systemVariant === 'warning' && styles.systemPillTextProof,
                     ]}
                   >
                     {getSystemLabel(message)}: {getMessageBody(message)}
@@ -468,6 +499,14 @@ const styles = StyleSheet.create({
   systemPillProof: {
     borderColor: COLORS.border.highlight,
     backgroundColor: COLORS.bg.elevated,
+  },
+  systemPillVault: {
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.ui.overlayBlue30,
+  },
+  systemPillWarning: {
+    borderColor: COLORS.border.highlight,
+    backgroundColor: COLORS.ui.overlayGold20,
   },
   systemPillInner: {
     flexDirection: 'row',

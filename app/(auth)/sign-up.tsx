@@ -56,7 +56,7 @@ const ssoStyles = StyleSheet.create({
 export default function SignUpScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { pendingAuthActionPath, setPendingAuthActionPath } = useAuthStore();
+  const { pendingAuthActionPath } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
 
   // Google sign-in uses OAuth — async is needed for supabase call
@@ -66,7 +66,7 @@ export default function SignUpScreen() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: 'fraud:///(onboarding)/intro',
+          redirectTo: 'fraud:///(tabs)',
           queryParams: { prompt: 'select_account' },
         },
       });
@@ -88,7 +88,7 @@ export default function SignUpScreen() {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
-        options: { redirectTo: 'fraud:///(onboarding)/intro' },
+        options: { redirectTo: 'fraud:///(tabs)' },
       });
       if (error) throw error;
       track(AuthEvents.signInSuccess, { method: 'apple' });
@@ -112,7 +112,6 @@ export default function SignUpScreen() {
   }
 
   function handleAuthChoice() {
-    setPendingAuthActionPath(null);
     router.push('/(auth)/auth-choice');
   }
 

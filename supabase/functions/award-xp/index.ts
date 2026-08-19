@@ -2,14 +2,13 @@ import { handleCors } from '../_shared/cors.ts';
 import { adminClient, getServiceRoleKey, requireAuth } from '../_shared/auth.ts';
 import { errorResponse, okResponse } from '../_shared/errors.ts';
 
-const EVENT_XP: Record<string, number> = {
-  session_verified: 200,
-  email_verified: 150,
-};
+const SUPPORTED_EVENTS = new Set(['session_verified', 'email_verified']);
 
 type AwardRequest = {
   event_type?: string;
   challenge_id?: string | null;
+  source_type?: string | null;
+  source_id?: string | null;
   user_id?: string;
 };
 
@@ -29,7 +28,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const eventType = body.event_type;
-  if (!eventType || !EVENT_XP[eventType]) {
+  if (!eventType || !SUPPORTED_EVENTS.has(eventType)) {
     return errorResponse(400, 'INVALID_EVENT', 'Unsupported event_type');
   }
 
@@ -49,62 +48,68 @@ Deno.serve(async (req: Request) => {
       userId = await requireAuth(req);
     }
 
-    // Idempotency: only one email verification reward per user.
-    if (eventType === 'email_verified') {
-      const { data: existing } = await db
-        .from('user_xp_log')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('event_type', 'email_verified')
-        .maybeSingle();
+    if (eventType === 'session_verified' && (!body.source_type || !body.source_id)) {
+      return errorResponse(
+        400,
+        'MISSING_SOURCE',
+        'session_verified requires source_type and source_id',
+      );
+    }
 
-      if (existing) {
-        return okResponse({ user_id: userId, event_type: eventType, awarded: 0, deduped: true });
+    const { data: progressionRows, error: progressionError } = await db.rpc(
+      'apply_progression_event',
+      {
+        p_user_id: userId,
+        p_event_type: eventType,
+        p_challenge_id: body.challenge_id ?? null,
+        p_source_type: body.source_type ?? null,
+        p_source_id: body.source_id ?? null,
+        p_metadata: { source: 'edge_function' },
+      },
+    );
+
+    if (progressionError) {
+      const message = progressionError.message ?? 'Failed to apply progression event';
+      console.error('[award-xp] progression rpc failed', progressionError);
+
+      if (message.includes('UNSUPPORTED_EVENT_TYPE')) {
+        return errorResponse(400, 'INVALID_EVENT', 'Unsupported event_type');
       }
+      if (message.includes('SESSION_SOURCE_REQUIRED')) {
+        return errorResponse(
+          400,
+          'MISSING_SOURCE',
+          'session_verified requires source_type and source_id',
+        );
+      }
+      if (message.includes('USER_NOT_FOUND')) {
+        return errorResponse(404, 'USER_NOT_FOUND', 'Unable to locate user profile');
+      }
+
+      return errorResponse(500, 'PROGRESSION_APPLY_FAILED', 'Failed to apply progression event');
     }
 
-    const { data: profile, error: profileErr } = await db
-      .from('users')
-      .select('xp')
-      .eq('id', userId)
-      .single();
-
-    if (profileErr || !profile) {
-      return errorResponse(404, 'USER_NOT_FOUND', 'Unable to locate user profile');
-    }
-
-    const xpBefore = profile.xp ?? 0;
-    const xpDelta = EVENT_XP[eventType];
-    const xpAfter = xpBefore + xpDelta;
-
-    const { error: updateErr } = await db.from('users').update({ xp: xpAfter }).eq('id', userId);
-    if (updateErr) {
-      console.error('[award-xp] update user xp failed', updateErr);
-      return errorResponse(500, 'XP_UPDATE_FAILED', 'Failed to update user xp');
-    }
-
-    const { error: logErr } = await db.from('user_xp_log').insert({
-      user_id: userId,
-      challenge_id: body.challenge_id ?? null,
-      event_type: eventType,
-      xp_before: xpBefore,
-      xp_delta: xpDelta,
-      xp_after: xpAfter,
-      metadata: { source: 'edge_function' },
-    });
-
-    if (logErr) {
-      console.error('[award-xp] insert log failed', logErr);
-      return errorResponse(500, 'XP_LOG_FAILED', 'Failed to insert xp log');
+    const progression = progressionRows?.[0];
+    if (!progression) {
+      return errorResponse(500, 'PROGRESSION_EMPTY', 'Progression event returned no payload');
     }
 
     return okResponse({
-      user_id: userId,
-      event_type: eventType,
-      awarded: xpDelta,
-      xp_before: xpBefore,
-      xp_after: xpAfter,
-      deduped: false,
+      user_id: progression.user_id,
+      event_type: progression.event_type,
+      challenge_id: progression.challenge_id,
+      awarded: progression.xp_delta,
+      xp_before: progression.xp_before,
+      xp_after: progression.xp_after,
+      score_delta: progression.score_delta,
+      fraud_score_before: progression.fraud_score_before,
+      fraud_score_after: progression.fraud_score_after,
+      level_before: progression.level_before,
+      level_after: progression.level_after,
+      tier_after: progression.tier_after,
+      title_after: progression.title_after,
+      idempotency_key: progression.idempotency_key,
+      deduped: progression.deduped,
     });
   } catch (err) {
     if (err instanceof Response) return err;

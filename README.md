@@ -1,4 +1,5 @@
 # Fraud
+
 Turning Rec North Rivals / FRAUD into a friends-created challenges platform (starting hyper-focused on gym, then expandable to LeetCode-style or anything) is genius. The core shame + proof + group pressure loop you already have is the exact behavioral hook that makes apps addictive (Duolingo streaks x Strava KOM drama x BeReal authenticity).
 
 ## Dev Notes
@@ -57,3 +58,17 @@ If LAN is blocked by VPN, firewall, or network policy, use the fallback:
 ```bash
 npm run ios:tunnel
 ```
+
+### Expo Go Fallback
+
+If you only need a quick preview on your iPhone and do not need the Mapbox geofence editor, you can use Expo Go:
+
+```bash
+npm run ios:go
+```
+
+Notes:
+
+- this starts Expo in Expo Go mode over tunnel for easier device access
+- the app should boot in Expo Go for general flows like auth, dashboard, timer, and proof camera
+- the challenge creation geofence map screen still requires the native dev client because it loads `@rnmapbox/maps`

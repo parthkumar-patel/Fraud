@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useWorkoutSessionNotifier } from '@/hooks/useWorkoutSessionNotifier';
+import { BrandSplashScreen } from '@/components/auth/BrandSplashScreen';
 
 SplashScreen.preventAutoHideAsync();
 Notifications.setNotificationHandler({
@@ -32,8 +33,21 @@ const queryClient = new QueryClient({
 });
 
 function RootNavigator() {
-  useAuthGuard();
+  const { bootPhase } = useAuthGuard();
   useWorkoutSessionNotifier();
+
+  useEffect(() => {
+    if (bootPhase === 'restoring-session') return;
+    SplashScreen.hideAsync().catch(() => {});
+  }, [bootPhase]);
+
+  if (bootPhase === 'restoring-session') {
+    return null;
+  }
+
+  if (bootPhase === 'signed-in-boot') {
+    return <BrandSplashScreen mode="loading" />;
+  }
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -49,10 +63,6 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
-
   return (
     <SafeAreaProvider>
       <GestureHandlerRootView style={styles.root}>

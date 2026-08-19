@@ -1,9 +1,16 @@
+import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Clock3, MapPinned, ShieldAlert, Video } from 'lucide-react-native';
+import { ReckoningQueueModal } from '@/components/hub/ReckoningQueueModal';
+import { ActivePenaltyCard } from '@/components/penalties/ActivePenaltyCard';
+import { PenaltyResolutionSheet } from '@/components/penalties/PenaltyResolutionSheet';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { HubPlaceholderCard } from '@/components/hub/HubPackScaffold';
 import { useHubPackContext } from '@/components/hub/HubPackContext';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
+import { useMyActivePenalty } from '@/hooks/useMyActivePenalty';
+import { useReckoningQueue } from '@/hooks/useReckoningQueue';
+import { useRunReckoning } from '@/hooks/useRunReckoning';
 import { useHubStats } from '@/hooks/useHubStats';
 import { useUpdateHubRules } from '@/hooks/useUpdateHubRules';
 
@@ -50,6 +57,34 @@ function formatNextReckoning(day: number | null | undefined, hour: number | null
   }
 
   return `${formatReckoningDay(targetDay)} ${formatHour(targetHour)}`;
+}
+
+function summarizeReckoning(
+  mode: 'preview' | 'warn' | 'run',
+  summaries: {
+    candidateCount: number;
+    warnedCount: number;
+    processedCount: number;
+    penaltyCount: number;
+  }[],
+) {
+  const totals = summaries.reduce(
+    (acc, item) => ({
+      candidateCount: acc.candidateCount + item.candidateCount,
+      warnedCount: acc.warnedCount + item.warnedCount,
+      processedCount: acc.processedCount + item.processedCount,
+      penaltyCount: acc.penaltyCount + item.penaltyCount,
+    }),
+    { candidateCount: 0, warnedCount: 0, processedCount: 0, penaltyCount: 0 },
+  );
+
+  if (mode === 'preview') {
+    return `${totals.candidateCount} at-risk member${totals.candidateCount === 1 ? '' : 's'} queued for the next Sunday pass.`;
+  }
+  if (mode === 'warn') {
+    return `${totals.warnedCount} member${totals.warnedCount === 1 ? '' : 's'} warned before reckoning.`;
+  }
+  return `${totals.processedCount} queue row${totals.processedCount === 1 ? '' : 's'} processed and ${totals.penaltyCount} ${totals.penaltyCount === 1 ? 'penalty' : 'penalties'} issued.`;
 }
 
 function RuleCard({
@@ -109,6 +144,8 @@ function RuleCard({
 }
 
 export function HubRulesPanel() {
+  const [queueVisible, setQueueVisible] = useState(false);
+  const [penaltySheetVisible, setPenaltySheetVisible] = useState(false);
   const {
     pack,
     packId,
@@ -119,6 +156,9 @@ export function HubRulesPanel() {
   } = useHubPackContext();
   const statsQuery = useHubStats(packId);
   const updateRules = useUpdateHubRules(packId);
+  const activePenaltyQuery = useMyActivePenalty(packId);
+  const queueQuery = useReckoningQueue(isAdmin ? packId : null);
+  const runReckoning = useRunReckoning(isAdmin ? packId : null);
 
   if (isPackLoading || statsQuery.isLoading) {
     return (
@@ -197,6 +237,25 @@ export function HubRulesPanel() {
     resolvedPack.reckoning_hour,
   );
 
+  async function executeReckoning(mode: 'preview' | 'warn' | 'run') {
+    try {
+      const result = await runReckoning.mutateAsync({ mode });
+      Alert.alert(
+        mode === 'preview'
+          ? 'Reckoning preview refreshed'
+          : mode === 'warn'
+            ? 'Warnings sent'
+            : 'Reckoning processed',
+        summarizeReckoning(mode, result.summaries),
+      );
+    } catch (error) {
+      Alert.alert(
+        'Reckoning action failed',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    }
+  }
+
   return (
     <View style={styles.panel}>
       <View style={styles.heroCard}>
@@ -205,8 +264,9 @@ export function HubRulesPanel() {
             <Text style={styles.heroEyebrow}>The protocol</Text>
             <Text style={styles.heroTitle}>Current enforcement for this pack</Text>
             <Text style={styles.heroBody}>
-              This board reflects the live schema only. Geofence and reckoning settings are active
-              now, while the full live-video proof migration remains fenced until Sprint 3.
+              Geofence enforcement, reckoning cadence, and penalty resolution now run through the
+              real pack contract. Live-video proof is still fenced, but Sunday reckoning and manual
+              consequence handling are active in this surface.
             </Text>
           </View>
           <View style={styles.heroBadge}>
@@ -276,7 +336,7 @@ export function HubRulesPanel() {
         icon="reckoning"
         title="Sunday reckoning"
         subtitle={`${formatReckoningDay(resolvedPack.reckoning_day)} cadence`}
-        body={`Reckoning checks members against the ${resolvedPack.sessions_per_week} session weekly target every ${formatReckoningDay(resolvedPack.reckoning_day)} at ${formatHour(resolvedPack.reckoning_hour)}. Until the dedicated reckoning queue exists, this preview stays data-driven instead of pretending the full queue UI is live.`}
+        body={`Reckoning checks members against the ${resolvedPack.sessions_per_week} session weekly target every ${formatReckoningDay(resolvedPack.reckoning_day)} at ${formatHour(resolvedPack.reckoning_hour)}. Admins can preview the queue, warn at-risk members, and issue the real penalty flow from here without leaving Hub.`}
         status={
           resolvedPack.reckoning_enabled
             ? `Next pass: ${nextReckoningLabel}`
@@ -294,44 +354,143 @@ export function HubRulesPanel() {
       />
 
       <View style={styles.penaltyCard}>
-        <Text style={styles.penaltyEyebrow}>Penalty preview</Text>
+        <Text style={styles.penaltyEyebrow}>
+          {isAdmin ? 'Reckoning control' : 'Penalty status'}
+        </Text>
         <Text style={styles.penaltyTitle}>
-          {atRiskMembers.length === 0
-            ? 'No one is flirting with the line right now'
-            : `${atRiskMembers.length} member${atRiskMembers.length === 1 ? '' : 's'} need attention`}
+          {isAdmin
+            ? queueQuery.data?.migrationBlocked
+              ? 'Queue migration still needs to land'
+              : (queueQuery.data?.rows.length ?? 0) > 0
+                ? `${queueQuery.data?.rows.length ?? 0} queue row${(queueQuery.data?.rows.length ?? 0) === 1 ? '' : 's'} tracked`
+                : atRiskMembers.length === 0
+                  ? 'No one is flirting with the line right now'
+                  : `${atRiskMembers.length} member${atRiskMembers.length === 1 ? '' : 's'} need attention`
+            : activePenaltyQuery.data
+              ? 'You owe a real pack consequence'
+              : 'No active consequence is assigned to you'}
         </Text>
         <Text style={styles.penaltyBody}>
-          The preview below is derived from current streak and session data only. It helps admins
-          intervene early without claiming a not-yet-built reckoning queue exists.
+          {isAdmin
+            ? queueQuery.data?.migrationBlocked
+              ? 'Apply the latest Supabase migration before the live reckoning queue can be viewed here.'
+              : 'Preview the next Sunday pass, warn members before the lock hits, or process the queue into real penalties.'
+            : activePenaltyQuery.data
+              ? activePenaltyQuery.data.prompt
+              : 'You are currently clear. If you miss cadence and the next reckoning runs, your active consequence will appear here.'}
         </Text>
 
-        <View style={styles.penaltyList}>
-          {atRiskMembers.length > 0 ? (
-            atRiskMembers.slice(0, 4).map((member) => (
-              <View key={member.id} style={styles.penaltyRow}>
-                <View style={styles.penaltyNameWrap}>
-                  <Text style={styles.penaltyName}>{member.displayName}</Text>
-                  <Text style={styles.penaltyMeta}>
-                    {member.sessionsCompleted}/{Math.max(resolvedPack.sessions_per_week ?? 0, 1)}{' '}
-                    pace
-                  </Text>
-                </View>
-                <View style={styles.penaltyStatusChip}>
-                  <Text style={styles.penaltyStatusText}>
-                    {member.fraudStatus === 'fraud' ? 'Fraud' : 'At risk'}
-                  </Text>
-                </View>
+        {isAdmin ? (
+          <>
+            <View style={styles.queueMetricRow}>
+              <View style={styles.queueMetric}>
+                <Text style={styles.queueMetricValue}>{queueQuery.data?.queuedCount ?? 0}</Text>
+                <Text style={styles.queueMetricLabel}>Queued</Text>
               </View>
-            ))
-          ) : (
-            <View style={styles.safeRow}>
-              <Text style={styles.safeRowText}>
-                Pack is clean right now. Keep the cadence up and this panel will stay quiet.
-              </Text>
+              <View style={styles.queueMetric}>
+                <Text style={styles.queueMetricValue}>{queueQuery.data?.warnedCount ?? 0}</Text>
+                <Text style={styles.queueMetricLabel}>Warned</Text>
+              </View>
+              <View style={styles.queueMetric}>
+                <Text style={styles.queueMetricValue}>{queueQuery.data?.processedCount ?? 0}</Text>
+                <Text style={styles.queueMetricLabel}>Processed</Text>
+              </View>
             </View>
-          )}
-        </View>
+
+            <View style={styles.actionGrid}>
+              <HapticPressable style={styles.primaryAction} onPress={() => setQueueVisible(true)}>
+                <Text style={styles.primaryActionText}>View reckoning queue</Text>
+              </HapticPressable>
+              <HapticPressable
+                style={styles.secondaryAction}
+                disabled={runReckoning.isPending || queueQuery.data?.migrationBlocked}
+                onPress={() => executeReckoning('preview')}
+              >
+                <Text style={styles.secondaryActionText}>Run test reckoning</Text>
+              </HapticPressable>
+              <HapticPressable
+                style={styles.secondaryAction}
+                disabled={runReckoning.isPending || queueQuery.data?.migrationBlocked}
+                onPress={() => executeReckoning('warn')}
+              >
+                <Text style={styles.secondaryActionText}>Warn at-risk members</Text>
+              </HapticPressable>
+              <HapticPressable
+                style={[styles.secondaryAction, styles.secondaryActionAlert]}
+                disabled={runReckoning.isPending || queueQuery.data?.migrationBlocked}
+                onPress={() => executeReckoning('run')}
+              >
+                <Text style={styles.secondaryActionText}>Issue penalties now</Text>
+              </HapticPressable>
+            </View>
+
+            <View style={styles.penaltyList}>
+              {(queueQuery.data?.rows.length ?? 0) > 0 ? (
+                (queueQuery.data?.rows ?? []).slice(0, 4).map((row) => (
+                  <View key={row.id} style={styles.penaltyRow}>
+                    <View style={styles.penaltyNameWrap}>
+                      <Text style={styles.penaltyName}>{row.displayName}</Text>
+                      <Text style={styles.penaltyMeta}>
+                        {row.sessionsCompleted}/{row.sessionsRequired} pace · {row.sessionsMissed}{' '}
+                        short
+                      </Text>
+                    </View>
+                    <View style={styles.penaltyStatusChip}>
+                      <Text style={styles.penaltyStatusText}>{row.status.toUpperCase()}</Text>
+                    </View>
+                  </View>
+                ))
+              ) : atRiskMembers.length > 0 ? (
+                atRiskMembers.slice(0, 4).map((member) => (
+                  <View key={member.id} style={styles.penaltyRow}>
+                    <View style={styles.penaltyNameWrap}>
+                      <Text style={styles.penaltyName}>{member.displayName}</Text>
+                      <Text style={styles.penaltyMeta}>
+                        {member.sessionsCompleted}/
+                        {Math.max(resolvedPack.sessions_per_week ?? 0, 1)} pace
+                      </Text>
+                    </View>
+                    <View style={styles.penaltyStatusChip}>
+                      <Text style={styles.penaltyStatusText}>
+                        {member.fraudStatus === 'fraud' ? 'Fraud' : 'At risk'}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.safeRow}>
+                  <Text style={styles.safeRowText}>
+                    Pack is clean right now. Keep the cadence up and this panel will stay quiet.
+                  </Text>
+                </View>
+              )}
+            </View>
+          </>
+        ) : activePenaltyQuery.data ? (
+          <ActivePenaltyCard
+            penalty={activePenaltyQuery.data}
+            onPress={() => setPenaltySheetVisible(true)}
+          />
+        ) : (
+          <View style={styles.safeRow}>
+            <Text style={styles.safeRowText}>
+              Stay on pace and this sheet will remain empty. If a penalty is issued after reckoning,
+              you can resolve it from here without leaving Hub.
+            </Text>
+          </View>
+        )}
       </View>
+
+      <ReckoningQueueModal
+        visible={queueVisible}
+        challengeId={isAdmin ? packId : null}
+        onClose={() => setQueueVisible(false)}
+      />
+      <PenaltyResolutionSheet
+        visible={penaltySheetVisible}
+        penalty={activePenaltyQuery.data ?? null}
+        onClose={() => setPenaltySheetVisible(false)}
+      />
     </View>
   );
 }
@@ -526,6 +685,72 @@ const styles = StyleSheet.create({
     color: COLORS.text.secondary,
     fontSize: TYPOGRAPHY.sizes.small,
     lineHeight: 21,
+  },
+  queueMetricRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
+  queueMetric: {
+    flex: 1,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.bg.primary,
+    padding: SPACING.md,
+    gap: 4,
+  },
+  queueMetricValue: {
+    color: COLORS.text.primary,
+    fontSize: TYPOGRAPHY.sizes.h2,
+    fontWeight: '900',
+  },
+  queueMetricLabel: {
+    color: COLORS.text.secondary,
+    fontSize: TYPOGRAPHY.sizes.micro,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  actionGrid: {
+    gap: SPACING.sm,
+    marginTop: SPACING.sm,
+  },
+  primaryAction: {
+    minHeight: 48,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.brand.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.md,
+  },
+  primaryActionText: {
+    color: COLORS.text.inverse,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  secondaryAction: {
+    minHeight: 44,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border.default,
+    backgroundColor: COLORS.bg.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.md,
+  },
+  secondaryActionAlert: {
+    borderColor: COLORS.border.fraud,
+    backgroundColor: COLORS.ui.overlayRed40,
+  },
+  secondaryActionText: {
+    color: COLORS.text.primary,
+    fontSize: TYPOGRAPHY.sizes.small,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
   },
   penaltyList: {
     gap: SPACING.sm,

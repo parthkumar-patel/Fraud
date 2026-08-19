@@ -132,11 +132,18 @@ export function ProofCamera() {
           );
         }, 0);
       },
+      onSuccess: (result) => {
+        setTimeout(() => {
+          Alert.alert(
+            'Workout logged',
+            result.progressionSyncStatus === 'failed'
+              ? 'Your session proof is saved. Progression sync will retry when the reward service responds cleanly.'
+              : 'Your session and proof photos are saved.',
+          );
+        }, 0);
+      },
     });
     router.replace('/(tabs)');
-    setTimeout(() => {
-      Alert.alert('Workout logged', 'Your session and proof photos are saved.');
-    }, 0);
   }, [
     capturedPhotoUri,
     finishWorkoutSession,

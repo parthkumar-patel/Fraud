@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, MailCheck, Sparkles } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
+import { getAuthErrorMessage } from '@/lib/authErrors';
+import { queryKeys } from '@/lib/queryKeys';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { AuthEvents, track } from '@/lib/analytics';
@@ -13,6 +16,7 @@ const EMAIL_BONUS_XP = 150;
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const { user, isGuest } = useAuthStore();
   const [email, setEmail] = useState(user?.email ?? '');
@@ -36,8 +40,9 @@ export default function VerifyEmailScreen() {
     setIsSending(false);
 
     if (error) {
-      setMessage(error.message);
-      Alert.alert('Unable to send verification', error.message);
+      const friendlyMessage = getAuthErrorMessage(error, 'resend_verification');
+      setMessage(friendlyMessage);
+      Alert.alert('Unable to send verification', friendlyMessage);
       return;
     }
 
@@ -66,6 +71,9 @@ export default function VerifyEmailScreen() {
     }
 
     track(AuthEvents.emailVerifiedClaimed);
+    queryClient.invalidateQueries({ queryKey: ['ranks'] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.meProfile(user?.id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.combatLog(user?.id) });
     Alert.alert('Reward unlocked', `Email verified. +${EMAIL_BONUS_XP} XP applied.`);
   }
 

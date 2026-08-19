@@ -1,44 +1,85 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useRouter, useSegments } from 'expo-router';
+import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
+import { getUserOnboardingState, resolveOnboardingRoute } from '@/lib/onboarding';
 
 /**
- * Listens to Supabase auth state and redirects:
- * - No session → (auth) group
- * - Session exists → (tabs) group
- *
- * Mount once at the root layout.
+ * Restores auth, resolves onboarding state, and keeps route access consistent.
  */
 export function useAuthGuard() {
   const router = useRouter();
   const segments = useSegments();
   const {
     session,
+    bootPhase,
     isGuest,
-    hasCompletedOnboarding,
+    onboardingStatus,
+    onboardingStep,
     pendingAuthActionPath,
-    isLoading,
+    setBootPhase,
     setSession,
+    setSignedOut,
+    setOnboardingState,
     setPendingAuthActionPath,
   } = useAuthStore();
+  const hydrationIdRef = useRef(0);
+
+  const hydrateSession = useCallback(
+    async (nextSession: Session | null) => {
+      const hydrationId = hydrationIdRef.current + 1;
+      hydrationIdRef.current = hydrationId;
+
+      if (!nextSession) {
+        setSignedOut();
+        return;
+      }
+
+      setSession(nextSession);
+      setBootPhase('signed-in-boot');
+
+      try {
+        const onboarding = await getUserOnboardingState(nextSession.user.id);
+
+        if (hydrationIdRef.current !== hydrationId) return;
+
+        setOnboardingState(
+          onboarding.status,
+          onboarding.status === 'required' ? onboarding.step : null,
+        );
+      } catch (error) {
+        console.warn('[auth] Failed to resolve onboarding state:', error);
+
+        if (hydrationIdRef.current !== hydrationId) return;
+
+        // Fail open so users are not locked out if the migration has not landed yet.
+        setOnboardingState('completed', null);
+      } finally {
+        if (hydrationIdRef.current === hydrationId) {
+          setBootPhase('ready');
+        }
+      }
+    },
+    [setBootPhase, setOnboardingState, setSession, setSignedOut],
+  );
 
   useEffect(() => {
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
+      void hydrateSession(newSession);
     });
 
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+      void hydrateSession(data.session);
     });
 
     return () => {
       subscription.subscription.unsubscribe();
     };
-  }, [setSession]);
+  }, [hydrateSession]);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (bootPhase !== 'ready') return;
 
     const inAuthGroup = segments[0] === '(auth)';
     const inTabsGroup = segments[0] === '(tabs)';
@@ -62,35 +103,41 @@ export function useAuthGuard() {
       return;
     }
 
-    if (session && inAuthGroup) {
-      if (pendingAuthActionPath) {
-        const path = pendingAuthActionPath;
-        setPendingAuthActionPath(null);
-        router.replace(path as never);
-        return;
+    if (!session) {
+      return;
+    }
+
+    if (onboardingStatus === 'required') {
+      const onboardingRoute = resolveOnboardingRoute(onboardingStep);
+
+      if (!inOnboardingGroup) {
+        router.replace(onboardingRoute as never);
       }
-      router.replace(hasCompletedOnboarding ? '/(tabs)' : '/(onboarding)/intro');
       return;
     }
 
-    if (session && !hasCompletedOnboarding && inTabsGroup) {
-      router.replace('/(onboarding)/intro');
+    if (pendingAuthActionPath) {
+      const path = pendingAuthActionPath;
+      setPendingAuthActionPath(null);
+      router.replace(path as never);
       return;
     }
 
-    if (session && hasCompletedOnboarding && inOnboardingGroup) {
+    if (inAuthGroup || inOnboardingGroup) {
       router.replace('/(tabs)');
+      return;
     }
   }, [
+    bootPhase,
     session,
     isGuest,
-    hasCompletedOnboarding,
+    onboardingStatus,
+    onboardingStep,
     pendingAuthActionPath,
     segments,
-    isLoading,
     router,
     setPendingAuthActionPath,
   ]);
 
-  return { session, isGuest, isLoading };
+  return { session, isGuest, bootPhase };
 }

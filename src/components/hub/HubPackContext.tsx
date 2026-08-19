@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useMemo } from 'react';
 import type { PropsWithChildren } from 'react';
 import { useChallengeHubStore } from '@/store/challengeHubStore';
+import { useHubVaultSignal } from '@/hooks/useHubVaultSignal';
+import { useMyActivePenalty } from '@/hooks/useMyActivePenalty';
 import { useMyPacks, type MyPackSummary } from '@/hooks/useMyPacks';
+import { useReckoningQueue } from '@/hooks/useReckoningQueue';
 import { useAuthStore } from '@/store/authStore';
 import { useProofStore } from '@/store/proofStore';
 import type { HubTabBadge, HubTabSlug } from '@/lib/hubTabs';
@@ -11,7 +14,8 @@ const EMPTY_TAB_BADGES: Partial<Record<HubTabSlug, HubTabBadge>> = {};
 interface HubPackCapabilities {
   canEditRules: boolean;
   canModerateFraud: boolean;
-  canManageVault: boolean;
+  canUploadVault: boolean;
+  canPinVault: boolean;
   canViewStats: boolean;
 }
 
@@ -25,6 +29,7 @@ interface HubPackContextValue {
   capabilities: HubPackCapabilities;
   lastHubTab: HubTabSlug;
   tabBadges: Partial<Record<HubTabSlug, HubTabBadge>>;
+  vaultAssetCount: number;
   setLastHubTab: (tab: HubTabSlug) => void;
   setTabBadge: (tab: HubTabSlug, badge: HubTabBadge | null) => void;
   clearTabBadges: () => void;
@@ -50,8 +55,11 @@ export function HubPackProvider({
   const clearHubTabBadges = useChallengeHubStore((state) => state.clearHubTabBadges);
   const activeSessionChallengeId = useProofStore((state) => state.activeSessionChallengeId);
   const pendingWorkoutPhotos = useProofStore((state) => state.pendingWorkoutPhotos);
+  const vaultSignal = useHubVaultSignal(packId);
+  const activePenaltyQuery = useMyActivePenalty(packId);
 
   const pack = packsQuery.packs.find((item) => item.id === packId) ?? null;
+  const reckoningQueueQuery = useReckoningQueue(pack?.role === 'admin' ? packId : null);
 
   useEffect(() => {
     if (user?.id && pack?.id) {
@@ -63,7 +71,8 @@ export function HubPackProvider({
     () => ({
       canEditRules: pack?.role === 'admin',
       canModerateFraud: pack?.role === 'admin',
-      canManageVault: pack?.role === 'admin',
+      canUploadVault: !!pack,
+      canPinVault: pack?.role === 'admin',
       canViewStats: !!pack,
     }),
     [pack],
@@ -84,6 +93,17 @@ export function HubPackProvider({
       baseBadges.rules = { dot: true };
     }
 
+    if (
+      (reckoningQueueQuery.data?.queuedCount ?? 0) > 0 ||
+      (reckoningQueueQuery.data?.warnedCount ?? 0) > 0
+    ) {
+      baseBadges.rules = { dot: true };
+    }
+
+    if (activePenaltyQuery.data) {
+      baseBadges.rules = { dot: true };
+    }
+
     return {
       ...baseBadges,
       ...storedTabBadges,
@@ -95,6 +115,9 @@ export function HubPackProvider({
     pack?.unreadCount,
     packId,
     pendingWorkoutPhotos.length,
+    activePenaltyQuery.data,
+    reckoningQueueQuery.data?.queuedCount,
+    reckoningQueueQuery.data?.warnedCount,
     storedTabBadges,
   ]);
 
@@ -109,6 +132,7 @@ export function HubPackProvider({
       capabilities,
       lastHubTab,
       tabBadges,
+      vaultAssetCount: vaultSignal.assetCount,
       setLastHubTab: (tab) => persistLastHubTab(packId, tab),
       setTabBadge: (tab, badge) => setHubTabBadge(packId, tab, badge),
       clearTabBadges: () => clearHubTabBadges(packId),
@@ -125,6 +149,7 @@ export function HubPackProvider({
       persistLastHubTab,
       setHubTabBadge,
       tabBadges,
+      vaultSignal.assetCount,
     ],
   );
 

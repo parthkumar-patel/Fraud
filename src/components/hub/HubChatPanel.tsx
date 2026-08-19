@@ -6,9 +6,8 @@ import { useHubPackContext } from '@/components/hub/HubPackContext';
 import { type HubChatMessage } from '@/hooks/useHubChat';
 import { useSendHubMessage } from '@/hooks/useSendHubMessage';
 
-/** Scroll padding so the thread clears the floating composer (~mode row + compact input + gaps). */
-/** Room for mode row + input + reply strip + small buffer above tab bar. */
-const CHAT_COMPOSER_INSET = 132;
+/** Room for the compact composer, reply strip, and a small buffer above the tab bar. */
+const CHAT_COMPOSER_INSET = 120;
 
 export function useHubChatPanel() {
   const { pack, packId } = useHubPackContext();

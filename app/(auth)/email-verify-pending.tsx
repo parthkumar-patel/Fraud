@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '@/constants/tokens';
+import { getAuthErrorMessage } from '@/lib/authErrors';
 import { supabase } from '@/lib/supabase';
 
 export default function EmailVerifyPendingScreen() {
@@ -27,7 +28,7 @@ export default function EmailVerifyPendingScreen() {
     setIsResending(false);
 
     if (error) {
-      Alert.alert('Unable to resend', error.message);
+      Alert.alert('Unable to resend', getAuthErrorMessage(error, 'resend_verification'));
       return;
     }
     Alert.alert('Sent', 'Verification email sent. OTP/link expires in about 1 hour.');

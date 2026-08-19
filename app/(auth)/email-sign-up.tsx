@@ -13,12 +13,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 import { HapticPressable } from '@/components/ui/HapticPressable';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '@/constants/tokens';
+import { getAuthErrorMessage } from '@/lib/authErrors';
 import { supabase } from '@/lib/supabase';
 import { AuthEvents, track } from '@/lib/analytics';
-import { useAuthStore } from '@/store/authStore';
 import {
-  SECONDARY_TEST_ACCOUNT_EMAIL,
-  TEST_ACCOUNT_PASSWORD,
   formatTestAccountHint,
   isShortcutTestAccountEmail,
   normalizeAuthEmail,
@@ -27,9 +25,8 @@ import {
 export default function EmailSignUpScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { pendingAuthActionPath, setPendingAuthActionPath } = useAuthStore();
   const emailInputRef = useRef<TextInput>(null);
-  const [email, setEmail] = useState(SECONDARY_TEST_ACCOUNT_EMAIL);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
@@ -55,17 +52,12 @@ export default function EmailSignUpScreen() {
   const normalizedEmail = normalizeEmail(email);
   const isTestEmail = isShortcutTestAccountEmail(normalizedEmail);
 
-  function switchToCustomEmail() {
-    setEmail('');
-    setPassword('');
-    setAuthMessage(null);
-    requestAnimationFrame(() => {
-      emailInputRef.current?.focus();
-    });
+  function openSeededSignIn() {
+    router.push('/(auth)/email-sign-in');
   }
 
   async function handleEmailAuth() {
-    const normalizedPassword = isTestEmail ? TEST_ACCOUNT_PASSWORD : password;
+    const normalizedPassword = password;
     setAuthMessage(null);
 
     if (!normalizedEmail || !normalizedPassword) {
@@ -78,7 +70,7 @@ export default function EmailSignUpScreen() {
       Alert.alert('Invalid email', 'Please enter a valid email address.');
       return;
     }
-    if (!isTestEmail && !isStrongPassword(normalizedPassword)) {
+    if (!isStrongPassword(normalizedPassword)) {
       setAuthMessage(
         'Password must include uppercase, lowercase, number, and symbol (minimum 6 chars).',
       );
@@ -89,30 +81,23 @@ export default function EmailSignUpScreen() {
       return;
     }
 
+    if (isTestEmail) {
+      const message = `Seeded test accounts already exist. Use sign in with ${formatTestAccountHint()} instead of creating a new account.`;
+      setAuthMessage(message);
+      Alert.alert('Use sign in for test accounts', message);
+      router.push('/(auth)/email-sign-in');
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
+      const { error: signUpError } = await supabase.auth.signUp({
         email: normalizedEmail,
         password: normalizedPassword,
       });
 
       if (signUpError) throw signUpError;
       track(AuthEvents.signUpSuccess, { method: 'email' });
-
-      if (isTestEmail) {
-        if (!data.session) {
-          const { error: signInError } = await supabase.auth.signInWithPassword({
-            email: normalizedEmail,
-            password: normalizedPassword,
-          });
-          if (signInError) throw signInError;
-        }
-
-        const returnPath = pendingAuthActionPath;
-        setPendingAuthActionPath(null);
-        router.replace((returnPath ?? '/(onboarding)/intro') as never);
-        return;
-      }
 
       Alert.alert(
         'Account created',
@@ -121,7 +106,7 @@ export default function EmailSignUpScreen() {
       setAuthMessage('Account created. Confirm with OTP/link from email, then sign in again.');
       router.push('/(auth)/email-verify-pending');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Please try again.';
+      const message = getAuthErrorMessage(err, 'sign_up');
       track(AuthEvents.signUpFailed, { method: 'email', details: message });
       setAuthMessage(message);
       Alert.alert('Auth failed', message);
@@ -143,18 +128,13 @@ export default function EmailSignUpScreen() {
         <Text style={styles.title}>Email Sign Up</Text>
         <Text style={styles.sub}>Create your account with any email address.</Text>
         <Text style={styles.testHint}>
-          Test presets: {formatTestAccountHint()} sign up instantly and skip password entry.
+          Seeded dev accounts already exist. Use sign in with {formatTestAccountHint()} if you need
+          quick access.
         </Text>
 
-        {isTestEmail ? (
-          <HapticPressable
-            feedbackType="light"
-            style={styles.quickLink}
-            onPress={switchToCustomEmail}
-          >
-            <Text style={styles.quickLinkText}>Use another email</Text>
-          </HapticPressable>
-        ) : null}
+        <HapticPressable feedbackType="light" style={styles.quickLink} onPress={openSeededSignIn}>
+          <Text style={styles.quickLinkText}>Open seeded sign-in instead</Text>
+        </HapticPressable>
 
         <TextInput
           ref={emailInputRef}
@@ -173,17 +153,15 @@ export default function EmailSignUpScreen() {
           editable={!isLoading}
         />
 
-        {isTestEmail ? null : (
-          <TextInput
-            style={styles.input}
-            placeholder="Password (6+ with upper/lower/number/symbol)"
-            placeholderTextColor={COLORS.text.muted}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="password"
-          />
-        )}
+        <TextInput
+          style={styles.input}
+          placeholder="Password (6+ with upper/lower/number/symbol)"
+          placeholderTextColor={COLORS.text.muted}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoComplete="password"
+        />
 
         {authMessage ? <Text style={styles.authMessage}>{authMessage}</Text> : null}
 
